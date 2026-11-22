@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="偵察・通信タイムラグ・兵站補給・指揮官育成・4ティア兵器開発が交錯する、ブラウザで遊べる現代戦術タワーディフェンス×SRPG『TACTICAL COMMAND』。" />
+  <meta name="theme-color" content="#0b1120" />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="ja_JP" />
+  <meta property="og:title" content="TACTICAL COMMAND — 現代戦術タワーディフェンス × SRPG" />
+  <meta property="og:description" content="偵察・通信ラグ・兵站・指揮官育成が交錯する現代戦術TD。全17マップ・4ティア兵器開発・強くてニューゲーム対応。" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="TACTICAL COMMAND — 現代戦術タワーディフェンス × SRPG" />
+  <meta name="twitter:description" content="偵察・通信ラグ・兵站・指揮官育成が交錯する現代戦術TD。ビルド不要でブラウザ即プレイ！" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230b1120'/%3E%3Ccircle cx='32' cy='32' r='24' fill='none' stroke='%2338bdf8' stroke-width='2.5' opacity='0.5'/%3E%3Ccircle cx='32' cy='32' r='14' fill='none' stroke='%2338bdf8' stroke-width='2' opacity='0.75'/%3E%3Cline x1='32' y1='8' x2='32' y2='56' stroke='%2338bdf8' stroke-width='1.5' opacity='0.4'/%3E%3Cline x1='8' y1='32' x2='56' y2='32' stroke='%2338bdf8' stroke-width='1.5' opacity='0.4'/%3E%3Cpath d='M32 32 L50 18 A24 24 0 0 1 56 32 Z' fill='%2322c55e' opacity='0.45'/%3E%3Ccircle cx='32' cy='32' r='3.5' fill='%234ade80'/%3E%3Ccircle cx='44' cy='22' r='3' fill='%23f59e0b'/%3E%3C/svg%3E" />
+  <title>TACTICAL COMMAND — 現代戦術タワーディフェンス</title>
+  <link rel="stylesheet" href="styles.css?v=20261122s12" />
+</head>
+<body>
+  <!-- 狭い画面（スマホ・タブレット縦向き等）向け推奨環境バナー -->
+  <div id="mobile-notice" class="mobile-notice">
+    <span>💻 PCブラウザ（1280×720以上）でのプレイを推奨します。タッチ操作時はユニット選択後に右パネルの「📍移動」ボタンをご利用ください。</span>
+    <button id="btn-mobile-notice-close" class="ctrl-btn" style="padding:2px 8px;font-size:11px;">✕</button>
+  </div>
+  <div id="app">
+    <!-- 上部ステータス＆コントロールバー -->
+    <header class="top-bar">
+      <div class="brand">
+        <span class="brand-badge">C4ISR</span>
+        <div>
+          <h1>TACTICAL COMMAND</h1>
+          <div class="stage-subtitle" id="stage-name">OPERATION 01: 前線防衛ライン</div>
+        </div>
+      </div>
+
+      <div class="status-group">
+        <div class="stat-pill">
+          <span class="stat-label">WAVE</span>
+          <span class="stat-value" id="hud-wave">1 / 5</span>
+        </div>
+        <div class="stat-pill stat-hq">
+          <span class="stat-label">本陣耐久</span>
+          <span class="stat-value" id="hud-hq-hp">100 / 100</span>
+        </div>
+        <div class="stat-pill stat-cost">
+          <span class="stat-label">出撃コスト</span>
+          <span class="stat-value" id="hud-cost">0 / 140</span>
+        </div>
+        <div class="stat-pill stat-funds">
+          <span class="stat-label">作戦資金</span>
+          <span class="stat-value" id="hud-funds">0 CR</span>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <button id="btn-pause" class="ctrl-btn primary" title="戦術ポーズ (Space)">⏸ ポーズ</button>
+        <button id="btn-speed" class="ctrl-btn" title="ゲーム速度切替">▶ 1.0x</button>
+        <button id="btn-mute" class="ctrl-btn" title="効果音 ON/OFF">🔊 SE: ON</button>
+        <button id="btn-bgm" class="ctrl-btn" title="戦術BGM ON/OFF">🎵 BGM: ON</button>
+        <label class="vol-wrap" title="BGM・SE音量調整">
+          <span>VOL</span>
+          <input id="bgm-volume-slider" type="range" min="0" max="100" value="70" />
+        </label>
+        <button id="btn-recon-overlay" class="ctrl-btn" title="各マスの偵察レベル数値を表示">📡 偵察数値: OFF</button>
+        <button id="btn-next-wave" class="ctrl-btn accent" title="次のウェーブを即時開始">⚡ 次ウェーブ</button>
+        <button id="btn-manual" class="ctrl-btn" title="簡易マニュアル・詳細数式リファレンスを開く">📖 マニュアル</button>
+        <button id="btn-hq-menu" class="ctrl-btn" title="司令部（編成・改造・ショップ・作戦選択）へ移動">🏠 司令部</button>
+        <button id="btn-restart" class="ctrl-btn danger" title="ステージを最初からやり直す">↺ リセット</button>
+      </div>
+    </header>
+
+    <!-- メインエリア：マップCanvas + 右サイドインスペクタ -->
+    <main class="main-area">
+      <section class="canvas-wrapper">
+        <div class="canvas-toolbar">
+          <div id="mode-indicator" class="mode-indicator">待機中：ユニットを選択、または下部ドッグから配置してください</div>
+          <div id="tile-info" class="tile-info">マス情報: マップにカーソルを合わせてください</div>
+        </div>
+        <div class="canvas-stage">
+          <canvas id="game-canvas" width="960" height="600"></canvas>
+          <!-- 増援・緊急通信カットイン（北側スライドイン） -->
+          <div id="reinforce-cutin" class="reinforce-cutin hidden"></div>
+          <!-- 作戦開始前ブリーフィングオーバーレイ（F5で即開始しない） -->
+          <div id="start-overlay" class="result-overlay">
+            <div class="result-card start-card">
+              <div class="result-badge" id="start-env-badge">MISSION BRIEFING</div>
+              <h2 id="start-stage-title">OPERATION 01</h2>
+              <p id="start-stage-desc">作戦概要</p>
+              <div id="start-stage-rules" class="result-stats"></div>
+              <div class="result-actions">
+                <button id="btn-start-mission" class="ctrl-btn accent large">▶ 作戦開始（START MISSION）</button>
+                <button id="btn-start-hq" class="ctrl-btn primary large">🏠 司令部（編成・改造・指揮官確認）</button>
+                <button id="btn-start-manual" class="ctrl-btn large">📖 マニュアル（遊び方・詳細計算式）</button>
+              </div>
+            </div>
+          </div>
+          <!-- ゲーム結果オーバーレイ -->
+          <div id="result-overlay" class="result-overlay hidden">
+            <div class="result-card">
+              <div id="result-badge" class="result-badge">MISSION ACCOMPLISHED</div>
+              <h2 id="result-title">作戦成功</h2>
+              <p id="result-desc">敵軍の侵攻を完全に阻止しました。</p>
+              <div id="result-stats" class="result-stats"></div>
+              <div class="result-actions">
+                <button id="btn-result-continue-final" class="ctrl-btn danger large hidden">🔥 後半戦（リヴァイアサン Mk.II）へ連続突入！</button>
+                <button id="btn-result-campaign-clear" class="ctrl-btn gold large hidden">🏆 キャンペーン総合評価・ランキング登録</button>
+                <button id="btn-result-hq" class="ctrl-btn accent large">🏠 司令部（編成・改造・次作戦）</button>
+                <button id="btn-result-retry" class="ctrl-btn primary large">↺ もう一度プレイ</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 右サイドパネル：選択ユニット詳細・戦術ログ -->
+      <aside class="side-panel">
+        <div class="panel-section inspector-section">
+          <div class="panel-header">
+            <span>UNIT INSPECTOR</span>
+            <span class="panel-tag">戦術詳細</span>
+          </div>
+          <div id="inspector-content" class="inspector-content">
+            <div class="empty-hint">
+              <p>マップ上の味方ユニットをクリックすると、指揮官情報・ステータス・移動指示が行えます。</p>
+              <ul>
+                <li><strong>戦術ポーズ (Space)</strong> 中でも配置・移動指示・航空支援が可能です。</li>
+                <li>陸軍への移動命令には<strong>通信タイムラグ</strong>が発生します。</li>
+                <li><strong>偵察レベル</strong>が低い場所の敵は捕捉・攻撃できません。レーダー車や偵察機を活用してください。</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-section log-section">
+          <div class="panel-header">
+            <span>TACTICAL LOG</span>
+            <span class="panel-tag">通信ログ</span>
+          </div>
+          <div id="tactical-log" class="tactical-log"></div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- 下部コマンドデッキ：陸軍出撃 + 空軍支援 -->
+    <footer class="bottom-deck">
+      <div class="deck-block army-deck">
+        <div class="deck-header">
+          <span>ARMY DEPLOYMENT — 陸軍出撃編成（兵科 × 指揮官）</span>
+          <span class="deck-hint">クリックしてマップの配置可能マスへ展開（右クリックでキャンセル）</span>
+        </div>
+        <div id="army-cards" class="card-row"></div>
+      </div>
+
+      <div class="deck-block air-deck">
+        <div class="deck-header">
+          <span>AIRBASE COMMAND — 後方航空基地支援</span>
+          <span class="deck-hint">機体を選択→マップ上の目標地点をクリックで自動出撃</span>
+        </div>
+        <div id="air-cards" class="card-row"></div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- インターミッション画面（戦略司令部：編成乗り換え・兵器改造・購入売却・作戦選択） -->
+  <div id="intermission-screen" class="intermission-screen hidden">
+    <div class="im-container">
+      <header class="im-header">
+        <div class="brand">
+          <span class="brand-badge">STRATEGIC HQ</span>
+          <div>
+            <h1>司令部 — INTERMISSION</h1>
+            <div class="stage-subtitle">指揮官の乗り換え・兵器の改造・上位兵器の購入と次作戦への出撃</div>
+          </div>
+        </div>
+        <div class="im-header-stats">
+          <div class="stat-pill" id="im-mode-pill">
+            <span class="stat-label">MODE / DIFF</span>
+            <span class="stat-value" id="im-mode-label">FREE</span>
+          </div>
+          <div class="stat-pill stat-funds">
+            <span class="stat-label">所持作戦資金</span>
+            <span class="stat-value" id="im-funds">200 CR</span>
+          </div>
+          <div class="stat-pill">
+            <span class="stat-label">作戦進行度</span>
+            <span class="stat-value" id="im-cleared">0 / 17 制圧</span>
+          </div>
+          <button id="btn-im-campaign-clear" class="ctrl-btn gold hidden">🏆 総合評価</button>
+          <button id="btn-im-title" class="ctrl-btn">🏠 タイトル</button>
+          <button id="btn-im-sortie" class="ctrl-btn accent large">▶ 作戦へ出撃</button>
+        </div>
+      </header>
+
+      <nav class="im-tabs">
+        <button class="im-tab-btn active" data-tab="roster">📋 出撃編成（乗り換え）</button>
+        <button class="im-tab-btn" data-tab="commanders">🎖️ 指揮官一覧</button>
+        <button class="im-tab-btn" data-tab="techtree">🧬 兵器開発ツリー</button>
+        <button class="im-tab-btn" data-tab="upgrade">🔧 兵器改造</button>
+        <button class="im-tab-btn" data-tab="items">🎒 装備管理</button>
+        <button class="im-tab-btn" data-tab="hq">🏛️ 本部強化</button>
+        <button class="im-tab-btn" data-tab="shop">🛒 兵器購入・売却</button>
+        <button class="im-tab-btn" data-tab="stages">🗺️ 作戦選択</button>
+        <div id="im-toast" class="im-toast"></div>
+      </nav>
+
+      <div id="im-body" class="im-body"></div>
+    </div>
+  </div>
+
+  <!-- ゲーム内マニュアルモーダル（簡易マニュアル / 詳細数式リファレンス） -->
+  <div id="manual-modal" class="manual-modal hidden">
+    <div class="manual-dialog">
+      <div class="manual-header">
+        <div class="brand">
+          <span class="brand-badge">FIELD MANUAL</span>
+          <h2>作戦マニュアル — TACTICAL COMMAND</h2>
+        </div>
+        <button id="btn-manual-close" class="ctrl-btn danger">✕ 閉じる</button>
+      </div>
+      <div class="manual-tabs">
+        <button class="manual-tab-btn active" data-manual-tab="simple">📘 簡易マニュアル（操作・基本ルール）</button>
+        <button class="manual-tab-btn" data-manual-tab="detail">📐 詳細マニュアル（パラメータ・計算式）</button>
+      </div>
+      <div id="manual-body" class="manual-body"></div>
+    </div>
+  </div>
+
+  <!-- タイトル・モード選択・ロード・ランキング画面（起動時表示） -->
+  <div id="title-screen" class="title-screen">
+    <div class="title-grid-bg"></div>
+    <div id="title-panel-body" class="title-panel"></div>
+  </div>
+
+  <!-- キャンペーン全ステージ制圧 総合得点＆アーケードネームエントリーモーダル -->
+  <div id="campaign-clear-modal" class="manual-modal hidden">
+    <div id="campaign-clear-body" class="campaign-clear-dialog"></div>
+  </div>
+
+  <!-- オープニング＆エンディング シネマティック演出モーダル -->
+  <div id="story-scene-modal" class="story-scene-modal hidden"></div>
+
+  <!-- データ定義 -->
+  <script src="src/data/terrains.js?v=20261122s8"></script>
+  <script src="src/data/units.js?v=20261122s8"></script>
+  <script src="src/data/items.js?v=20261122s8"></script>
+  <script src="src/data/portraits.js?v=20261122s8"></script>
+  <script src="src/data/commanders.js?v=20261122s8"></script>
+  <script src="src/data/stages.js?v=20261122s13"></script>
+  <!-- エンジン・描画・UI -->
+  <script src="src/engine/SoundFX.js?v=20261122s8"></script>
+  <script src="src/engine/Pathfinding.js?v=20261122s8"></script>
+  <script src="src/engine/CampaignState.js?v=20261122s8"></script>
+  <script src="src/engine/GameEngine.js?v=20261122s11"></script>
+  <script src="src/engine/Renderer.js?v=20261122s8"></script>
+  <script src="src/ui/HUD.js?v=20261122s11"></script>
+  <script src="src/ui/IntermissionUI.js?v=20261122s8"></script>
+  <script src="src/ui/ManualModal.js?v=20261122s8"></script>
+  <script src="src/ui/StoryScene.js?v=20261122s13"></script>
+  <script src="src/ui/TitleScreen.js?v=20261122s13"></script>
+  <script src="src/main.js?v=20261122s13"></script>
+</body>
+</html>

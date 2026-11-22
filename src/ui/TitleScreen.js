@@ -1,0 +1,564 @@
+// タイトル画面・モード選択・セーブスロットロード・強くてニューゲーム・アーケード風ランキング＆総合リザルトUI
+window.TacticalGame = window.TacticalGame || {};
+
+window.TacticalGame.TitleScreen = class TitleScreen {
+  constructor(campaignState, callbacks) {
+    this.campaign = campaignState;
+    this.callbacks = callbacks;
+    this.view = 'MAIN'; // MAIN | NEW_GAME | LOAD | RANKING | NG_PLUS
+    this.ngPlusSourceSlot = null;
+    this.highlightRankId = null;
+
+    this.elRoot = document.getElementById('title-screen');
+    this.elPanel = document.getElementById('title-panel-body');
+
+    // キャンペーン全制圧・総合スコア＆ネームエントリーモーダル
+    this.elClearModal = document.getElementById('campaign-clear-modal');
+    this.elClearBody = document.getElementById('campaign-clear-body');
+  }
+
+  show(initialView, highlightRankId) {
+    this.view = initialView || 'MAIN';
+    this.highlightRankId = highlightRankId || null;
+    this.elRoot.classList.remove('hidden');
+    this.render();
+  }
+
+  hide() {
+    this.elRoot.classList.add('hidden');
+  }
+
+  isVisible() {
+    return !this.elRoot.classList.contains('hidden');
+  }
+
+  formatDate(iso) {
+    if (!iso) return '—';
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return '—';
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const dd = String(d.getDate()).padStart(2, '0');
+    const hh = String(d.getHours()).padStart(2, '0');
+    const mi = String(d.getMinutes()).padStart(2, '0');
+    return `${d.getFullYear()}/${mm}/${dd} ${hh}:${mi}`;
+  }
+
+  getSlotLabel(slotId) {
+    if (slotId === 'free') return 'FREE MODE（フリー作戦枠）';
+    const num = slotId.replace('camp_', '');
+    return `CAMPAIGN SLOT ${num}`;
+  }
+
+  render() {
+    if (this.view === 'MAIN') this.renderMain();
+    else if (this.view === 'NEW_GAME') this.renderNewGame();
+    else if (this.view === 'LOAD') this.renderLoad();
+    else if (this.view === 'NG_PLUS') this.renderNgPlus();
+    else if (this.view === 'RANKING') this.renderRanking();
+  }
+
+  // ===== タイトルメインメニュー =====
+  renderMain() {
+    const hasSave = this.campaign.hasAnySave();
+    const topRank = this.campaign.getRankings()[0];
+    this.elPanel.innerHTML = `
+      <div class="title-hero">
+        <div class="title-eyebrow">C4ISR REAL-TIME TACTICAL DEFENSE</div>
+        <h1 class="title-logo">TACTICAL COMMAND</h1>
+        <p class="title-tagline">偵察・通信ラグ・兵站・指揮官育成が交錯する現代戦術タワーディフェンス</p>
+        ${topRank ? `<div class="title-hi-score">HI-SCORE &nbsp; <span>${topRank.score.toLocaleString()}</span> &nbsp; <small>BY ${topRank.callsign} [${topRank.difficulty}]</small></div>` : ''}
+      </div>
+
+      <div class="title-menu-buttons">
+        <button class="title-menu-btn primary" id="btn-title-new">
+          <span class="tm-icon">▶</span>
+          <span class="tm-text"><strong>NEW GAME</strong><small>キャンペーンモード / フリーモードを新規開始</small></span>
+        </button>
+        <button class="title-menu-btn ${hasSave ? '' : 'disabled'}" id="btn-title-load" ${hasSave ? '' : 'disabled'}>
+          <span class="tm-icon">📂</span>
+          <span class="tm-text"><strong>LOAD GAME</strong><small>${hasSave ? 'セーブデータの再開・クリアデータから強くてニューゲーム' : 'セーブデータがありません'}</small></span>
+        </button>
+        <button class="title-menu-btn gold" id="btn-title-ranking">
+          <span class="tm-icon">🏆</span>
+          <span class="tm-text"><strong>RANKING</strong><small>歴代司令官 総合スコアランキング（アーケードボード）</small></span>
+        </button>
+        <button class="title-menu-btn" id="btn-title-manual">
+          <span class="tm-icon">📖</span>
+          <span class="tm-text"><strong>FIELD MANUAL</strong><small>簡易操作ガイド・詳細パラメータ計算式リファレンス</small></span>
+        </button>
+      </div>
+
+      <div class="title-footer-meta">
+        <span><strong>TACTICAL COMMAND</strong> v1.0.0</span>
+        <button class="ctrl-btn" id="btn-title-opening" style="padding:2px 10px;font-size:11px;">🎬 OPENING</button>
+        <button class="ctrl-btn" id="btn-title-ch1-interlude" style="padding:2px 10px;font-size:11px;">🎬 CH.1幕間</button>
+        <span>推奨環境：PCブラウザ（1280×720以上・音が出ます）</span>
+        <span>セーブ／ランキングはブラウザ内ローカル保存（LOAD画面でJSONバックアップ可）</span>
+      </div>
+    `;
+
+    const btnOp = document.getElementById('btn-title-opening');
+    if (btnOp && this.callbacks.onPlayOpening) {
+      btnOp.onclick = () => this.callbacks.onPlayOpening();
+    }
+    const btnCh1 = document.getElementById('btn-title-ch1-interlude');
+    if (btnCh1 && this.callbacks.onPlayChapter1Interlude) {
+      btnCh1.onclick = () => this.callbacks.onPlayChapter1Interlude();
+    }
+
+    document.getElementById('btn-title-new').onclick = () => {
+      this.view = 'NEW_GAME';
+      this.render();
+    };
+    const btnLoad = document.getElementById('btn-title-load');
+    if (btnLoad && hasSave) {
+      btnLoad.onclick = () => {
+        this.view = 'LOAD';
+        this.render();
+      };
+    }
+    document.getElementById('btn-title-ranking').onclick = () => {
+      this.view = 'RANKING';
+      this.highlightRankId = null;
+      this.render();
+    };
+    document.getElementById('btn-title-manual').onclick = () => {
+      this.callbacks.onOpenManual();
+    };
+  }
+
+  // ===== NEW GAME（キャンペーン / フリー選択） =====
+  renderNewGame() {
+    const campSlots = ['camp_1', 'camp_2', 'camp_3'];
+    const totalStages = window.TacticalGame.STAGES.length;
+
+    const campSlotCards = campSlots.map((slotId) => {
+      const data = this.campaign.peekSlot(slotId);
+      const statusHtml = data
+        ? `<div class="slot-meta">保存済: ${data.clearedStageIds.length}/${totalStages}制圧 | 出撃${data.sortieCount || 0}回 | ${data.difficulty || 'NORMAL'}${data.ngPlusCycle > 1 ? ` (NG+${data.ngPlusCycle})` : ''}</div>`
+        : '<div class="slot-meta empty">空きスロット（新規作成）</div>';
+      return `
+        <button class="slot-pick-btn" data-new-camp="${slotId}">
+          <strong>${this.getSlotLabel(slotId)}</strong>
+          ${statusHtml}
+        </button>
+      `;
+    }).join('');
+
+    const freeData = this.campaign.peekSlot('free');
+    const freeStatus = freeData
+      ? `現在の記録: ${freeData.clearedStageIds.length}/${totalStages}制圧 / 資金 ${freeData.funds} CR（新規開始で初期化）`
+      : '新規作成';
+
+    this.elPanel.innerHTML = `
+      <div class="title-sub-header">
+        <h2>▶ NEW GAME — モード選択</h2>
+        <button class="ctrl-btn" id="btn-title-back">← タイトルへ戻る</button>
+      </div>
+
+      <div class="mode-select-grid">
+        <div class="mode-card campaign-card">
+          <div class="mode-badge">RECOMMENDED</div>
+          <h3>🎖️ キャンペーンモード</h3>
+          <p class="mode-desc">
+            全指揮官<strong>「少尉・Lv.1」</strong>＆初期部隊からスタートし、ステージ1から1マップずつ順次解放していく本格攻略モード。<br>
+            クリア済みマップで資金稼ぎも可能ですが<strong>総出撃回数</strong>が加算され、全${totalStages}ステージ制圧時の総合得点に影響します。
+          </p>
+          <ul class="mode-bullets">
+            <li>全ステージ制圧で<strong>総合スコア算出＆アーケードランキング登録</strong></li>
+            <li>クリアデータから<strong>強くてニューゲーム（HARD / VERY HARD）</strong>解放</li>
+          </ul>
+          <div class="slot-pick-label">保存先スロットを選んで開始（上書き注意）：</div>
+          <div class="slot-pick-list">${campSlotCards}</div>
+        </div>
+
+        <div class="mode-card free-card">
+          <div class="mode-badge free">SANDBOX</div>
+          <h3>🗺️ フリーモード</h3>
+          <p class="mode-desc">
+            最初から全${totalStages}ステージ・全指揮官・全兵科が解放されており、好きなマップ・好きな編成を自由に試せるサンドボックスモードです。
+          </p>
+          <ul class="mode-bullets">
+            <li>出撃回数制限なし・ランキング対象外</li>
+            <li>戦術研究や高難度マップの練習、編成テストに最適</li>
+          </ul>
+          <div class="slot-meta" style="margin-top:auto;">${freeStatus}</div>
+          <button class="ctrl-btn primary large" id="btn-start-free-new" style="width:100%;margin-top:8px;">
+            🗺️ フリーモードを新規開始
+          </button>
+        </div>
+      </div>
+    `;
+
+    document.getElementById('btn-title-back').onclick = () => {
+      this.view = 'MAIN';
+      this.render();
+    };
+
+    this.elPanel.querySelectorAll('[data-new-camp]').forEach((btn) => {
+      btn.onclick = () => {
+        const slotId = btn.dataset.newCamp;
+        const existing = this.campaign.peekSlot(slotId);
+        if (existing) {
+          if (!confirm(`${this.getSlotLabel(slotId)} には既存データがあります。上書きして新しいキャンペーンを開始しますか？`)) {
+            return;
+          }
+        }
+        this.campaign.startNewCampaign(slotId, 'NORMAL');
+        this.hide();
+        this.callbacks.onEnterGame('opening');
+      };
+    });
+
+    document.getElementById('btn-start-free-new').onclick = () => {
+      if (freeData) {
+        if (!confirm('現在のフリーモードデータを初期化して新しく開始しますか？（再開したい場合はLOAD GAMEをご利用ください）')) {
+          return;
+        }
+      }
+      this.campaign.startNewFreeMode();
+      this.hide();
+      this.callbacks.onEnterGame('hq');
+    };
+  }
+
+  // ===== LOAD GAME（セーブスロット一覧＆NG+選択） =====
+  renderLoad() {
+    const totalStages = window.TacticalGame.STAGES.length;
+    const cardsHtml = window.TacticalGame.SAVE_SLOTS.map((slotId) => {
+      const data = this.campaign.peekSlot(slotId);
+      if (!data) {
+        return `
+          <div class="save-slot-card empty">
+            <div class="save-slot-head">
+              <strong>${this.getSlotLabel(slotId)}</strong>
+              <span class="normal-badge">NO DATA</span>
+            </div>
+            <div class="save-slot-empty-text">セーブデータはありません</div>
+          </div>
+        `;
+      }
+      const isCamp = data.gameMode === 'campaign';
+      const diffCfg = window.TacticalGame.DIFFICULTIES[data.difficulty || 'NORMAL'] || window.TacticalGame.DIFFICULTIES.NORMAL;
+      const clearedCnt = (data.clearedStageIds || []).length;
+      const cycleTag = (data.ngPlusCycle || 1) > 1 ? `NG+${data.ngPlusCycle}` : '1ST';
+      const clearedBadge = data.campaignCleared
+        ? '<span class="rank-badge rank-S">★ CAMPAIGN CLEAR</span>'
+        : `<span class="unit-badge">${clearedCnt} / ${totalStages} 制圧</span>`;
+
+      return `
+        <div class="save-slot-card ${isCamp ? 'is-campaign' : 'is-free'} ${data.campaignCleared ? 'is-cleared' : ''}">
+          <div class="save-slot-head">
+            <div>
+              <strong>${this.getSlotLabel(slotId)}</strong>
+              <span class="diff-pill" style="border-color:${diffCfg.color};color:${diffCfg.color};">${diffCfg.label}</span>
+              ${isCamp ? `<span class="cycle-pill">${cycleTag}</span>` : ''}
+            </div>
+            ${clearedBadge}
+          </div>
+          <div class="save-slot-stats">
+            <span>💰 資金: <strong>${(data.funds || 0).toLocaleString()} CR</strong></span>
+            ${isCamp ? `<span>🚀 総出撃回数: <strong>${data.sortieCount || 0} 回</strong></span>` : '<span>🗺️ 全ステージ解放済</span>'}
+            <span>🕒 更新: ${this.formatDate(data.lastSavedAt)}</span>
+          </div>
+          <div class="save-slot-actions">
+            <button class="ctrl-btn accent" data-load-slot="${slotId}">▶ このデータで再開</button>
+            ${isCamp && data.campaignCleared ? `<button class="ctrl-btn primary" data-ngplus-slot="${slotId}">🔥 強くてニューゲーム (HARD / VERY HARD)</button>` : ''}
+            <button class="ctrl-btn danger" data-delete-slot="${slotId}">🗑 削除</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    this.elPanel.innerHTML = `
+      <div class="title-sub-header">
+        <h2>📂 LOAD GAME — セーブデータ選択</h2>
+        <button class="ctrl-btn" id="btn-title-back">← タイトルへ戻る</button>
+      </div>
+      <div class="save-slot-grid">${cardsHtml}</div>
+      <div class="backup-panel">
+        <div class="backup-head">
+          <strong>💾 セーブデータ バックアップ（エクスポート / インポート）</strong>
+          <small>端末移行やブラウザデータ消去対策として、全スロット＆ランキングを文字列で保存・復元できます</small>
+        </div>
+        <div class="backup-actions">
+          <button class="ctrl-btn primary" id="btn-backup-export">📋 バックアップ文字列をコピー</button>
+          <button class="ctrl-btn" id="btn-backup-import">📥 文字列から復元する</button>
+          <span id="backup-msg" style="font-size:12px;color:#4ade80;"></span>
+        </div>
+      </div>
+    `;
+
+    document.getElementById('btn-title-back').onclick = () => {
+      this.view = 'MAIN';
+      this.render();
+    };
+
+    const btnExp = document.getElementById('btn-backup-export');
+    const btnImp = document.getElementById('btn-backup-import');
+    const msgEl = document.getElementById('backup-msg');
+    if (btnExp) {
+      btnExp.onclick = () => {
+        const text = this.campaign.exportAllBackup();
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => {
+            if (msgEl) { msgEl.style.color = '#4ade80'; msgEl.textContent = '✓ クリップボードへコピーしました！メモ帳等へ保存してください。'; }
+          }).catch(() => {
+            prompt('以下のバックアップ文字列を全選択してコピーしてください:', text);
+          });
+        } else {
+          prompt('以下のバックアップ文字列を全選択してコピーしてください:', text);
+        }
+      };
+    }
+    if (btnImp) {
+      btnImp.onclick = () => {
+        const raw = prompt('保存しておいたバックアップ文字列（JSON）を貼り付けてください:');
+        if (!raw) return;
+        const res = this.campaign.importAllBackup(raw);
+        if (!res.ok) {
+          if (msgEl) { msgEl.style.color = '#f87171'; msgEl.textContent = `⚠ ${res.reason}`; }
+        } else {
+          alert(`セーブデータ ${res.count} スロットとランキングを復元しました！`);
+          this.render();
+        }
+      };
+    }
+
+    this.elPanel.querySelectorAll('[data-load-slot]').forEach((btn) => {
+      btn.onclick = () => {
+        const slotId = btn.dataset.loadSlot;
+        this.campaign.loadOrInit(slotId);
+        this.hide();
+        this.callbacks.onEnterGame('hq');
+      };
+    });
+
+    this.elPanel.querySelectorAll('[data-ngplus-slot]').forEach((btn) => {
+      btn.onclick = () => {
+        this.ngPlusSourceSlot = btn.dataset.ngplusSlot;
+        this.view = 'NG_PLUS';
+        this.render();
+      };
+    });
+
+    this.elPanel.querySelectorAll('[data-delete-slot]').forEach((btn) => {
+      btn.onclick = () => {
+        const slotId = btn.dataset.deleteSlot;
+        if (confirm(`${this.getSlotLabel(slotId)} のセーブデータを完全に削除しますか？`)) {
+          this.campaign.deleteSlot(slotId);
+          this.render();
+        }
+      };
+    });
+  }
+
+  // ===== 強くてニューゲーム（難易度＆保存先選択） =====
+  renderNgPlus() {
+    const src = this.campaign.peekSlot(this.ngPlusSourceSlot);
+    if (!src) {
+      this.view = 'LOAD';
+      this.render();
+      return;
+    }
+    const nextCycle = (src.ngPlusCycle || 1) + 1;
+    const diffs = [
+      window.TacticalGame.DIFFICULTIES.HARD,
+      window.TacticalGame.DIFFICULTIES.VERY_HARD,
+      window.TacticalGame.DIFFICULTIES.NORMAL,
+    ];
+
+    const diffButtons = diffs.map((d) => `
+      <button class="ngp-diff-card" data-ngp-diff="${d.id}" style="border-color:${d.color}">
+        <div class="ngp-diff-title" style="color:${d.color}">${d.label} <span class="ngp-mult">SCORE ×${d.scoreMult.toFixed(2)}</span></div>
+        <div class="ngp-diff-desc">${d.desc}</div>
+      </button>
+    `).join('');
+
+    this.elPanel.innerHTML = `
+      <div class="title-sub-header">
+        <h2>🔥 強くてニューゲーム（NG+${nextCycle}）— 難易度選択</h2>
+        <button class="ctrl-btn" id="btn-ngp-back">← ロード画面へ戻る</button>
+      </div>
+      <div class="ngp-info-box">
+        <div><strong>引き継ぎ元：</strong>${this.getSlotLabel(this.ngPlusSourceSlot)}（資金 ${(src.funds || 0).toLocaleString()} CR / 育成済み指揮官・兵器改造・レア装備・本部強化を引き継ぎ）</div>
+        <div style="color:#94a3b8;font-size:12px;margin-top:4px;">※ステージ進行度・総出撃回数・各ステージスコアはリセットされ、Stage 1から新たな周回（NG+${nextCycle}）を開始します。元のスロットへ上書き保存されます。</div>
+      </div>
+      <div class="ngp-diff-grid">${diffButtons}</div>
+    `;
+
+    document.getElementById('btn-ngp-back').onclick = () => {
+      this.view = 'LOAD';
+      this.render();
+    };
+
+    this.elPanel.querySelectorAll('[data-ngp-diff]').forEach((btn) => {
+      btn.onclick = () => {
+        const diffId = btn.dataset.ngpDiff;
+        const ok = this.campaign.startNewGamePlus(this.ngPlusSourceSlot, this.ngPlusSourceSlot, diffId);
+        if (ok) {
+          this.hide();
+          this.callbacks.onEnterGame('hq');
+        }
+      };
+    });
+  }
+
+  // ===== アーケード筐体風ランキング画面 =====
+  renderRanking() {
+    const list = this.campaign.getRankings();
+    const rowsHtml = list.slice(0, 10).map((r, idx) => {
+      const rankNum = idx + 1;
+      const medalClass = rankNum === 1 ? 'rank-gold' : (rankNum === 2 ? 'rank-silver' : (rankNum === 3 ? 'rank-bronze' : ''));
+      const isHighlight = this.highlightRankId && r.id === this.highlightRankId;
+      const diffCfg = window.TacticalGame.DIFFICULTIES[r.difficulty] || window.TacticalGame.DIFFICULTIES.NORMAL;
+      const cycleStr = (r.ngPlusCycle || 1) > 1 ? `NG+${r.ngPlusCycle}` : '1ST';
+      const rankText = rankNum === 1 ? '1ST' : (rankNum === 2 ? '2ND' : (rankNum === 3 ? '3RD' : `${rankNum}TH`));
+      return `
+        <tr class="${medalClass} ${isHighlight ? 'arcade-highlight' : ''}">
+          <td class="arc-rank">${rankText}</td>
+          <td class="arc-name">${r.callsign}${isHighlight ? ' <span class="arc-new">NEW!</span>' : ''}</td>
+          <td class="arc-score">${r.score.toLocaleString()}</td>
+          <td class="arc-diff" style="color:${diffCfg.color}">${diffCfg.label}</td>
+          <td class="arc-sorties">${r.sorties}/${r.totalStages || 15}</td>
+          <td class="arc-cycle">${cycleStr}</td>
+          <td class="arc-date">${r.date || '—'}</td>
+        </tr>
+      `;
+    }).join('');
+
+    this.elPanel.innerHTML = `
+      <div class="title-sub-header">
+        <h2>🏆 HIGH SCORE RANKING — 歴代司令官ボード <small style="font-size:11px;color:#94a3b8;font-weight:400;">（※ローカル保存）</small></h2>
+        <button class="ctrl-btn" id="btn-title-back">← タイトルへ戻る</button>
+      </div>
+      <div class="arcade-board">
+        <div class="arcade-header-glow">★ TACTICAL COMMAND — HALL OF FAME ★</div>
+        <table class="arcade-table">
+          <thead>
+            <tr>
+              <th>RANK</th>
+              <th>CALLSIGN</th>
+              <th>TOTAL SCORE</th>
+              <th>DIFFICULTY</th>
+              <th>SORTIES</th>
+              <th>CYCLE</th>
+              <th>DATE</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+        <div class="arcade-footer-note">
+          総合得点 ＝ (各ステージ最高スコア合計 ＋ 部隊育成 ＋ 本部強化) × (総ステージ数 ÷ 総出撃回数) × 難易度倍率
+        </div>
+      </div>
+    `;
+
+    document.getElementById('btn-title-back').onclick = () => {
+      this.view = 'MAIN';
+      this.highlightRankId = null;
+      this.render();
+    };
+  }
+
+  // ===== キャンペーン全10ステージ制圧・総合評価＆ネームエントリーモーダル =====
+  showCampaignClearModal() {
+    if (!this.campaign.data || this.campaign.data.gameMode !== 'campaign' || !this.campaign.data.campaignCleared) {
+      return;
+    }
+    const sum = this.campaign.calculateCampaignFinalScore();
+    const diffCfg = window.TacticalGame.DIFFICULTIES[sum.difficulty] || window.TacticalGame.DIFFICULTIES.NORMAL;
+    const alreadyReg = Boolean(this.campaign.data.campaignResultRegistered);
+
+    const epilogueLines = [
+      { cmdId: 'cmd_kurosawa', name: '黒沢 蓮', text: '完全体リヴァイアサン Mk.II の沈黙を確認！ 敵の切り札は完全に打ち砕いたぞ！' },
+      { cmdId: 'cmd_kraus', name: 'ヴィクトル・クラウス 准将', text: '見事な指揮であった。同盟国を代表して礼を言う。この勝利は歴史に刻まれるだろう！' },
+      { cmdId: 'cmd_minase', name: '水瀬 栞', text: '全戦線で敵軍の投降信号を受信！ 作戦完了です…皆さん、本当にお疲れ様でした！' },
+    ];
+    const epilogueHtml = `
+      <div class="briefing-dialogue" style="text-align:left;margin-bottom:14px;">
+        ${epilogueLines.map((l) => `
+          <div class="dialogue-row">
+            ${window.TacticalGame.getCommanderPortraitSvg(l.cmdId, 34)}
+            <div><div class="dialogue-name">${l.name}</div><div class="dialogue-text">「${l.text}」</div></div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+
+    this.elClearBody.innerHTML = `
+      <div class="clear-badge">ALL ${sum.totalStages} OPERATIONS COMPLETED!</div>
+      <h2 class="clear-title">キャンペーン完全制圧！</h2>
+      <p class="clear-sub">全戦線の防衛・攻略任務を達成しました。総合成績を算出します。</p>
+      ${epilogueHtml}
+
+      <div class="clear-breakdown">
+        <div class="cb-row"><span>各ステージ最高スコア合計</span><strong>${sum.stageScoreSum.toLocaleString()} pt</strong></div>
+        <div class="cb-row"><span>部隊育成評価（Lv・昇進・改造・レア装備）</span><strong>+${sum.unitGrowthScore.toLocaleString()} pt</strong></div>
+        <div class="cb-row"><span>本部機能強化評価</span><strong>+${sum.hqGrowthScore.toLocaleString()} pt</strong></div>
+        <div class="cb-divider"></div>
+        <div class="cb-row"><span>基礎スコア小計</span><strong>${sum.baseScore.toLocaleString()} pt</strong></div>
+        <div class="cb-row"><span>出撃効率倍率（${sum.totalStages}面 ÷ ${sum.sorties}回出撃）</span><strong style="color:#38bdf8">× ${sum.efficiencyMult.toFixed(2)}</strong></div>
+        <div class="cb-row"><span>難易度倍率（<span style="color:${diffCfg.color}">${diffCfg.label}</span> / ${sum.ngPlusCycle > 1 ? `NG+${sum.ngPlusCycle}` : '1ST'}）</span><strong style="color:${diffCfg.color}">× ${sum.diffMult.toFixed(2)}</strong></div>
+      </div>
+
+      <div class="clear-final-score">
+        <span>FINAL TOTAL SCORE</span>
+        <strong>${sum.finalScore.toLocaleString()}</strong>
+      </div>
+
+      ${alreadyReg ? `
+        <div class="clear-reg-done">✓ この周回のスコアはランキングへ登録済みです。タイトルの LOAD GAME から「強くてニューゲーム（HARD / VERY HARD）」に挑戦できます！</div>
+        <div class="clear-actions">
+          <button class="ctrl-btn gold large" id="btn-clear-view-rank">🏆 ランキングボードを見る</button>
+          <button class="ctrl-btn" id="btn-clear-replay-ed">🎬 エンディングを見る</button>
+          <button class="ctrl-btn primary large" id="btn-clear-close">閉じる</button>
+        </div>
+      ` : `
+        <div class="arcade-entry-box">
+          <label for="input-callsign">🕹️ RANKING NAME ENTRY（英数字 3〜10文字）</label>
+          <div class="arcade-entry-row">
+            <input id="input-callsign" class="arcade-input" type="text" maxlength="10" placeholder="ACE-01" value="COMMANDER" />
+            <button class="ctrl-btn accent large" id="btn-clear-register">🏆 ランキングへ登録</button>
+          </div>
+        </div>
+        <div class="clear-actions">
+          <button class="ctrl-btn" id="btn-clear-close">あとで登録する</button>
+        </div>
+      `}
+    `;
+
+    this.elClearModal.classList.remove('hidden');
+
+    const btnClose = document.getElementById('btn-clear-close');
+    if (btnClose) {
+      btnClose.onclick = () => this.elClearModal.classList.add('hidden');
+    }
+    const btnReplayEd = document.getElementById('btn-clear-replay-ed');
+    if (btnReplayEd && this.callbacks.onPlayEnding) {
+      btnReplayEd.onclick = () => {
+        this.elClearModal.classList.add('hidden');
+        this.callbacks.onPlayEnding();
+      };
+    }
+
+    const btnViewRank = document.getElementById('btn-clear-view-rank');
+    if (btnViewRank) {
+      btnViewRank.onclick = () => {
+        this.elClearModal.classList.add('hidden');
+        this.callbacks.onReturnToTitle('RANKING');
+      };
+    }
+
+    const btnReg = document.getElementById('btn-clear-register');
+    if (btnReg) {
+      btnReg.onclick = () => {
+        const input = document.getElementById('input-callsign');
+        const name = input ? input.value.trim() : 'COMMANDER';
+        const { entry } = this.campaign.addRankingEntry(name, sum);
+        this.elClearModal.classList.add('hidden');
+        this.callbacks.onReturnToTitle('RANKING', entry.id);
+      };
+    }
+  }
+};
