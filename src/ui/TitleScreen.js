@@ -70,9 +70,13 @@ window.TacticalGame.TitleScreen = class TitleScreen {
       </div>
 
       <div class="title-menu-buttons">
+        <button class="title-menu-btn accent" id="btn-title-quick">
+          <span class="tm-icon">⚡</span>
+          <span class="tm-text"><strong>${hasSave ? 'CONTINUE（続きから即再開）' : 'QUICK START（1クリック即プレイ）'}</strong><small>${hasSave ? '直近のセーブデータからすぐに作戦司令部へ戻る' : 'スロット自動選択で即座に Stage 1 へ出撃！（OPスキップ）'}</small></span>
+        </button>
         <button class="title-menu-btn primary" id="btn-title-new">
           <span class="tm-icon">▶</span>
-          <span class="tm-text"><strong>NEW GAME</strong><small>キャンペーンモード / フリーモードを新規開始</small></span>
+          <span class="tm-text"><strong>NEW GAME</strong><small>オープニング付き新規キャンペーン / フリーモード選択</small></span>
         </button>
         <button class="title-menu-btn ${hasSave ? '' : 'disabled'}" id="btn-title-load" ${hasSave ? '' : 'disabled'}>
           <span class="tm-icon">📂</span>
@@ -89,13 +93,43 @@ window.TacticalGame.TitleScreen = class TitleScreen {
       </div>
 
       <div class="title-footer-meta">
-        <span><strong>TACTICAL COMMAND</strong> v1.0.0</span>
+        <span><strong>TACTICAL COMMAND</strong> v1.1.0</span>
         <button class="ctrl-btn" id="btn-title-opening" style="padding:2px 10px;font-size:11px;">🎬 OPENING</button>
         <button class="ctrl-btn" id="btn-title-ch1-interlude" style="padding:2px 10px;font-size:11px;">🎬 CH.1幕間</button>
         <span>推奨環境：PCブラウザ（1280×720以上・音が出ます）</span>
         <span>セーブ／ランキングはブラウザ内ローカル保存（LOAD画面でJSONバックアップ可）</span>
       </div>
     `;
+
+    const btnQuick = document.getElementById('btn-title-quick');
+    if (btnQuick) {
+      btnQuick.onclick = () => {
+        if (hasSave) {
+          // 最も新しく保存されたスロットを自動選択して即再開
+          let latestSlot = null;
+          let latestTime = -1;
+          window.TacticalGame.SAVE_SLOTS.forEach((slotId) => {
+            const d = this.campaign.peekSlot(slotId);
+            if (!d) return;
+            const t = d.lastSavedAt ? new Date(d.lastSavedAt).getTime() : 0;
+            if (t >= latestTime) {
+              latestTime = t;
+              latestSlot = slotId;
+            }
+          });
+          if (latestSlot) {
+            this.campaign.loadOrInit(latestSlot);
+            this.hide();
+            this.callbacks.onEnterGame('hq');
+            return;
+          }
+        }
+        // 初回：camp_1 を自動作成して即 Stage 1 へ！
+        this.campaign.startNewCampaign('camp_1', 'NORMAL');
+        this.hide();
+        this.callbacks.onEnterGame('stage');
+      };
+    }
 
     const btnOp = document.getElementById('btn-title-opening');
     if (btnOp && this.callbacks.onPlayOpening) {
@@ -511,6 +545,7 @@ window.TacticalGame.TitleScreen = class TitleScreen {
         <div class="clear-reg-done">✓ この周回のスコアはランキングへ登録済みです。タイトルの LOAD GAME から「強くてニューゲーム（HARD / VERY HARD）」に挑戦できます！</div>
         <div class="clear-actions">
           <button class="ctrl-btn gold large" id="btn-clear-view-rank">🏆 ランキングボードを見る</button>
+          <button class="ctrl-btn accent" id="btn-clear-share">📋 戦果をコピー</button>
           <button class="ctrl-btn" id="btn-clear-replay-ed">🎬 エンディングを見る</button>
           <button class="ctrl-btn primary large" id="btn-clear-close">閉じる</button>
         </div>
@@ -523,12 +558,29 @@ window.TacticalGame.TitleScreen = class TitleScreen {
           </div>
         </div>
         <div class="clear-actions">
+          <button class="ctrl-btn accent" id="btn-clear-share">📋 戦果をコピー</button>
           <button class="ctrl-btn" id="btn-clear-close">あとで登録する</button>
         </div>
       `}
+      <div id="clear-share-msg" style="margin-top:8px;font-size:12px;color:#4ade80;min-height:16px;"></div>
     `;
 
     this.elClearModal.classList.remove('hidden');
+
+    const btnShare = document.getElementById('btn-clear-share');
+    if (btnShare) {
+      btnShare.onclick = () => {
+        const shareText = `【TACTICAL COMMAND キャンペーン完全制圧！】\n難易度: ${diffCfg.label} (${sum.ngPlusCycle > 1 ? `NG+${sum.ngPlusCycle}` : '1ST'})\n総合スコア: ${sum.finalScore.toLocaleString()} pt（総出撃 ${sum.sorties}回 / 全${sum.totalStages}面）\nhttps://mor826.github.io/tactical-command-td/ #TacticalCommand #フリーゲーム`;
+        const msgEl = document.getElementById('clear-share-msg');
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(shareText).then(() => {
+            if (msgEl) msgEl.textContent = '✓ 戦果テキストをクリップボードへコピーしました！SNSやレビュー欄に貼り付けできます。';
+          }).catch(() => prompt('以下の戦果テキストをコピーしてください:', shareText));
+        } else {
+          prompt('以下の戦果テキストをコピーしてください:', shareText);
+        }
+      };
+    }
 
     const btnClose = document.getElementById('btn-clear-close');
     if (btnClose) {

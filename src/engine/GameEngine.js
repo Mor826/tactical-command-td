@@ -120,6 +120,8 @@ window.TacticalGame.GameEngine = class GameEngine {
     // エンティティ
     this.nextEntityId = 1;
     this.allies = [];
+    this.rosterCooldowns = {};      // 撤退後の再出撃クールダウン(秒)
+    this.savedSkillCooldowns = {};  // 撤退してもリセットされないスキルCD
     // 同盟国NPC部隊（Stage 12固定配置 ＋ Stage 14ではStage 12の生存数に応じて援軍参戦！）
     let initialNpcs = stageData.alliedNpcUnits || [];
     if (stageData.alliedReinforcementPool && stageData.alliedReinforcementPool.length > 0) {
@@ -140,7 +142,7 @@ window.TacticalGame.GameEngine = class GameEngine {
     // 分岐②（13A / 13B）の最終決戦伏線恩恵
     const clearedIds = (this.campaignState && this.campaignState.data.clearedStageIds) || [];
     this.hasRoute13ABonus = Boolean((stageData.isFinalPart1 || stageData.isFinalBossStage) && clearedIds.includes('stage_13a'));
-    this.hasRoute13BBonus = Boolean(stageData.isFinalBossStage && clearedIds.includes('stage_13b'));
+    this.hasRoute13BBonus = Boolean((stageData.isFinalPart1 || stageData.isFinalBossStage) && clearedIds.includes('stage_13b'));
     this.enemies = [];
     this.activeAircraft = [];
     this.enemyAirstrikes = []; // 敵の航空爆撃予告（散開強制イベント）
@@ -528,6 +530,7 @@ window.TacticalGame.GameEngine = class GameEngine {
     if (item && item.commDelayMult) commFactor *= item.commDelayMult;
     if (rank >= 2) commFactor *= 0.88;
     commFactor *= radarCommMult;
+    if (this.hasRoute13BBonus) commFactor *= 0.80; // Stage 13B電子戦破壊恩恵：自軍通信ラグ-20%
     if (isJammed) commFactor *= 1.45;
     const commDelay = Math.max(0.75, unitDef.baseCommDelay * Math.max(0.38, commFactor)) * (dc.commDelayMult || 1.0);
 
@@ -558,9 +561,13 @@ window.TacticalGame.GameEngine = class GameEngine {
       defenseBonus += 15;
     }
 
+    const isSupplyUnit = unitDef.id === 'supply' || unitDef.baseClass === 'supply';
+    const isRadarUnit = unitDef.id === 'radar' || unitDef.baseClass === 'radar';
+    const isArtilleryUnit = unitDef.id === 'artillery' || unitDef.id === 'mlrs' || unitDef.baseClass === 'artillery';
+
     let rangeMax = unitDef.rangeMax + (unitDef.attack > 0 ? terrain.rangeBonus : 0);
-    if (unitDef.id === 'supply') rangeMax += (upg.attack || 0) * 0.25;
-    if (unitDef.id === 'radar') rangeMax += (upg.recon || 0) * 0.25;
+    if (isSupplyUnit) rangeMax += (upg.attack || 0) * 0.25;
+    if (isRadarUnit) rangeMax += (upg.recon || 0) * 0.25;
     if (commander.skillId === 'air_defense' || commander.skillId === 'integrated_fire') rangeMax += 0.5;
     if (item && item.rangeBonus && unitDef.attack > 0) rangeMax += item.rangeBonus;
     if (rank >= 2 && unitDef.attack > 0) rangeMax += 0.4;
@@ -575,7 +582,7 @@ window.TacticalGame.GameEngine = class GameEngine {
     const fireRate = unitDef.fireRate * skillRateMult * (item && item.fireRateMult ? item.fireRateMult : 1.0);
     const canTargetAir = Boolean(unitDef.canTargetAir || (item && item.enableAirTarget));
 
-    const radarSpecialRecon = unitDef.id === 'radar' ? (upg.attack || 0) * 4 : 0;
+    const radarSpecialRecon = isRadarUnit ? (upg.attack || 0) * 4 : 0;
     const itemRecon = item && item.reconBonus ? item.reconBonus : 0;
     const itemReconRad = item && item.reconRadiusBonus ? item.reconRadiusBonus : 0;
     const p2Recon = p2 && p2.reconBonus ? p2.reconBonus : 0;
@@ -585,7 +592,7 @@ window.TacticalGame.GameEngine = class GameEngine {
     const reconRadius = unitDef.reconRadius + (commander.skillId === 'tactical_datalink' ? 1.0 : 0) + (upg.recon || 0) * 0.25 + itemReconRad + p2ReconRad;
 
     // 命中率・回避率・クリティカル率（指揮官の基本命中・回避＋レア装備補正を反映）
-    const baseAcc = unitDef.id === 'artillery' || unitDef.id === 'mlrs' ? 80 : 84;
+    const baseAcc = isArtilleryUnit ? 80 : 84;
     const itemAcc = item && item.accBonus ? item.accBonus : 0;
     const itemCrit = item && item.critBonus ? item.critBonus : 0;
     const accuracy = baseAcc + (commander.accBonus || 0) + lvBonus * 2 + (isPreferred ? 5 : 0) + (p2 && p2.accBonus ? p2.accBonus : 0) + itemAcc;
@@ -595,10 +602,10 @@ window.TacticalGame.GameEngine = class GameEngine {
     const evasion = Math.min(68, terrainEvade + classEvade + (commander.evadeBonus || 0) + (p2 && p2.evadeBonus ? p2.evadeBonus : 0) + itemEvade);
     const critChance = 8 + lvBonus * 2 + (p2 && p2.critBonus ? p2.critBonus : 0) + itemCrit;
 
-    // 補給課の専用改造効果（attack枠を「野戦補給能力強化」として使用）
+    // 補給課の専用改造効果（attack枠を「野戦補給能力強化」として使用：全ティア対応）
     const fastSetupSup = commander.skillId === 'fast_setup' ? 0.20 : 0;
-    const supplyRateMult = 1 + (unitDef.id === 'supply' ? (upg.attack || 0) * 0.20 : 0) + rank * 0.25 + fastSetupSup;
-    const supplyRadius = (unitDef.supplyRadius || 0) + (unitDef.id === 'supply' ? (upg.attack || 0) * 0.25 : 0) + rank * 0.3;
+    const supplyRateMult = 1 + (isSupplyUnit ? (upg.attack || 0) * 0.20 : 0) + rank * 0.25 + fastSetupSup;
+    const supplyRadius = (unitDef.supplyRadius || 0) + (isSupplyUnit ? (upg.attack || 0) * 0.25 : 0) + rank * 0.3;
     const setupSkillMult = commander.skillId === 'fast_setup' ? 0.72 : 1.0;
     const setupTime = unitDef.setupTime
       ? Math.max(1.2, unitDef.setupTime * Math.max(0.55, 1 - (upg.mobility || 0) * 0.07) * setupSkillMult * (dc.setupTimeMult || 1.0))
@@ -641,6 +648,9 @@ window.TacticalGame.GameEngine = class GameEngine {
 
     if (rosterEntry && this.isRosterDeployed(rosterEntry.instanceId)) {
       return { ok: false, reason: 'この部隊（指揮官）は既に戦場へ展開中です' };
+    }
+    if (rosterEntry && this.rosterCooldowns[rosterEntry.instanceId] > 0) {
+      return { ok: false, reason: `再編成中（あと ${Math.ceil(this.rosterCooldowns[rosterEntry.instanceId])} 秒）` };
     }
 
     if (this.stage.deployMaxCol !== null && this.stage.deployMaxCol !== undefined && col > this.stage.deployMaxCol) {
@@ -720,7 +730,7 @@ window.TacticalGame.GameEngine = class GameEngine {
       movePath: [],         // 現在移動中の経路
       setupRemaining: initStats.setupTime, // レーダー・補給課の展開ラグ(秒)
       setupTotal: initStats.setupTime,
-      skillCooldown: 0,       // アクティブスキルCD
+      skillCooldown: this.savedSkillCooldowns[entry.instanceId] || 0, // 撤退してもスキルCDは維持
       activeSkillId: null,    // 発動中スキルID
       activeSkillTimer: 0,    // 発動中スキル残り時間
       blitzBuffTimer: 0,    // 電撃機動バフタイマー
@@ -735,15 +745,22 @@ window.TacticalGame.GameEngine = class GameEngine {
     return unit;
   }
 
-  // 味方陸軍ユニットを撤退（現地増強分も含めて投資コスト全額返還）
+  // 味方陸軍ユニットを撤退（コスト返還＋再編成クールダウン25秒＆スキルCD維持）
   retreatArmy(unitId) {
     const idx = this.allies.findIndex((u) => u.id === unitId);
     if (idx === -1) return false;
     const unit = this.allies[idx];
     const refund = unit.investedCost || unit.def.cost;
     this.usedCost = Math.max(0, this.usedCost - refund);
+    if (unit.rosterInstanceId) {
+      this.rosterCooldowns[unit.rosterInstanceId] = 25;
+      this.savedSkillCooldowns[unit.rosterInstanceId] = Math.max(
+        this.savedSkillCooldowns[unit.rosterInstanceId] || 0,
+        unit.skillCooldown || 0
+      );
+    }
     this.allies.splice(idx, 1);
-    this.addLog('info', `${unit.def.name}を撤退させました（コスト +${refund} 回復）。`);
+    this.addLog('info', `${unit.def.name}を撤退させました（コスト +${refund} 回復 / 再出撃まで25秒）。`);
     return true;
   }
 
@@ -752,13 +769,17 @@ window.TacticalGame.GameEngine = class GameEngine {
     if (!unit) return false;
     if (unit.col === targetCol && unit.row === targetRow) return false;
 
-    // 他の味方が既にいるマスや移動予定先と被らないかチェック
-    const occupied = this.allies.some(
-      (u) => u.id !== unit.id && (
-        (u.col === targetCol && u.row === targetRow) ||
-        (u.pendingOrder && u.pendingOrder.targetCol === targetCol && u.pendingOrder.targetRow === targetRow)
-      )
-    );
+    // 他の味方が既にいるマスや移動予定先（送信待ち・移動中最終地点）と被らないかチェック
+    const occupied = this.allies.some((u) => {
+      if (u.id === unit.id) return false;
+      if (u.col === targetCol && u.row === targetRow) return true;
+      if (u.pendingOrder && u.pendingOrder.targetCol === targetCol && u.pendingOrder.targetRow === targetRow) return true;
+      if (u.movePath && u.movePath.length > 0) {
+        const last = u.movePath[u.movePath.length - 1];
+        if (last.col === targetCol && last.row === targetRow) return true;
+      }
+      return false;
+    });
     if (occupied) {
       this.addLog('warn', '移動先マスには他の味方ユニットが存在します。');
       return false;
@@ -932,6 +953,18 @@ window.TacticalGame.GameEngine = class GameEngine {
     const dt = Math.min(rawDt, 0.05) * this.speedMultiplier;
     this.elapsedTime += dt;
     if (this.bannerTimer > 0) this.bannerTimer = Math.max(0, this.bannerTimer - dt);
+
+    // 撤退後再出撃クールダウン＆保持スキルCDを減算
+    for (const k of Object.keys(this.rosterCooldowns)) {
+      if (this.rosterCooldowns[k] > 0) {
+        this.rosterCooldowns[k] = Math.max(0, this.rosterCooldowns[k] - dt);
+      }
+    }
+    for (const k of Object.keys(this.savedSkillCooldowns)) {
+      if (this.savedSkillCooldowns[k] > 0) {
+        this.savedSkillCooldowns[k] = Math.max(0, this.savedSkillCooldowns[k] - dt);
+      }
+    }
 
     // 段階コスト供給（Stage 4以降）
     if (this.progressiveCost && this.availableCost < this.maxCost) {
@@ -1474,8 +1507,14 @@ window.TacticalGame.GameEngine = class GameEngine {
               const cmd = this.commanders[ally.commanderId];
               const stats = this.getUnitStats(ally.def, cmd, ally.col, ally.row, ally.upgrades, ally.fieldRank);
               const ironWallMult = (ally.activeSkillTimer > 0 && ally.activeSkillId === 'iron_wall') ? 0.45 : 1.0;
+              let guardianMult = 1.0;
+              if (cmd && cmd.skillId === 'guardian_bastion') {
+                const tId = this.grid[ally.row][ally.col].id;
+                const inFort = tId === 'FOREST' || tId === 'CITY' || tId === 'MOUNTAIN';
+                guardianMult = inFort ? 0.57 : 0.72;
+              }
               const falloff = 1 - (d / (st.radius + 0.4)) * 0.35;
-              const dmg = Math.max(10, (st.damage * interceptMult * falloff - stats.armor * 0.4) * (1 - stats.defenseBonus / 100) * ironWallMult);
+              const dmg = Math.max(10, (st.damage * interceptMult * falloff - stats.armor * 0.4) * (1 - stats.defenseBonus / 100) * ironWallMult * guardianMult);
               // 最大HPを構造損傷で恒久的に削る（補給車で戻せないダメージ！）
               const newMaxHp = Math.max(40, Math.round(ally.maxHp * (1 - maxHpCutRatio * falloff)));
               ally.maxHp = newMaxHp;
@@ -1533,7 +1572,7 @@ window.TacticalGame.GameEngine = class GameEngine {
         spawn.row,
         hq.col,
         hq.row,
-        def.id === 'enemy_infantry'
+        def.id === 'enemy_infantry' || def.id === 'enemy_militia'
       );
       path = found ? found.slice(1) : [{ col: hq.col, row: hq.row }];
     } else {
@@ -1867,7 +1906,7 @@ window.TacticalGame.GameEngine = class GameEngine {
       // 本陣に近い敵・電子デコイ（高ヘイト囮）・対空車両/SAMなら航空機を優先
       let score = (this.cols - enemy.x) * 10;
       if (enemy.def.isDecoy) score += 320;
-      if ((ally.def.id === 'aa_vehicle' || ally.def.id === 'sam_system') && enemy.def.domain === 'air') score += 200;
+      if ((ally.def.id === 'aa_vehicle' || ally.def.id === 'sam_system' || ally.def.baseClass === 'aa_vehicle') && enemy.def.domain === 'air') score += 200;
       if (enemy.detectionState === 'FULL') score += 20;
 
       if (score > bestScore) {
@@ -1910,14 +1949,15 @@ window.TacticalGame.GameEngine = class GameEngine {
         damage *= 1.85;
       }
     }
-    // 16式機動戦闘車などの対装甲ボーナス（105mm戦車砲）
-    if (ally.def.vsArmorBonus && (target.typeId === 'enemy_tank' || target.typeId === 'enemy_ifv' || target.typeId === 'enemy_superweapon')) {
+    // 16式機動戦闘車などの対装甲ボーナス（全装甲敵対応）
+    const isArmoredEnemy = ['enemy_tank', 'enemy_old_tank', 'enemy_ifv', 'enemy_spg', 'enemy_jammer', 'enemy_sam', 'enemy_superweapon', 'enemy_superweapon_mk2'].includes(target.typeId);
+    if (ally.def.vsArmorBonus && isArmoredEnemy) {
       damage *= ally.def.vsArmorBonus;
     }
     // 超兵器BOSS特攻（試作電磁レール弾）＆対戦車ライフル特攻
     if (stats.item && stats.item.vsBossMult && target.def.isBoss) {
       damage *= stats.item.vsBossMult;
-    } else if (stats.item && stats.item.vsArmorMult && (target.typeId === 'enemy_tank' || target.typeId === 'enemy_ifv' || target.typeId === 'enemy_superweapon')) {
+    } else if (stats.item && stats.item.vsArmorMult && isArmoredEnemy) {
       damage *= stats.item.vsArmorMult;
     }
     // 偵察状態による命中・ダメージ補正
@@ -1928,7 +1968,7 @@ window.TacticalGame.GameEngine = class GameEngine {
       if (cmd.skillId === 'integrated_fire') damage *= 1.18;
     }
     // 指揮官固有スキル補正
-    if (cmd.skillId === 'heavy_armor' && target.typeId === 'enemy_tank') {
+    if (cmd.skillId === 'heavy_armor' && (target.typeId === 'enemy_tank' || target.typeId === 'enemy_old_tank' || target.def.isBoss)) {
       damage *= 1.2;
     }
     if (cmd.skillId === 'precision_aim' && target.def.armor >= 12) {
@@ -1938,14 +1978,14 @@ window.TacticalGame.GameEngine = class GameEngine {
       damage *= 1.25;
     }
 
-    const isArtilleryLike = ally.def.id === 'artillery' || ally.def.id === 'mlrs';
-    const isAaLike = ally.def.id === 'aa_vehicle' || ally.def.id === 'sam_system';
+    const isArtilleryLike = ally.def.id === 'artillery' || ally.def.id === 'mlrs' || ally.def.baseClass === 'artillery';
+    const isAaLike = ally.def.id === 'aa_vehicle' || ally.def.id === 'sam_system' || ally.def.baseClass === 'aa_vehicle';
 
     // 射撃効果音
     if (this.sfx) {
       if (isArtilleryLike) this.sfx.playGunshot('artillery');
       else if (isAaLike) this.sfx.playGunshot('missile');
-      else if (ally.def.id === 'tank' || ally.def.id === 'mbt_mk2') this.sfx.playGunshot('cannon');
+      else if (ally.def.id === 'tank' || ally.def.id === 'mbt_mk2' || ally.def.baseClass === 'tank' || ally.def.id === 'mcv_16') this.sfx.playGunshot('cannon');
       else this.sfx.playGunshot('rifle');
     }
 
@@ -2241,8 +2281,8 @@ window.TacticalGame.GameEngine = class GameEngine {
         }
       }
 
-      // 1.5 破壊目標施設からの定期増援スポーン（施設を破壊するまで増援が続く！）
-      if (enemy.def.isObjective && enemy.spawnInterval) {
+      // 1.5 破壊目標施設からの定期増援スポーン（未公開の隠し施設は発見後から稼働！）
+      if (enemy.def.isObjective && enemy.spawnInterval && !(enemy.hiddenUntilWave && enemy.detectionState === 'HIDDEN')) {
         enemy.spawnTimer -= dt;
         if (enemy.spawnTimer <= 0) {
           enemy.spawnTimer = enemy.spawnInterval;
@@ -2302,8 +2342,8 @@ window.TacticalGame.GameEngine = class GameEngine {
           if (d > enemy.def.range) continue;
           let score = 100 - d * 10;
           if (prio === 'SUPPORT_FIRST') {
-            if (ally.unitId === 'radar' || ally.unitId === 'supply') score += 300;
-            else if (ally.unitId === 'artillery' || ally.unitId === 'mlrs') score += 180;
+            if (ally.unitId === 'radar' || ally.unitId === 'supply' || ally.unitId === 'recruit_support' || ally.def.baseClass === 'radar' || ally.def.baseClass === 'supply') score += 300;
+            else if (ally.unitId === 'artillery' || ally.unitId === 'mlrs' || ally.def.baseClass === 'artillery') score += 180;
           } else if (prio === 'LOW_HP_FIRST') {
             score += (1 - ally.hp / ally.maxHp) * 250;
           } else if (prio === 'HEAVY_FIRST') {
@@ -2408,15 +2448,40 @@ window.TacticalGame.GameEngine = class GameEngine {
       if (p.splashRadius > 0) {
         if (this.sfx) this.sfx.playExplosion(p.isArtillery);
         this.spawnExplosion(p.tx, p.ty, p.splashRadius, p.color);
+        const directTarget = p.targetId ? this.enemies.find((e) => e.id === p.targetId && e.hp > 0) : null;
+        // 戦車・SAM・火砲の直撃対象にも向きボーナス(FLANK!/BACK!)と命中判定を適用！
+        if (directTarget && !(p.isArtillery && directTarget.def.domain === 'air')) {
+          const dirBonus = (directTarget.def.domain === 'ground' && p.startX !== undefined)
+            ? this.getDirectionalBonus(p.startX, p.startY, directTarget)
+            : { dmgMult: 1.0, accMod: 0, critMod: 0, tag: '' };
+          const eTerrain = this.grid[directTarget.row][directTarget.col];
+          const eEvade = (eTerrain.id === 'CITY' ? 14 : (eTerrain.id === 'FOREST' ? 10 : 0)) + (directTarget.typeId === 'enemy_stealth' ? 14 : 0);
+          const finalHit = Math.max(20, Math.min(100, (p.hitChance || 86) + dirBonus.accMod - eEvade));
+          if (Math.random() * 100 > finalHit) {
+            if (this.sfx) this.sfx.playMiss();
+            this.spawnFloatingText(directTarget.x, directTarget.y - 0.3, p.isArtillery ? '至近弾' : 'MISS', '#94a3b8');
+            // 砲兵は外れても爆風(55%)、戦車/SAMは直撃ミス時は周囲スプラッシュもなし
+            if (!p.isArtillery) return;
+          } else {
+            const isCrit = Math.random() * 100 < ((p.critChance || 8) + dirBonus.critMod);
+            const dmg = Math.max(5, p.damage * dirBonus.dmgMult * (isCrit ? 1.5 : 1.0) - directTarget.def.armor * 0.55);
+            if (dirBonus.tag) {
+              this.spawnFloatingText(directTarget.x, directTarget.y - 0.65, isCrit ? `${dirBonus.tag} CRIT!` : dirBonus.tag, '#f97316');
+            } else if (isCrit) {
+              this.spawnFloatingText(directTarget.x, directTarget.y - 0.5, 'CRIT!', '#fbbf24');
+            }
+            this.applyDamageToEnemy(directTarget, dmg, p.sourceCommanderId);
+          }
+        }
+        // 周囲の敵への爆風スプラッシュ（直撃対象は処理済みのため除外）
         for (const enemy of this.enemies) {
           if (enemy.hp <= 0) continue;
+          if (directTarget && enemy.id === directTarget.id) continue;
           if (p.isArtillery && enemy.def.domain === 'air') continue;
           const d = Math.hypot(enemy.x - p.tx, enemy.y - p.ty);
           if (d <= p.splashRadius) {
-            const falloff = 1 - (d / (p.splashRadius + 0.3)) * 0.45;
-            const isCrit = Math.random() * 100 < (p.critChance || 8);
-            const dmg = Math.max(5, p.damage * falloff * (isCrit ? 1.45 : 1.0) - enemy.def.armor * 0.55);
-            if (isCrit) this.spawnFloatingText(enemy.x, enemy.y - 0.5, 'CRIT!', '#fbbf24');
+            const falloff = 1 - (d / (p.splashRadius + 0.3)) * 0.50;
+            const dmg = Math.max(4, p.damage * falloff * 0.72 - enemy.def.armor * 0.55);
             this.applyDamageToEnemy(enemy, dmg, p.sourceCommanderId);
           }
         }
@@ -2458,8 +2523,14 @@ window.TacticalGame.GameEngine = class GameEngine {
             const cmd = this.commanders[ally.commanderId];
             const stats = this.getUnitStats(ally.def, cmd, ally.col, ally.row, ally.upgrades, ally.fieldRank);
             const ironWallMult = (ally.activeSkillTimer > 0 && ally.activeSkillId === 'iron_wall') ? 0.5 : 1.0;
+            let guardianMult = 1.0;
+            if (cmd && cmd.skillId === 'guardian_bastion') {
+              const tId = this.grid[ally.row][ally.col].id;
+              const inFort = tId === 'FOREST' || tId === 'CITY' || tId === 'MOUNTAIN';
+              guardianMult = inFort ? 0.57 : 0.72;
+            }
             const falloff = 1 - (d / (p.splashRadius + 0.3)) * 0.4;
-            const mitigated = Math.max(3, (p.damage * falloff - stats.armor * 0.45) * (1 - stats.defenseBonus / 100) * ironWallMult);
+            const mitigated = Math.max(3, (p.damage * falloff - stats.armor * 0.45) * (1 - stats.defenseBonus / 100) * ironWallMult * guardianMult);
             ally.hp -= mitigated;
             if (ally.hp <= 0) {
               this.spawnExplosion(ally.x, ally.y, 0.9, '#ef4444');
@@ -2467,6 +2538,21 @@ window.TacticalGame.GameEngine = class GameEngine {
               this.usedCost = Math.max(0, this.usedCost - (ally.investedCost || ally.def.cost));
               this.addLog('alert', `損失！ ${ally.def.name}（${cmd.name}）が敵砲撃により大破！`);
               this.allies = this.allies.filter((a) => a.id !== ally.id);
+            }
+          }
+        }
+        // 同盟国NPC部隊にも敵範囲砲撃を適用
+        for (const npc of (this.npcAllies || [])) {
+          if (npc.hp <= 0) continue;
+          const d = Math.hypot(npc.x - p.tx, npc.y - p.ty);
+          if (d <= p.splashRadius) {
+            const falloff = 1 - (d / (p.splashRadius + 0.3)) * 0.4;
+            const npcDmg = Math.max(3, p.damage * falloff - (npc.armor || 10) * 0.45);
+            npc.hp -= npcDmg;
+            if (npc.hp <= 0) {
+              npc.hp = 0;
+              this.spawnExplosion(npc.x, npc.y, 0.9, '#ef4444');
+              this.addLog('alert', `⚠ 同盟国軍【${npc.name}】が敵砲撃により壊滅…！`);
             }
           }
         }

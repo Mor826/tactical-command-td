@@ -320,9 +320,11 @@ window.TacticalGame.HUD = class HUD {
       this.elMode.classList.add('move-mode');
       this.elMode.textContent = '【移動指示モード】移動先マスをクリックしてください（通信タイムラグ後に移動開始）';
     } else if (ui.selectedAllyId) {
-      this.elMode.textContent = 'ユニット選択中：マップ上を右クリックで移動命令を送信できます';
+      this.elMode.textContent = '味方ユニット選択中：マップ上を右クリックで移動命令を送信できます';
+    } else if (ui.selectedEnemyId) {
+      this.elMode.textContent = '敵ユニット照会中：右パネルで装甲・火力・弱点、マップ上で赤点線の射程を確認できます';
     } else {
-      this.elMode.textContent = '待機中：マップ上の味方を選択、または下部ドッグから陸軍配置／航空支援を実行';
+      this.elMode.textContent = '待機中：マップ上の味方／発見済みの敵を選択、または下部ドッグから出撃を実行';
     }
   }
 
@@ -352,15 +354,19 @@ window.TacticalGame.HUD = class HUD {
       const cmd = eng.commanders[entry.commanderId];
       const effCost = eng.getEffectiveDeployCost(def, cmd.id);
       const deployed = eng.isRosterDeployed(entry.instanceId);
+      const cdRem = eng.rosterCooldowns ? (eng.rosterCooldowns[entry.instanceId] || 0) : 0;
+      const onCd = !deployed && cdRem > 0;
       const banned = eng.isUnitBanned(def);
-      const affordable = !banned && (eng.usedCost + effCost <= availCost);
+      const affordable = !banned && !onCd && (eng.usedCost + effCost <= availCost);
       const costEl = card.querySelector(`[data-army-cost="${idx}"]`);
 
       card.classList.toggle('deployed', deployed);
-      card.classList.toggle('disabled', banned || (!deployed && !affordable));
+      card.classList.toggle('disabled', banned || onCd || (!deployed && !affordable));
       card.classList.toggle('selected', ui.mode === 'DEPLOY' && ui.selectedRosterIndex === idx);
       if (costEl) {
-        costEl.textContent = banned ? '⚓ 重量不可' : (deployed ? '✓ 展開中' : `COST ${effCost}`);
+        costEl.textContent = banned
+          ? '⚓ 重量不可'
+          : (deployed ? '✓ 展開中' : (onCd ? `⏳ 再編成 ${Math.ceil(cdRem)}s` : `COST ${effCost}`));
       }
       const sub = card.querySelector(`[data-cmd-sub="${cmd.id}"]`);
       if (sub) sub.textContent = `${cmd.name.split(' ')[0]} Lv.${cmd.level}`;
@@ -427,12 +433,22 @@ window.TacticalGame.HUD = class HUD {
     const eng = this.engine;
     const ally = eng.allies.find((a) => a.id === this.uiState.selectedAllyId);
 
+    // 敵ユニットが選択されている場合：敵インスペクタを表示
+    if (!ally && this.uiState.selectedEnemyId) {
+      const enemy = eng.enemies.find((e) => e.id === this.uiState.selectedEnemyId && e.hp > 0 && e.detectionState !== 'HIDDEN');
+      if (enemy) {
+        this.renderEnemyInspector(enemy);
+        return;
+      }
+      this.uiState.selectedEnemyId = null;
+    }
+
     if (!ally) {
-      if (this.lastInspectedId !== null) {
-        this.lastInspectedId = null;
+      if (this.lastInspectedKey !== 'EMPTY') {
+        this.lastInspectedKey = 'EMPTY';
         this.elInspector.innerHTML = `
           <div class="empty-hint">
-            <p>マップ上の味方ユニットをクリックすると、指揮官情報・ステータス・移動指示が行えます。</p>
+            <p>マップ上の<strong>味方ユニット</strong>をクリックすると指揮官情報・移動指示、<strong>発見済みの敵</strong>をクリックすると装甲・射程・弱点を確認できます。</p>
             <ul>
               <li><strong>戦術ポーズ (Space)</strong> 中でも配置・移動指示・航空支援が可能です。</li>
               <li>陸軍への移動命令には<strong>通信タイムラグ</strong>が発生します。レーダー車や指揮官スキルで短縮できます。</li>
@@ -445,7 +461,6 @@ window.TacticalGame.HUD = class HUD {
       return;
     }
 
-    this.lastInspectedId = ally.id;
     const cmd = eng.commanders[ally.commanderId];
     const stats = eng.getUnitStats(ally.def, cmd, ally.col, ally.row, ally.upgrades, ally.fieldRank);
     const totalUpg = ally.upgrades ? Object.values(ally.upgrades).reduce((a, b) => a + b, 0) : 0;
@@ -461,6 +476,35 @@ window.TacticalGame.HUD = class HUD {
     const canFieldUpg = fieldUpgCost !== null && (eng.usedCost + fieldUpgCost <= Math.floor(eng.availableCost));
     const starsStr = ally.fieldRank > 0 ? ` <span style="color:#fbbf24">${'★'.repeat(ally.fieldRank)}</span>` : '';
     const refundCost = ally.investedCost || ally.def.cost;
+    const extras = eng.getCommanderExtras(cmd.id);
+    const activeSk = extras ? window.TacticalGame.ACTIVE_SKILLS[extras.activeSkillId] : null;
+    const canUseSkill = Boolean(activeSk && ally.skillCooldown <= 0);
+    const skillBtnLabel = !activeSk
+      ? ''
+      : (ally.activeSkillTimer > 0
+        ? `${activeSk.icon} 発動中 (${ally.activeSkillTimer.toFixed(1)}s)`
+        : (ally.skillCooldown > 0 ? `${activeSk.icon} CD ${Math.ceil(ally.skillCooldown)}s` : `${activeSk.icon} ${activeSk.name} 発動`));
+
+    // 選択ユニットが変わった時だけボタン骨格DOMを生成（定期更新でのクリック握りつぶしを完全防止！）
+    const inspectKey = `ALLY:${ally.id}`;
+    if (this.lastInspectedKey !== inspectKey) {
+      this.lastInspectedKey = inspectKey;
+      this.elInspector.innerHTML = `
+        <div id="insp-header-slot"></div>
+        ${activeSk ? `<button id="btn-unit-skill" class="ctrl-btn" style="width:100%" title="${activeSk.desc}"></button>` : ''}
+        <div id="insp-dynamic-slot"></div>
+        <div class="inspector-actions">
+          <button id="btn-unit-move" class="ctrl-btn primary">📍 移動</button>
+          <button id="btn-unit-field-upg" class="ctrl-btn accent"></button>
+          <button id="btn-unit-retreat" class="ctrl-btn danger"></button>
+        </div>
+      `;
+      const btnSkill = document.getElementById('btn-unit-skill');
+      if (btnSkill) btnSkill.onclick = () => this.callbacks.onActivateSkillSelected();
+      document.getElementById('btn-unit-move').onclick = () => this.callbacks.onStartMoveOrder();
+      document.getElementById('btn-unit-field-upg').onclick = () => this.callbacks.onFieldUpgradeSelected();
+      document.getElementById('btn-unit-retreat').onclick = () => this.callbacks.onRetreatSelected();
+    }
 
     const commBarHtml = ally.pendingOrder
       ? `
@@ -479,89 +523,123 @@ window.TacticalGame.HUD = class HUD {
         }</span></div>`
       : '';
 
-    const extras = eng.getCommanderExtras(cmd.id);
-    const activeSk = extras ? window.TacticalGame.ACTIVE_SKILLS[extras.activeSkillId] : null;
-    const canUseSkill = Boolean(activeSk && ally.skillCooldown <= 0);
-    const skillBtnLabel = !activeSk
-      ? ''
-      : (ally.activeSkillTimer > 0
-        ? `${activeSk.icon} 発動中 (${ally.activeSkillTimer.toFixed(1)}s)`
-        : (ally.skillCooldown > 0 ? `${activeSk.icon} CD ${Math.ceil(ally.skillCooldown)}s` : `${activeSk.icon} ${activeSk.name} 発動`));
+    const headerSlot = document.getElementById('insp-header-slot');
+    if (headerSlot) {
+      headerSlot.innerHTML = `
+        <div class="unit-title-row">
+          <span class="unit-name">${ally.def.icon} ${ally.def.name}${starsStr} ${totalUpg > 0 ? `<small style="color:#c084fc">+${totalUpg}</small>` : ''}</span>
+          <span class="unit-badge">${echelonName} (投資${refundCost})</span>
+        </div>
+        <div class="commander-box">
+          <div class="commander-head">
+            <div style="display:flex;align-items:center;gap:8px;">
+              ${window.TacticalGame.getCommanderPortraitSvg(cmd.id, 34)}
+              <span class="commander-name">${cmd.name} (Lv.${cmd.level})</span>
+            </div>
+            ${stats.isPreferred ? '<span class="match-badge">得意兵科 +15%</span>' : ''}
+          </div>
+          <div class="skill-line"><span class="skill-name">★ ${cmd.skillName}</span>: ${cmd.skillDesc}</div>
+          ${stats.passive2 ? `<div class="skill-line"><span style="color:#c084fc">◆ ${stats.passive2.name}</span>: ${stats.passive2.desc}</div>` : ''}
+          ${rankInfo.bonusDesc ? `<div class="skill-line"><span style="color:#fde68a">🎖️ ${rankInfo.label}</span>: ${rankInfo.bonusDesc}</div>` : ''}
+          ${stats.hasCommanderAura ? '<div class="skill-line"><span style="color:#fbbf24">⭐ 中佐指揮官オーラ適用中</span>: 火力+8% / 防御+8%</div>' : ''}
+          ${stats.item ? `<div class="skill-line"><span style="color:#38bdf8">${stats.item.icon} ${stats.item.name}</span>: ${stats.item.desc}</div>` : ''}
+        </div>
+      `;
+    }
+
+    const dynSlot = document.getElementById('insp-dynamic-slot');
+    if (dynSlot) {
+      dynSlot.innerHTML = `
+        <div class="bar-group">
+          <div class="bar-row">
+            <div class="bar-label"><span>耐久力 (HP)</span><span>${Math.ceil(ally.hp)} / ${ally.maxHp}</span></div>
+            <div class="bar-track"><div class="bar-fill hp" style="width:${hpPct}%"></div></div>
+          </div>
+          ${ally.maxAmmo > 0 ? `
+          <div class="bar-row">
+            <div class="bar-label"><span>残弾薬 (AMMO)</span><span>${Math.floor(ally.ammo)} / ${ally.maxAmmo}</span></div>
+            <div class="bar-track"><div class="bar-fill ammo" style="width:${ammoPct}%"></div></div>
+          </div>` : ''}
+          <div class="bar-row">
+            <div class="bar-label"><span>指揮官 EXP</span><span>${cmd.exp} / ${expNeeded}</span></div>
+            <div class="bar-track"><div class="bar-fill exp" style="width:${expPct}%"></div></div>
+          </div>
+          ${commBarHtml}
+        </div>
+        <div class="stat-grid">
+          <div class="stat-cell"><span>実効火力</span><span>${stats.attack > 0 ? stats.attack : '非武装'}</span></div>
+          <div class="stat-cell"><span>射程 / 範囲</span><span>${stats.rangeMin > 0 ? `${stats.rangeMin}-` : ''}${stats.rangeMax.toFixed(1)}</span></div>
+          <div class="stat-cell"><span>防御補正</span><span>+${stats.defenseBonus}% (${terrain.name})</span></div>
+          <div class="stat-cell"><span>移動速度</span><span>${stats.moveSpeed.toFixed(2)} /s</span></div>
+          <div class="stat-cell"><span>通信ラグ</span><span>${stats.commDelay.toFixed(2)}秒${stats.radarLinked ? ' 📡' : ''}${stats.isJammed ? ' <strong style="color:#c084fc">⚡妨害</strong>' : ''}</span></div>
+          <div class="stat-cell"><span>偵察力/半径</span><span>${stats.reconPower} / ${stats.reconRadius.toFixed(1)}</span></div>
+          <div class="stat-cell"><span>命中/回避</span><span>${stats.accuracy}% / ${stats.evasion}%</span></div>
+          <div class="stat-cell"><span>クリティカル</span><span>${stats.critChance}%</span></div>
+          ${equipStatusHtml}
+        </div>
+      `;
+    }
+
+    // ボタンはDOMを壊さずテキストと活性状態だけ更新
+    const btnSkill = document.getElementById('btn-unit-skill');
+    if (btnSkill && activeSk) {
+      btnSkill.textContent = skillBtnLabel;
+      btnSkill.disabled = !canUseSkill;
+      btnSkill.classList.toggle('primary', canUseSkill);
+    }
+    const btnUpg = document.getElementById('btn-unit-field-upg');
+    if (btnUpg) {
+      btnUpg.disabled = !canFieldUpg;
+      btnUpg.textContent = fieldUpgCost !== null ? `⬆ ${nextEchelonName}(${fieldUpgCost})` : `上限:${rankInfo.maxEchelon}`;
+    }
+    const btnRet = document.getElementById('btn-unit-retreat');
+    if (btnRet) {
+      btnRet.textContent = `↩ 撤退(+${refundCost} / CD25s)`;
+    }
+  }
+
+  // 発見済み敵ユニットの戦術インスペクタ表示
+  renderEnemyInspector(enemy) {
+    this.lastInspectedKey = `ENEMY:${enemy.id}`;
+    const def = enemy.def;
+    const hpPct = Math.max(0, Math.round((enemy.hp / def.maxHp) * 100));
+    const detLabel = enemy.detectionState === 'FULL'
+      ? '<span style="color:#4ade80">完全捕捉 (100%発揮)</span>'
+      : '<span style="color:#fbbf24">不完全捕捉 (火力×0.78/命中-20%)</span>';
+
+    let weakHint = '側面(FLANK! +25%)・後方(BACK! +45%)からの包囲が有効';
+    if (def.domain === 'air') weakHint = '対空車両・SAM・戦闘機（または携帯対空ミサイル装備）が有効';
+    else if (def.isObjective) weakHint = '歩兵攻撃に高耐性(×0.35)！ 牽引砲・自走砲・MLRSが特攻(×1.85)';
+    else if (def.isBoss) weakHint = '超兵器BOSS！ 電磁レール弾・重ATGM・側面/後方包囲＋偵察維持が鍵';
+    else if (enemy.typeId === 'enemy_tank' || enemy.typeId === 'enemy_old_tank') weakHint = '3すくみ弱点：歩兵系（＋対戦車装備・戦車砲・空爆）が有効';
+    else if (enemy.typeId === 'enemy_ifv' || enemy.typeId === 'enemy_technical') weakHint = '3すくみ弱点：戦車系（61式・90式・10式・16式MCV）が有利';
+    else if (enemy.typeId === 'enemy_infantry' || enemy.typeId === 'enemy_militia') weakHint = '3すくみ弱点：装甲車/IFV系・榴弾砲が有利';
+    else if (enemy.typeId === 'enemy_jammer') weakHint = '周囲の偵察低下＆通信妨害！ 優先撃破推奨';
+    else if (enemy.typeId === 'enemy_sam') weakHint = '周囲の味方空爆を-35%軽減！ 地上部隊で先に排除推奨';
 
     this.elInspector.innerHTML = `
       <div class="unit-title-row">
-        <span class="unit-name">${ally.def.icon} ${ally.def.name}${starsStr} ${totalUpg > 0 ? `<small style="color:#c084fc">+${totalUpg}</small>` : ''}</span>
-        <span class="unit-badge">${echelonName} (投資${refundCost})</span>
+        <span class="unit-name" style="color:#fca5a5;">🎯 ${def.name}</span>
+        <span class="unit-badge" style="border-color:#ef4444;color:#fca5a5;">${def.symbol} / ${def.domain === 'air' ? '航空' : (def.isObjective ? '拠点施設' : '地上')}</span>
       </div>
-
-      <div class="commander-box">
-        <div class="commander-head">
-          <div style="display:flex;align-items:center;gap:8px;">
-            ${window.TacticalGame.getCommanderPortraitSvg(cmd.id, 34)}
-            <span class="commander-name">${cmd.name} (Lv.${cmd.level})</span>
-          </div>
-          ${stats.isPreferred ? '<span class="match-badge">得意兵科 +15%</span>' : ''}
-        </div>
-        <div class="skill-line"><span class="skill-name">★ ${cmd.skillName}</span>: ${cmd.skillDesc}</div>
-        ${stats.passive2 ? `<div class="skill-line"><span style="color:#c084fc">◆ ${stats.passive2.name}</span>: ${stats.passive2.desc}</div>` : ''}
-        ${rankInfo.bonusDesc ? `<div class="skill-line"><span style="color:#fde68a">🎖️ ${rankInfo.label}</span>: ${rankInfo.bonusDesc}</div>` : ''}
-        ${stats.hasCommanderAura ? '<div class="skill-line"><span style="color:#fbbf24">⭐ 中佐指揮官オーラ適用中</span>: 火力+8% / 防御+8%</div>' : ''}
-        ${stats.item ? `<div class="skill-line"><span style="color:#38bdf8">${stats.item.icon} ${stats.item.name}</span>: ${stats.item.desc}</div>` : ''}
-      </div>
-
-      ${activeSk ? `<button id="btn-unit-skill" class="ctrl-btn ${canUseSkill ? 'primary' : ''}" style="width:100%" ${!canUseSkill ? 'disabled' : ''} title="${activeSk.desc}">${skillBtnLabel}</button>` : ''}
-
       <div class="bar-group">
         <div class="bar-row">
-          <div class="bar-label"><span>耐久力 (HP)</span><span>${Math.ceil(ally.hp)} / ${ally.maxHp}</span></div>
-          <div class="bar-track"><div class="bar-fill hp" style="width:${hpPct}%"></div></div>
+          <div class="bar-label"><span>敵耐久力 (HP)</span><span>${Math.ceil(enemy.hp)} / ${def.maxHp}</span></div>
+          <div class="bar-track"><div class="bar-fill" style="width:${hpPct}%;background:#ef4444;"></div></div>
         </div>
-        ${ally.maxAmmo > 0 ? `
-        <div class="bar-row">
-          <div class="bar-label"><span>残弾薬 (AMMO)</span><span>${Math.floor(ally.ammo)} / ${ally.maxAmmo}</span></div>
-          <div class="bar-track"><div class="bar-fill ammo" style="width:${ammoPct}%"></div></div>
-        </div>` : ''}
-        <div class="bar-row">
-          <div class="bar-label"><span>指揮官 EXP</span><span>${cmd.exp} / ${expNeeded}</span></div>
-          <div class="bar-track"><div class="bar-fill exp" style="width:${expPct}%"></div></div>
-        </div>
-        ${commBarHtml}
       </div>
-
       <div class="stat-grid">
-        <div class="stat-cell"><span>実効火力</span><span>${stats.attack > 0 ? stats.attack : '非武装'}</span></div>
-        <div class="stat-cell"><span>射程 / 範囲</span><span>${stats.rangeMin > 0 ? `${stats.rangeMin}-` : ''}${stats.rangeMax.toFixed(1)}</span></div>
-        <div class="stat-cell"><span>防御補正</span><span>+${stats.defenseBonus}% (${terrain.name})</span></div>
-        <div class="stat-cell"><span>移動速度</span><span>${stats.moveSpeed.toFixed(2)} /s</span></div>
-        <div class="stat-cell"><span>通信ラグ</span><span>${stats.commDelay.toFixed(2)}秒${stats.radarLinked ? ' 📡' : ''}${stats.isJammed ? ' <strong style="color:#c084fc">⚡妨害</strong>' : ''}</span></div>
-        <div class="stat-cell"><span>偵察力/半径</span><span>${stats.reconPower} / ${stats.reconRadius.toFixed(1)}</span></div>
-        <div class="stat-cell"><span>命中/回避</span><span>${stats.accuracy}% / ${stats.evasion}%</span></div>
-        <div class="stat-cell"><span>クリティカル</span><span>${stats.critChance}%</span></div>
-        ${equipStatusHtml}
+        <div class="stat-cell"><span>捕捉状態</span><span>${detLabel}</span></div>
+        <div class="stat-cell"><span>火力 / 射程</span><span>${def.attack || 0} / ${def.range ? def.range.toFixed(1) : '—'}</span></div>
+        <div class="stat-cell"><span>装甲値</span><span>${def.armor || 0}</span></div>
+        <div class="stat-cell"><span>移動速度</span><span>${def.speed ? def.speed.toFixed(2) : '0.00'} /s</span></div>
+        <div class="stat-cell"><span>隠密(ステルス)</span><span>${def.stealth || 0}</span></div>
+        <div class="stat-cell"><span>本陣突入ダメ</span><span>${def.hqDamage || 0}</span></div>
       </div>
-
-      <div class="inspector-actions">
-        <button id="btn-unit-move" class="ctrl-btn primary">📍 移動</button>
-        <button id="btn-unit-field-upg" class="ctrl-btn accent" ${!canFieldUpg ? 'disabled' : ''}>
-          ${fieldUpgCost !== null ? `⬆ ${nextEchelonName}(${fieldUpgCost})` : `上限:${rankInfo.maxEchelon}`}
-        </button>
-        <button id="btn-unit-retreat" class="ctrl-btn danger">↩ 撤退(+${refundCost})</button>
+      <div class="commander-box" style="margin-top:8px;border-color:rgba(248,113,113,0.45);">
+        <div class="skill-line"><strong style="color:#fca5a5;">💡 戦術弱点・対策</strong>：${weakHint}</div>
       </div>
     `;
-
-    const btnSkill = document.getElementById('btn-unit-skill');
-    if (btnSkill) {
-      btnSkill.onclick = () => this.callbacks.onActivateSkillSelected();
-    }
-    document.getElementById('btn-unit-move').onclick = () => {
-      this.callbacks.onStartMoveOrder();
-    };
-    document.getElementById('btn-unit-field-upg').onclick = () => {
-      this.callbacks.onFieldUpgradeSelected();
-    };
-    document.getElementById('btn-unit-retreat').onclick = () => {
-      this.callbacks.onRetreatSelected();
-    };
   }
 
   renderLogs() {
@@ -618,9 +696,13 @@ window.TacticalGame.HUD = class HUD {
       `
       : '';
 
+    const showCont = Boolean(eng.victory && eng.stage.isFinalPart1 && eng.stage.nextContinuousStageId);
     if (this.btnResultContinueFinal) {
-      const showCont = Boolean(eng.victory && eng.stage.isFinalPart1 && eng.stage.nextContinuousStageId);
       this.btnResultContinueFinal.classList.toggle('hidden', !showCont);
+    }
+    // 最終2連戦の前半勝利時は司令部へ寄り道できないよう制御（連続突入を徹底）
+    if (this.btnResultHq) {
+      this.btnResultHq.classList.toggle('hidden', showCont);
     }
     if (this.btnResultCampaignClear) {
       const showClearBtn = Boolean(

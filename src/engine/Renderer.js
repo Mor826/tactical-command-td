@@ -388,7 +388,7 @@ window.TacticalGame.Renderer = class Renderer {
         ctx.stroke();
         ctx.restore();
       }
-      if (ally.def.id === 'radar') {
+      if (ally.def.id === 'radar' || ally.def.baseClass === 'radar') {
         const rPx = stats.reconRadius * ts;
         ctx.save();
         if (operational) {
@@ -438,6 +438,33 @@ window.TacticalGame.Renderer = class Renderer {
       ctx.arc(hqCenterX * ts, hqCenterY * ts, 2.2 * ts, 0, Math.PI * 2);
       ctx.stroke();
       ctx.restore();
+    }
+
+    // 選択中敵ユニットの射程プレビュー＆選択リング
+    if (uiState.selectedEnemyId) {
+      const selE = eng.enemies.find((e) => e.id === uiState.selectedEnemyId && e.hp > 0 && e.detectionState !== 'HIDDEN');
+      if (selE) {
+        const cx = selE.x * ts;
+        const cy = selE.y * ts;
+        ctx.save();
+        if (selE.def.range > 0) {
+          ctx.fillStyle = 'rgba(239, 68, 68, 0.09)';
+          ctx.strokeStyle = 'rgba(248, 113, 113, 0.65)';
+          ctx.lineWidth = 1.6;
+          ctx.setLineDash([6, 4]);
+          ctx.beginPath();
+          ctx.arc(cx, cy, selE.def.range * ts, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+        ctx.setLineDash([]);
+        ctx.strokeStyle = '#f87171';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 24, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
     }
 
     // 選択中ユニットの射程円＆偵察円

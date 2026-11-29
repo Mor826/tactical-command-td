@@ -51,11 +51,11 @@ window.TacticalGame.DIFFICULTIES = {
 
 // アーケード筐体風ランキングの初期ライバル記録
 window.TacticalGame.DEFAULT_RANKINGS = [
-  { id: 'def_1', callsign: 'VALKYRIE', score: 96500, difficulty: 'HARD', sorties: 11, totalStages: 10, ngPlusCycle: 2, date: '2026-01-15', isDefault: true },
-  { id: 'def_2', callsign: 'IRON-FOX', score: 82400, difficulty: 'NORMAL', sorties: 10, totalStages: 10, ngPlusCycle: 1, date: '2026-01-12', isDefault: true },
-  { id: 'def_3', callsign: 'STRIKER7', score: 71800, difficulty: 'NORMAL', sorties: 11, totalStages: 10, ngPlusCycle: 1, date: '2026-01-10', isDefault: true },
-  { id: 'def_4', callsign: 'AEGIS-HQ', score: 63200, difficulty: 'NORMAL', sorties: 13, totalStages: 10, ngPlusCycle: 1, date: '2026-01-08', isDefault: true },
-  { id: 'def_5', callsign: 'ROOKIE01', score: 51500, difficulty: 'NORMAL', sorties: 15, totalStages: 10, ngPlusCycle: 1, date: '2026-01-05', isDefault: true },
+  { id: 'def_1', callsign: 'VALKYRIE', score: 138500, difficulty: 'HARD', sorties: 16, totalStages: 15, ngPlusCycle: 2, date: '2026-01-15', isDefault: true },
+  { id: 'def_2', callsign: 'IRON-FOX', score: 112400, difficulty: 'NORMAL', sorties: 15, totalStages: 15, ngPlusCycle: 1, date: '2026-01-12', isDefault: true },
+  { id: 'def_3', callsign: 'STRIKER7', score: 96800, difficulty: 'NORMAL', sorties: 17, totalStages: 15, ngPlusCycle: 1, date: '2026-01-10', isDefault: true },
+  { id: 'def_4', callsign: 'AEGIS-HQ', score: 84200, difficulty: 'NORMAL', sorties: 19, totalStages: 15, ngPlusCycle: 1, date: '2026-01-08', isDefault: true },
+  { id: 'def_5', callsign: 'ROOKIE01', score: 69500, difficulty: 'NORMAL', sorties: 22, totalStages: 15, ngPlusCycle: 1, date: '2026-01-05', isDefault: true },
 ];
 
 window.TacticalGame.SAVE_SLOTS = ['free', 'camp_1', 'camp_2', 'camp_3'];

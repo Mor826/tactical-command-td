@@ -163,28 +163,29 @@ window.TacticalGame.STAGES = [
     waves: [
       {
         name: 'Wave 1: 市街地浸透部隊',
-        prepTime: 14, // 自力展開のためのゆとり時間
+        prepTime: 16, // 自力展開のためのゆとり時間
         groups: [
-          { type: 'enemy_infantry', count: 4, interval: 3.0, spawnIndex: 0, delay: 0 },
-          { type: 'enemy_stealth', count: 2, interval: 4.5, spawnIndex: 1, delay: 3.0 },
+          { type: 'enemy_militia', count: 4, interval: 3.2, spawnIndex: 0, delay: 0 },
+          { type: 'enemy_technical', count: 2, interval: 4.5, spawnIndex: 2, delay: 3.0 },
+          { type: 'enemy_stealth', count: 1, interval: 4.5, spawnIndex: 1, delay: 5.0 },
         ],
       },
       {
         name: 'Wave 2: 橋頭堡強襲部隊',
-        prepTime: 16,
+        prepTime: 18,
         groups: [
-          { type: 'enemy_ifv', count: 4, interval: 3.5, spawnIndex: 0, delay: 0 },
-          { type: 'enemy_ifv', count: 3, interval: 4.0, spawnIndex: 2, delay: 2.5 },
-          { type: 'enemy_heli', count: 1, interval: 5.0, spawnIndex: 1, delay: 5.0 },
+          { type: 'enemy_ifv', count: 3, interval: 3.8, spawnIndex: 0, delay: 0 },
+          { type: 'enemy_technical', count: 3, interval: 4.0, spawnIndex: 2, delay: 2.5 },
+          { type: 'enemy_scout_heli', count: 1, interval: 5.0, spawnIndex: 1, delay: 5.5 },
         ],
       },
       {
         name: 'Wave 3: 装甲＆隠密複合進攻',
         prepTime: 18,
         groups: [
-          { type: 'enemy_tank', count: 3, interval: 5.2, spawnIndex: 0, delay: 0 },
-          { type: 'enemy_stealth', count: 3, interval: 4.0, spawnIndex: 1, delay: 2.0 },
-          { type: 'enemy_tank', count: 2, interval: 5.5, spawnIndex: 2, delay: 4.0 },
+          { type: 'enemy_old_tank', count: 2, interval: 5.5, spawnIndex: 0, delay: 0 },
+          { type: 'enemy_stealth', count: 2, interval: 4.2, spawnIndex: 1, delay: 2.5 },
+          { type: 'enemy_tank', count: 1, interval: 5.5, spawnIndex: 2, delay: 5.0 },
         ],
       },
       {
@@ -196,20 +197,21 @@ window.TacticalGame.STAGES = [
           logSupply: '📦 本部より増援枠認可！ 出撃コスト上限が +25 拡張されました。',
         },
         groups: [
-          { type: 'enemy_heli', count: 3, interval: 4.5, spawnIndex: 0, delay: 1.0 },
-          { type: 'enemy_tank', count: 3, interval: 5.0, spawnIndex: 2, delay: 2.0 },
-          { type: 'enemy_stealth', count: 3, interval: 3.8, spawnIndex: 1, delay: 4.5 },
+          { type: 'enemy_scout_heli', count: 2, interval: 4.8, spawnIndex: 0, delay: 1.0 },
+          { type: 'enemy_old_tank', count: 2, interval: 5.2, spawnIndex: 2, delay: 2.0 },
+          { type: 'enemy_tank', count: 2, interval: 5.2, spawnIndex: 0, delay: 4.0 },
+          { type: 'enemy_stealth', count: 2, interval: 4.0, spawnIndex: 1, delay: 5.0 },
         ],
       },
       {
         name: 'Wave 5: 市街決戦・総攻撃',
         prepTime: 20,
         groups: [
-          { type: 'enemy_tank', count: 4, interval: 4.5, spawnIndex: 0, delay: 0 },
-          { type: 'enemy_tank', count: 3, interval: 4.8, spawnIndex: 2, delay: 2.0 },
-          { type: 'enemy_heli', count: 3, interval: 4.5, spawnIndex: 1, delay: 3.5 },
-          { type: 'enemy_stealth', count: 4, interval: 3.5, spawnIndex: 1, delay: 5.0 },
-          { type: 'enemy_ifv', count: 4, interval: 3.2, spawnIndex: 0, delay: 7.0 },
+          { type: 'enemy_tank', count: 3, interval: 4.8, spawnIndex: 0, delay: 0 },
+          { type: 'enemy_old_tank', count: 2, interval: 5.0, spawnIndex: 2, delay: 2.0 },
+          { type: 'enemy_heli', count: 2, interval: 5.0, spawnIndex: 1, delay: 3.5 },
+          { type: 'enemy_stealth', count: 2, interval: 4.0, spawnIndex: 1, delay: 5.5 },
+          { type: 'enemy_ifv', count: 3, interval: 3.5, spawnIndex: 0, delay: 7.0 },
         ],
       },
     ],
@@ -738,8 +740,8 @@ window.TacticalGame.STAGES = [
         name: 'Wave 1: 孤立拠点への敵偵察部隊',
         prepTime: 14,
         event: {
-          bannerText: '🆘 救出任務開始！ 東部市街地の「孤立友軍(北)」と「民間人(南)」へ高速部隊を急行させよ！',
-          logAlert: '🆘 味方陸軍を救出目標(緑枠)の周囲1.8マス内へ移動させ、3.5秒間確保すると救出完了します！',
+          bannerText: '🆘 救出任務開始！ 敵先遣隊を撃退しつつ、Wave 2〜3で発信される孤立友軍・民間人のSOSに備えよ！',
+          logAlert: '🆘 救難信号を受信したら味方陸軍を緑枠の周囲1.8マス内へ移動させ、2.5秒確保して本陣へ護衛脱出させてください！',
         },
         groups: [
           { type: 'enemy_infantry', count: 4, interval: 3.0, spawnIndex: 0, delay: 0 },
@@ -1708,7 +1710,7 @@ window.TacticalGame.STAGES = [
         name: 'Wave 1: 🚨 完全体超兵器「リヴァイアサン Mk.II」出撃！',
         prepTime: 10,
         event: {
-          bannerText: '🚨 最終決戦！ 完全体超兵器「アイアン・リヴァイアサン Mk.II」(HP 6200) 出現！ 本陣到達で即陥落！',
+          bannerText: '🚨 最終決戦！ 完全体超兵器「アイアン・リヴァイアサン Mk.II」(HP 7400) 出現！ 本陣到達で即陥落！',
           logAlert: '🚨 真BOSS降臨！ 「アイアン・リヴァイアサン Mk.II」が進撃開始！ HP66%/33%でフェーズ移行＆超広域主砲爆撃に警戒せよ！',
         },
         groups: [

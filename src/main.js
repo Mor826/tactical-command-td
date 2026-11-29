@@ -15,6 +15,7 @@
     selectedRosterIndex: null,
     selectedAirSlot: null,
     selectedAllyId: null,
+    selectedEnemyId: null,
     hoverTile: null,
   };
 
@@ -137,6 +138,7 @@
     document.getElementById('result-overlay').classList.add('hidden');
     resetUiMode();
     uiState.selectedAllyId = null;
+    uiState.selectedEnemyId = null;
 
     engine = new window.TacticalGame.GameEngine(stage, campaign, soundFx, carryOverState || null);
     renderer = new window.TacticalGame.Renderer(canvas, engine);
@@ -259,6 +261,11 @@
           engine.addLog('alert', `⚓ 重量制限により【${def.name}】はこの作戦へ出撃できません！`);
           return;
         }
+        const cdRem = engine.rosterCooldowns ? (engine.rosterCooldowns[entry.instanceId] || 0) : 0;
+        if (cdRem > 0) {
+          engine.addLog('warn', `⏳ 【${def.name}】は撤退後の再編成中です（あと ${Math.ceil(cdRem)} 秒）。`);
+          return;
+        }
         const effCost = engine.getEffectiveDeployCost(def, entry.commanderId);
         if (engine.usedCost + effCost > Math.floor(engine.availableCost)) return;
         if (uiState.mode === 'DEPLOY' && uiState.selectedRosterIndex === idx) {
@@ -268,6 +275,7 @@
           uiState.selectedRosterIndex = idx;
           uiState.selectedAirSlot = null;
           uiState.selectedAllyId = null;
+          uiState.selectedEnemyId = null;
         }
         hud.update();
       },
@@ -389,9 +397,28 @@
       return;
     }
 
-    // 通常クリック：そのマスの味方ユニットを選択
+    // 通常クリック：そのマスの味方ユニット、いなければ発見済み敵ユニットを選択
     const clickedAlly = engine.allies.find((a) => a.col === tile.col && a.row === tile.row);
-    uiState.selectedAllyId = clickedAlly ? clickedAlly.id : null;
+    if (clickedAlly) {
+      uiState.selectedAllyId = clickedAlly.id;
+      uiState.selectedEnemyId = null;
+    } else {
+      const rect = canvas.getBoundingClientRect();
+      const gx = ((e.clientX - rect.left) * (canvas.width / rect.width)) / engine.tileSize;
+      const gy = ((e.clientY - rect.top) * (canvas.height / rect.height)) / engine.tileSize;
+      let nearestEnemy = null;
+      let bestDist = 0.72;
+      for (const en of engine.enemies) {
+        if (en.hp <= 0 || en.detectionState === 'HIDDEN') continue;
+        const d = Math.hypot(en.x - gx, en.y - gy);
+        if (d < bestDist) {
+          bestDist = d;
+          nearestEnemy = en;
+        }
+      }
+      uiState.selectedAllyId = null;
+      uiState.selectedEnemyId = nearestEnemy ? nearestEnemy.id : null;
+    }
     hud.update();
   });
 
@@ -451,6 +478,7 @@
     } else if (e.code === 'Escape') {
       resetUiMode();
       uiState.selectedAllyId = null;
+      uiState.selectedEnemyId = null;
       hud.update();
     } else if (e.code === 'KeyR') {
       engine.showReconNumbers = !engine.showReconNumbers;

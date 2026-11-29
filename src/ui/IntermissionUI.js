@@ -633,7 +633,7 @@ window.TacticalGame.IntermissionUI = class IntermissionUI {
             ? `<button class="ctrl-btn ${canPromote ? 'accent' : ''}" data-promote-cmd="${cmd.id}" ${!canPromote ? 'disabled' : ''}>
                 🎖️ ${nextRankDef.label}へ昇進（必要: Lv.${reqLv}・辞令書1枚）
               </button>`
-            : '<div class="im-hint" style="color:#fbbf24;text-align:center;">★ 最高階級（中佐）到達</div>'}
+            : `<div class="im-hint" style="color:#fbbf24;text-align:center;">★ 最高階級（${rankInfo.label}）到達</div>`}
         </div>
       `;
     }).join('');
@@ -681,13 +681,15 @@ window.TacticalGame.IntermissionUI = class IntermissionUI {
       `;
     }).join('');
 
-    // 兵科ごとに無駄のない専用改造項目を生成
+    // 兵科ごとに無駄のない専用改造項目を生成（Tier 2/3/4 すべての支援兵器に対応）
+    const isRadarSel = Boolean(selDef && (selDef.id === 'radar' || selDef.baseClass === 'radar'));
+    const isSupplySel = Boolean(selDef && (selDef.id === 'supply' || selDef.baseClass === 'supply'));
     let attackLabel = '火力強化';
     let attackEffect = '攻撃力 +10% / Lv';
-    if (selWeapon && selWeapon.unitId === 'radar') {
+    if (isRadarSel) {
       attackLabel = 'データリンク出力強化';
       attackEffect = '通信中継範囲 +0.5 / ラグ緩和さらに強化 / 偵察力 +4';
-    } else if (selWeapon && selWeapon.unitId === 'supply') {
+    } else if (isSupplySel) {
       attackLabel = '野戦補給能力強化';
       attackEffect = 'HP修理・弾薬補給速度 +20% / 補給半径 +0.25';
     } else if (selWeapon && selDef && selDef.targetType === 'recon') {
@@ -785,10 +787,10 @@ window.TacticalGame.IntermissionUI = class IntermissionUI {
         const effHp = (it && it.floorHp) ? Math.max(effHpRaw, it.floorHp) : effHpRaw;
         const effArmorRaw = selDef.armor + (upg.defense || 0) * 2 + (it && it.armorBonus ? it.armorBonus : 0);
         const effArmor = (it && it.floorArmor) ? Math.max(effArmorRaw, it.floorArmor) : effArmorRaw;
-        const effRange = selDef.rangeMax + (selDef.id === 'supply' ? (upg.attack || 0) * 0.25 : (selDef.id === 'radar' ? (upg.recon || 0) * 0.25 : 0)) + (it && it.rangeBonus && selDef.attack > 0 ? it.rangeBonus : 0);
+        const effRange = selDef.rangeMax + (isSupplySel ? (upg.attack || 0) * 0.25 : (isRadarSel ? (upg.recon || 0) * 0.25 : 0)) + (it && it.rangeBonus && selDef.attack > 0 ? it.rangeBonus : 0);
         const effMob = selDef.moveSpeed * (1 + (upg.mobility || 0) * 0.08) * (it && it.moveSpeedMult ? it.moveSpeedMult : 1.0);
-        const effComm = Math.max(0.28, selDef.baseCommDelay * Math.max(0.2, 1 - (upg.comm || 0) * 0.10) * (it && it.commDelayMult ? it.commDelayMult : 1.0));
-        const effRecon = selDef.reconPower + (upg.recon || 0) * 6 + (selDef.id === 'radar' ? (upg.attack || 0) * 4 : 0) + (it && it.reconBonus ? it.reconBonus : 0);
+        const effComm = Math.max(0.75, selDef.baseCommDelay * Math.max(0.38, 1 - (upg.comm || 0) * 0.10) * (it && it.commDelayMult ? it.commDelayMult : 1.0));
+        const effRecon = selDef.reconPower + (upg.recon || 0) * 6 + (isRadarSel ? (upg.attack || 0) * 4 : 0) + (it && it.reconBonus ? it.reconBonus : 0);
 
         const sAtk = selDef.attack > 0 ? Math.min(100, 15 + effAtk * 0.72) : (25 + (upg.attack || 0) * 14);
         const sDef = Math.min(100, 15 + effHp * 0.15 + effArmor * 0.7);
@@ -1298,14 +1300,15 @@ window.TacticalGame.IntermissionUI = class IntermissionUI {
       STORM: '暴風雨（空軍CD+60% / 速度低下）',
     };
     const rareHints = {
-      stage_07: '🎁 特別報酬：全救出＋評価A以上で非売品【🏆 連合軍C4ISRコア】',
-      stage_08: '🎁 特別報酬：全施設破壊＋評価A以上で非売品【⚡ 試作電磁レール弾(超兵器特攻)】',
-      stage_09: '🎁 Ch.1完結報酬：試作超兵器撃破＋評価A以上で【👑 英雄勲章「鋼鉄の星」】＆ Tier3設計書×2',
-      stage_11a: '🧬 Aルート報酬：Tier 4 専用設計書【📜 特殊作戦群】【📘 16式機動戦闘車】',
-      stage_11b: '🧬 Bルート報酬：Tier 4 専用設計書【🏆 10式戦車】【📕 MLRS】',
+      stage_07: '🎁 特別報酬：全救出＋評価Sで非売品【🏆 連合軍C4ISRコア】',
+      stage_08: '🎁 特別報酬：全施設破壊＋評価Sで非売品【⚡ 試作電磁レール弾(超兵器特攻)】',
+      stage_09: '🎁 Ch.1完結報酬：試作超兵器撃破＋評価Sで【👑 英雄勲章「鋼鉄の星」】＆ Tier3設計書×1（Ch.2＆設計書ショップ解放）',
+      stage_10: '🎁 Ch.2開幕報酬：評価Sで非売品【🔥 統合戦術オーバードライブ】',
+      stage_11a: '🧬 Aルート報酬：Tier 4 専用設計書【📜 特殊作戦群】【📘 16式MCV】／ 評価Sで【🕶️ 先進アクティブ光学迷彩】',
+      stage_11b: '🧬 Bルート報酬：Tier 4 専用設計書【🏆 10式戦車】【📕 MLRS】／ 評価Sで【🕶️ 先進アクティブ光学迷彩】',
       stage_12: '🎖️ 特別報酬：同盟国の老将「ヴィクトル・クラウス 准将」加入（専用レア装備付き）＆ 生存同盟軍が最終戦前半に援軍参戦！',
-      stage_13a: '🧬 Aルート報酬：Tier 4 専用設計書【✈️ F-35A/F-X/AWACS】【📗 03式中SAM】＋ 最終戦の敵空爆威力-40%',
-      stage_13b: '🧬 Bルート報酬：Tier 4 専用設計書【📙 C4ISR司令車 / 統合兵站車】＋ 最終戦の敵ジャマー完全無力化',
+      stage_13a: '🧬 Aルート報酬：Tier 4 専用設計書【✈️ F-35A/F-X/AWACS】【📗 03式中SAM】＋ 最終戦敵空爆-40% ／ 評価Sで【🛰️ イージス統合防空リンク】',
+      stage_13b: '🧬 Bルート報酬：Tier 4 専用設計書【📙 C4ISR司令車 / 統合兵站車】＋ 最終戦ジャマー無力化＆通信ラグ-20% ／ 評価Sで【🛰️ イージス統合防空リンク】',
       stage_14: '🔥 最終決戦・前半：Stage 12の同盟軍生存数だけ援軍参戦！ クリア後は残りHP・部隊状態のまま後半戦へ連続突入！',
       stage_15: '👑 最終決戦・後半：完全体超兵器「リヴァイアサン Mk.II」を撃破しキャンペーン完全制圧＆ランキング登録！',
     };

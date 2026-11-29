@@ -82,13 +82,19 @@ window.TacticalGame.Pathfinding = {
         if (!canPass(nc, nr)) continue;
 
         const terrain = grid[nr][nc];
-        const moveCost = terrain.moveMult > 0 ? 1 / terrain.moveMult : 999;
+        // 歩兵は不整地で鈍足化しない（道路1.12 / その他0.95）実移動仕様に合わせる
+        const effMoveMult = isInfantry
+          ? (terrain.id === 'ROAD' ? 1.12 : 0.95)
+          : terrain.moveMult;
+        const moveCost = effMoveMult > 0 ? 1 / effMoveMult : 999;
         const tentativeG = current.g + moveCost;
 
         if (!gScore.has(nKey) || tentativeG < gScore.get(nKey)) {
           cameFrom.set(nKey, { col: current.col, row: current.row });
           gScore.set(nKey, tentativeG);
-          const h = Math.abs(goalCol - nc) + Math.abs(goalRow - nr);
+          // 許容的ヒューリスティック（最速地形倍率で割って過大評価を防止）
+          const maxMult = isInfantry ? 1.12 : 1.45;
+          const h = (Math.abs(goalCol - nc) + Math.abs(goalRow - nr)) / maxMult;
           const existing = openSet.find((n) => n.col === nc && n.row === nr);
           if (existing) {
             existing.g = tentativeG;

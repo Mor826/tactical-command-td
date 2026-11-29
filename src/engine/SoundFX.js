@@ -270,6 +270,7 @@ window.TacticalGame.SoundFX = class SoundFX {
     const ctx = this.ensureContext();
     if (!ctx) return;
     const now = ctx.currentTime;
+    const out = this.getOutputNode(ctx);
 
     if (kind === 'artillery' || kind === 'cannon') {
       const osc = ctx.createOscillator();
@@ -280,7 +281,7 @@ window.TacticalGame.SoundFX = class SoundFX {
       gain.gain.setValueAtTime(kind === 'artillery' ? 0.22 : 0.16, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + (kind === 'artillery' ? 0.30 : 0.20));
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(out);
       osc.start(now);
       osc.stop(now + 0.32);
     } else if (kind === 'missile') {
@@ -295,7 +296,7 @@ window.TacticalGame.SoundFX = class SoundFX {
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
       noise.connect(filter);
       filter.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(out);
       noise.start(now);
     } else {
       // 小銃・機関砲
@@ -307,7 +308,7 @@ window.TacticalGame.SoundFX = class SoundFX {
       gain.gain.setValueAtTime(0.055, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(out);
       osc.start(now);
       osc.stop(now + 0.07);
     }
@@ -319,6 +320,7 @@ window.TacticalGame.SoundFX = class SoundFX {
     const ctx = this.ensureContext();
     if (!ctx) return;
     const now = ctx.currentTime;
+    const out = this.getOutputNode(ctx);
     const dur = isBig ? 0.42 : 0.22;
 
     const noise = ctx.createBufferSource();
@@ -333,7 +335,7 @@ window.TacticalGame.SoundFX = class SoundFX {
 
     noise.connect(filter);
     filter.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(out);
     noise.start(now);
   }
 
@@ -343,6 +345,7 @@ window.TacticalGame.SoundFX = class SoundFX {
     const ctx = this.ensureContext();
     if (!ctx) return;
     const now = ctx.currentTime;
+    const out = this.getOutputNode(ctx);
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = 'sine';
@@ -351,7 +354,7 @@ window.TacticalGame.SoundFX = class SoundFX {
     gain.gain.setValueAtTime(0.05, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.095);
     osc.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(out);
     osc.start(now);
     osc.stop(now + 0.1);
   }
@@ -361,6 +364,7 @@ window.TacticalGame.SoundFX = class SoundFX {
     const ctx = this.ensureContext();
     if (!ctx) return;
     const now = ctx.currentTime;
+    const out = this.getOutputNode(ctx);
     [980, 1240].forEach((freq, i) => {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
@@ -369,7 +373,7 @@ window.TacticalGame.SoundFX = class SoundFX {
       gain.gain.setValueAtTime(0.07, now + i * 0.06);
       gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.06 + 0.05);
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(out);
       osc.start(now + i * 0.06);
       osc.stop(now + i * 0.06 + 0.055);
     });
@@ -380,6 +384,7 @@ window.TacticalGame.SoundFX = class SoundFX {
     const ctx = this.ensureContext();
     if (!ctx) return;
     const now = ctx.currentTime;
+    const out = this.getOutputNode(ctx);
     [880, 1320].forEach((freq, i) => {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
@@ -388,7 +393,7 @@ window.TacticalGame.SoundFX = class SoundFX {
       gain.gain.setValueAtTime(0.08, now + i * 0.07);
       gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.07 + 0.08);
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(out);
       osc.start(now + i * 0.07);
       osc.stop(now + i * 0.07 + 0.085);
     });
@@ -399,6 +404,7 @@ window.TacticalGame.SoundFX = class SoundFX {
     const ctx = this.ensureContext();
     if (!ctx) return;
     const now = ctx.currentTime;
+    const out = this.getOutputNode(ctx);
     const noise = ctx.createBufferSource();
     noise.buffer = this.createNoiseBuffer(ctx, 0.45);
     const filter = ctx.createBiquadFilter();
@@ -410,7 +416,7 @@ window.TacticalGame.SoundFX = class SoundFX {
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
     noise.connect(filter);
     filter.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(out);
     noise.start(now);
   }
 
@@ -419,6 +425,7 @@ window.TacticalGame.SoundFX = class SoundFX {
     const ctx = this.ensureContext();
     if (!ctx) return;
     const now = ctx.currentTime;
+    const out = this.getOutputNode(ctx);
     [523, 659, 784, 1046].forEach((freq, i) => {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
@@ -427,7 +434,7 @@ window.TacticalGame.SoundFX = class SoundFX {
       gain.gain.setValueAtTime(0.11, now + i * 0.045);
       gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.045 + 0.22);
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(out);
       osc.start(now + i * 0.045);
       osc.stop(now + i * 0.045 + 0.24);
     });
@@ -438,6 +445,7 @@ window.TacticalGame.SoundFX = class SoundFX {
     const ctx = this.ensureContext();
     if (!ctx) return;
     const now = ctx.currentTime;
+    const out = this.getOutputNode(ctx);
     [587, 740, 880, 1175].forEach((freq, i) => {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
@@ -446,7 +454,7 @@ window.TacticalGame.SoundFX = class SoundFX {
       gain.gain.setValueAtTime(0.07, now + i * 0.08);
       gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.24);
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(out);
       osc.start(now + i * 0.08);
       osc.stop(now + i * 0.08 + 0.25);
     });
@@ -457,6 +465,7 @@ window.TacticalGame.SoundFX = class SoundFX {
     const ctx = this.ensureContext();
     if (!ctx) return;
     const now = ctx.currentTime;
+    const out = this.getOutputNode(ctx);
     [0, 0.22].forEach((offset) => {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
@@ -466,7 +475,7 @@ window.TacticalGame.SoundFX = class SoundFX {
       gain.gain.setValueAtTime(0.09, now + offset);
       gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.18);
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(out);
       osc.start(now + offset);
       osc.stop(now + offset + 0.19);
     });
