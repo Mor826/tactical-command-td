@@ -1,6 +1,9 @@
 // アプリケーションエントリーポイント・入力ハンドリング・メインループ
 (function () {
   const canvas = document.getElementById('game-canvas');
+  if (window.TacticalGame.Online) {
+    window.TacticalGame.Online.initAnalytics();
+  }
   const campaign = new window.TacticalGame.CampaignState();
   const soundFx = new window.TacticalGame.SoundFX();
   const manualModal = new window.TacticalGame.ManualModal();

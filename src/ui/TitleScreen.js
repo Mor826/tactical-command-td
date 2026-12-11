@@ -8,6 +8,8 @@ window.TacticalGame.TitleScreen = class TitleScreen {
     this.view = 'MAIN'; // MAIN | NEW_GAME | LOAD | RANKING | NG_PLUS
     this.ngPlusSourceSlot = null;
     this.highlightRankId = null;
+    this.rankingTab = 'ONLINE'; // ONLINE | LOCAL
+    this.onlineRankingCache = null;
 
     this.elRoot = document.getElementById('title-screen');
     this.elPanel = document.getElementById('title-panel-body');
@@ -63,7 +65,7 @@ window.TacticalGame.TitleScreen = class TitleScreen {
     const topRank = this.campaign.getRankings()[0];
     this.elPanel.innerHTML = `
       <div class="title-hero">
-        <div class="title-eyebrow">C4ISR REAL-TIME TACTICAL DEFENSE</div>
+        <div class="title-eyebrow">WORLDLINE-B [JPN] // C4ISR REAL-TIME TACTICAL DEFENSE</div>
         <h1 class="title-logo">TACTICAL COMMAND</h1>
         <p class="title-tagline">偵察・通信ラグ・兵站・指揮官育成が交錯する現代戦術タワーディフェンス</p>
         ${topRank ? `<div class="title-hi-score">HI-SCORE &nbsp; <span>${topRank.score.toLocaleString()}</span> &nbsp; <small>BY ${topRank.callsign} [${topRank.difficulty}]</small></div>` : ''}
@@ -93,13 +95,20 @@ window.TacticalGame.TitleScreen = class TitleScreen {
       </div>
 
       <div class="title-footer-meta">
-        <span><strong>TACTICAL COMMAND</strong> v1.1.0</span>
+        <span><strong>TACTICAL COMMAND</strong> v1.1.1 <small style="color:#38bdf8;">[JPN]</small></span>
         <button class="ctrl-btn" id="btn-title-opening" style="padding:2px 10px;font-size:11px;">🎬 OPENING</button>
         <button class="ctrl-btn" id="btn-title-ch1-interlude" style="padding:2px 10px;font-size:11px;">🎬 CH.1幕間</button>
+        <a class="ctrl-btn" id="link-sister-taisei-title" href="https://mor826.github.io/taisei_ringi/" target="_blank" rel="noopener noreferrer" style="padding:2px 10px;font-size:11px;text-decoration:none;border-color:#991b1b;color:#fca5a5;" title="150年前（1840年）の分岐点を描く姉妹作『大政稟議』へ">📜 1840年分岐前：大政稟議</a>
+        <a class="ctrl-btn" id="link-sister-cic-title" href="https://mor826.github.io/tactical-command-cic/" target="_blank" rel="noopener noreferrer" style="padding:2px 10px;font-size:11px;text-decoration:none;border-color:#0ea5e9;color:#7dd3fc;" title="別世界線（分岐C・独立市民連邦）を描く姉妹作『TACTICAL COMMAND: CIC』へ">📡 別世界線 [CIC]：CIC司令室</a>
         <span>推奨環境：PCブラウザ（1280×720以上・音が出ます）</span>
-        <span>セーブ／ランキングはブラウザ内ローカル保存（LOAD画面でJSONバックアップ可）</span>
+        <span>セーブはブラウザ内ローカル保存（LOAD画面でJSONバックアップ可）</span>
       </div>
     `;
+
+    const linkTaisei = document.getElementById('link-sister-taisei-title');
+    if (linkTaisei) linkTaisei.onclick = () => window.TacticalGame.Online && window.TacticalGame.Online.trackEvent('worldline_link_click', { target: 'taisei_ringi', source: 'title' });
+    const linkCic = document.getElementById('link-sister-cic-title');
+    if (linkCic) linkCic.onclick = () => window.TacticalGame.Online && window.TacticalGame.Online.trackEvent('worldline_link_click', { target: 'cic', source: 'title' });
 
     const btnQuick = document.getElementById('btn-title-quick');
     if (btnQuick) {
@@ -438,36 +447,66 @@ window.TacticalGame.TitleScreen = class TitleScreen {
     });
   }
 
-  // ===== アーケード筐体風ランキング画面 =====
-  renderRanking() {
-    const list = this.campaign.getRankings();
-    const rowsHtml = list.slice(0, 10).map((r, idx) => {
-      const rankNum = idx + 1;
-      const medalClass = rankNum === 1 ? 'rank-gold' : (rankNum === 2 ? 'rank-silver' : (rankNum === 3 ? 'rank-bronze' : ''));
-      const isHighlight = this.highlightRankId && r.id === this.highlightRankId;
-      const diffCfg = window.TacticalGame.DIFFICULTIES[r.difficulty] || window.TacticalGame.DIFFICULTIES.NORMAL;
-      const cycleStr = (r.ngPlusCycle || 1) > 1 ? `NG+${r.ngPlusCycle}` : '1ST';
-      const rankText = rankNum === 1 ? '1ST' : (rankNum === 2 ? '2ND' : (rankNum === 3 ? '3RD' : `${rankNum}TH`));
-      return `
-        <tr class="${medalClass} ${isHighlight ? 'arcade-highlight' : ''}">
-          <td class="arc-rank">${rankText}</td>
-          <td class="arc-name">${r.callsign}${isHighlight ? ' <span class="arc-new">NEW!</span>' : ''}</td>
-          <td class="arc-score">${r.score.toLocaleString()}</td>
-          <td class="arc-diff" style="color:${diffCfg.color}">${diffCfg.label}</td>
-          <td class="arc-sorties">${r.sorties}/${r.totalStages || 15}</td>
-          <td class="arc-cycle">${cycleStr}</td>
-          <td class="arc-date">${r.date || '—'}</td>
-        </tr>
-      `;
-    }).join('');
+  // ===== アーケード筐体風ランキング画面（オンライン番付 / ローカル記録切替対応） =====
+  renderRanking(forceRefresh) {
+    const online = window.TacticalGame.Online;
+    const onlineEnabled = Boolean(online && online.isRankingEnabled());
+    if (!onlineEnabled && this.rankingTab === 'ONLINE') {
+      this.rankingTab = 'LOCAL';
+    }
+    const isOnlineTab = this.rankingTab === 'ONLINE' && onlineEnabled;
+
+    const buildRowsHtml = (list, isOnline) => {
+      if (!list || list.length === 0) {
+        return '<tr><td colspan="7" style="text-align:center;color:#94a3b8;padding:18px;">まだ記録がありません。キャンペーン全15面制圧で最初の司令官になりましょう！</td></tr>';
+      }
+      return list.slice(0, 20).map((r, idx) => {
+        const rankNum = idx + 1;
+        const medalClass = rankNum === 1 ? 'rank-gold' : (rankNum === 2 ? 'rank-silver' : (rankNum === 3 ? 'rank-bronze' : ''));
+        const isHighlight = (!isOnline && this.highlightRankId && r.id === this.highlightRankId) || (isOnline && r.isSelf);
+        const diffCfg = window.TacticalGame.DIFFICULTIES[r.difficulty] || window.TacticalGame.DIFFICULTIES.NORMAL;
+        const cycleStr = (r.ngPlusCycle || 1) > 1 ? `NG+${r.ngPlusCycle}` : '1ST';
+        const rankText = rankNum === 1 ? '1ST' : (rankNum === 2 ? '2ND' : (rankNum === 3 ? '3RD' : `${rankNum}TH`));
+        const selfTag = isOnline && r.isSelf ? ' <span class="arc-new">YOU</span>' : (!isOnline && isHighlight ? ' <span class="arc-new">NEW!</span>' : '');
+        return `
+          <tr class="${medalClass} ${isHighlight ? 'arcade-highlight' : ''}">
+            <td class="arc-rank">${rankText}</td>
+            <td class="arc-name">${r.callsign}${selfTag}</td>
+            <td class="arc-score">${Number(r.score || 0).toLocaleString()}</td>
+            <td class="arc-diff" style="color:${diffCfg.color}">${diffCfg.label}</td>
+            <td class="arc-sorties">${r.sorties}/${r.totalStages || 15}</td>
+            <td class="arc-cycle">${cycleStr}</td>
+            <td class="arc-date">${r.date || '—'}</td>
+          </tr>
+        `;
+      }).join('');
+    };
+
+    const localList = this.campaign.getRankings();
+    const bodyHtml = isOnlineTab
+      ? (this.onlineRankingCache && !forceRefresh
+          ? buildRowsHtml(this.onlineRankingCache.items, true)
+          : '<tr><td colspan="7" style="text-align:center;color:#38bdf8;padding:18px;">🌐 オンライン番付を読み込み中…</td></tr>')
+      : buildRowsHtml(localList, false);
+
+    const statusNote = isOnlineTab
+      ? (this.onlineRankingCache && this.onlineRankingCache.stats
+          ? `🌐 オンライン司令官番付（総登録数: ${this.onlineRankingCache.stats.totalPlays}件）`
+          : '🌐 オンライン司令官番付')
+      : (onlineEnabled ? '💻 このブラウザ内のローカル記録' : '💻 ローカル記録（※GAS URL設定でオンライン番付に対応）');
 
     this.elPanel.innerHTML = `
       <div class="title-sub-header">
-        <h2>🏆 HIGH SCORE RANKING — 歴代司令官ボード <small style="font-size:11px;color:#94a3b8;font-weight:400;">（※ローカル保存）</small></h2>
-        <button class="ctrl-btn" id="btn-title-back">← タイトルへ戻る</button>
+        <h2>🏆 HIGH SCORE RANKING — 歴代司令官ボード <small style="font-size:11px;color:#94a3b8;font-weight:400;">(${statusNote})</small></h2>
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+          ${onlineEnabled ? `<button class="ctrl-btn ${isOnlineTab ? 'primary' : ''}" id="btn-rank-tab-online">🌐 オンライン番付</button>` : ''}
+          <button class="ctrl-btn ${!isOnlineTab ? 'primary' : ''}" id="btn-rank-tab-local">💻 ローカル記録</button>
+          ${isOnlineTab ? '<button class="ctrl-btn" id="btn-rank-refresh" title="最新のオンライン番付を再取得">🔄 更新</button>' : ''}
+          <button class="ctrl-btn" id="btn-title-back">← タイトルへ戻る</button>
+        </div>
       </div>
       <div class="arcade-board">
-        <div class="arcade-header-glow">★ TACTICAL COMMAND — HALL OF FAME ★</div>
+        <div class="arcade-header-glow">★ TACTICAL COMMAND [JPN] — HALL OF FAME ★</div>
         <table class="arcade-table">
           <thead>
             <tr>
@@ -480,7 +519,7 @@ window.TacticalGame.TitleScreen = class TitleScreen {
               <th>DATE</th>
             </tr>
           </thead>
-          <tbody>${rowsHtml}</tbody>
+          <tbody id="arcade-ranking-tbody">${bodyHtml}</tbody>
         </table>
         <div class="arcade-footer-note">
           総合得点 ＝ (各ステージ最高スコア合計 ＋ 部隊育成 ＋ 本部強化) × (総ステージ数 ÷ 総出撃回数) × 難易度倍率
@@ -488,11 +527,46 @@ window.TacticalGame.TitleScreen = class TitleScreen {
       </div>
     `;
 
+    const btnTabOnline = document.getElementById('btn-rank-tab-online');
+    if (btnTabOnline) {
+      btnTabOnline.onclick = () => {
+        this.rankingTab = 'ONLINE';
+        this.renderRanking(false);
+      };
+    }
+    const btnTabLocal = document.getElementById('btn-rank-tab-local');
+    if (btnTabLocal) {
+      btnTabLocal.onclick = () => {
+        this.rankingTab = 'LOCAL';
+        this.renderRanking(false);
+      };
+    }
+    const btnRefresh = document.getElementById('btn-rank-refresh');
+    if (btnRefresh) {
+      btnRefresh.onclick = () => {
+        this.onlineRankingCache = null;
+        this.renderRanking(true);
+      };
+    }
     document.getElementById('btn-title-back').onclick = () => {
       this.view = 'MAIN';
       this.highlightRankId = null;
       this.render();
     };
+
+    if (isOnlineTab && (!this.onlineRankingCache || forceRefresh)) {
+      online.fetchRanking(20).then((res) => {
+        if (this.view !== 'RANKING' || this.rankingTab !== 'ONLINE') return;
+        const tbody = document.getElementById('arcade-ranking-tbody');
+        if (!tbody) return;
+        if (!res.ok) {
+          tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#f87171;padding:18px;">⚠ オンライン番付の取得に失敗しました。通信状態を確認するか「💻 ローカル記録」をご覧ください。</td></tr>';
+          return;
+        }
+        this.onlineRankingCache = res;
+        this.renderRanking(false);
+      });
+    }
   }
 
   // ===== キャンペーン全10ステージ制圧・総合評価＆ネームエントリーモーダル =====
@@ -539,6 +613,18 @@ window.TacticalGame.TitleScreen = class TitleScreen {
       <div class="clear-final-score">
         <span>FINAL TOTAL SCORE</span>
         <strong>${sum.finalScore.toLocaleString()}</strong>
+      </div>
+
+      <div style="margin:12px 0;padding:10px 12px;background:rgba(15,23,42,0.88);border:1px solid #334155;border-left:3px solid #38bdf8;border-radius:6px;text-align:left;">
+        <div style="color:#7dd3fc;font-weight:bold;font-size:12px;margin-bottom:4px;">📜 歴史の余韻 — 150年前の分岐点（WORLDLINE-B: JPN）</div>
+        <div style="font-size:11.5px;color:#cbd5e1;line-height:1.6;margin-bottom:8px;">
+          プロイセン流の近代軍制と厳格な階級制度へ進んだこの世界線［JPN］では、中央から干された傍流部隊の誇りが国を救った。<br>
+          もし150年前（1840–1870）の維新が別の形——急進革命の個人主義国家［CIC］や、古の律令制を延命した国家［ERE］——へ分岐していたら、戦場はまったく異なる姿になっていたかもしれない。
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <a href="https://mor826.github.io/taisei_ringi/" target="_blank" rel="noopener noreferrer" class="ctrl-btn" style="text-decoration:none;border-color:#dc2626;color:#fecaca;background:rgba(153,27,27,0.28);font-size:11.5px;">🏛 1840年・分岐前の歴史『大政稟議』へ →</a>
+          <a href="https://mor826.github.io/tactical-command-cic/" target="_blank" rel="noopener noreferrer" class="ctrl-btn" style="text-decoration:none;border-color:#0ea5e9;color:#bae6fd;background:rgba(14,165,233,0.18);font-size:11.5px;">📡 分岐C・高度ポピュリズム世界線『CIC』へ →</a>
+        </div>
       </div>
 
       ${alreadyReg ? `
@@ -604,10 +690,26 @@ window.TacticalGame.TitleScreen = class TitleScreen {
 
     const btnReg = document.getElementById('btn-clear-register');
     if (btnReg) {
-      btnReg.onclick = () => {
+      btnReg.onclick = async () => {
         const input = document.getElementById('input-callsign');
         const name = input ? input.value.trim() : 'COMMANDER';
+        btnReg.disabled = true;
+        btnReg.textContent = '送信中...';
         const { entry } = this.campaign.addRankingEntry(name, sum);
+        const online = window.TacticalGame.Online;
+        let sentOnline = false;
+        if (online && online.isRankingEnabled()) {
+          const runId = `${entry.date}_${entry.score}_${entry.sorties}`;
+          const res = await online.submitScore(entry, runId);
+          if (res.ok) {
+            sentOnline = true;
+            this.onlineRankingCache = null;
+            this.rankingTab = 'ONLINE';
+          }
+        }
+        if (online) {
+          online.trackEvent('ranking_submit', { online: sentOnline, score: entry.score, difficulty: entry.difficulty });
+        }
         this.elClearModal.classList.add('hidden');
         this.callbacks.onReturnToTitle('RANKING', entry.id);
       };

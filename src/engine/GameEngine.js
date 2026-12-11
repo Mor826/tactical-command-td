@@ -2786,6 +2786,12 @@ window.TacticalGame.GameEngine = class GameEngine {
         this.sfx.stopBgm();
         this.sfx.playVictoryFanfare();
       }
+      if (window.TacticalGame.Online) {
+        window.TacticalGame.Online.trackEvent('stage_clear', {
+          stage_id: this.stage.id,
+          difficulty: (this.difficultyConfig && this.difficultyConfig.id) || 'NORMAL',
+        });
+      }
       this.addLog('success', '全敵部隊の撃破を確認！ 防衛作戦成功！');
       if (this.campaignState && !this.resultCommitted) {
         this.resultCommitted = true;
