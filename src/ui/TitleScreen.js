@@ -34,6 +34,16 @@ window.TacticalGame.TitleScreen = class TitleScreen {
     return !this.elRoot.classList.contains('hidden');
   }
 
+  // HTML特殊文字のエスケープ（オンライン番付・ローカル記録のXSS対策）
+  escapeHtml(str) {
+    return String(str === undefined || str === null ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
   formatDate(iso) {
     if (!iso) return '—';
     const d = new Date(iso);
@@ -68,7 +78,7 @@ window.TacticalGame.TitleScreen = class TitleScreen {
         <div class="title-eyebrow">WORLDLINE-B [JPN] // C4ISR REAL-TIME TACTICAL DEFENSE</div>
         <h1 class="title-logo">TACTICAL COMMAND</h1>
         <p class="title-tagline">偵察・通信ラグ・兵站・指揮官育成が交錯する現代戦術タワーディフェンス</p>
-        ${topRank ? `<div class="title-hi-score">HI-SCORE &nbsp; <span>${topRank.score.toLocaleString()}</span> &nbsp; <small>BY ${topRank.callsign} [${topRank.difficulty}]</small></div>` : ''}
+        ${topRank ? `<div class="title-hi-score">HI-SCORE &nbsp; <span>${Number(topRank.score || 0).toLocaleString()}</span> &nbsp; <small>BY ${this.escapeHtml(topRank.callsign)} [${this.escapeHtml(topRank.difficulty)}]</small></div>` : ''}
       </div>
 
       <div class="title-menu-buttons">
@@ -471,12 +481,12 @@ window.TacticalGame.TitleScreen = class TitleScreen {
         return `
           <tr class="${medalClass} ${isHighlight ? 'arcade-highlight' : ''}">
             <td class="arc-rank">${rankText}</td>
-            <td class="arc-name">${r.callsign}${selfTag}</td>
+            <td class="arc-name">${this.escapeHtml(r.callsign || 'COMMANDER')}${selfTag}</td>
             <td class="arc-score">${Number(r.score || 0).toLocaleString()}</td>
-            <td class="arc-diff" style="color:${diffCfg.color}">${diffCfg.label}</td>
-            <td class="arc-sorties">${r.sorties}/${r.totalStages || 15}</td>
+            <td class="arc-diff" style="color:${diffCfg.color}">${this.escapeHtml(diffCfg.label)}</td>
+            <td class="arc-sorties">${Number(r.sorties) || 0}/${Number(r.totalStages) || 15}</td>
             <td class="arc-cycle">${cycleStr}</td>
-            <td class="arc-date">${r.date || '—'}</td>
+            <td class="arc-date">${this.escapeHtml(r.date || '—')}</td>
           </tr>
         `;
       }).join('');
@@ -622,8 +632,8 @@ window.TacticalGame.TitleScreen = class TitleScreen {
           もし150年前（1840–1870）の維新が別の形——急進革命の個人主義国家［CIC］や、古の律令制を延命した国家［ERE］——へ分岐していたら、戦場はまったく異なる姿になっていたかもしれない。
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <a href="https://mor826.github.io/taisei_ringi/" target="_blank" rel="noopener noreferrer" class="ctrl-btn" style="text-decoration:none;border-color:#dc2626;color:#fecaca;background:rgba(153,27,27,0.28);font-size:11.5px;">🏛 1840年・分岐前の歴史『大政稟議』へ →</a>
-          <a href="https://mor826.github.io/tactical-command-cic/" target="_blank" rel="noopener noreferrer" class="ctrl-btn" style="text-decoration:none;border-color:#0ea5e9;color:#bae6fd;background:rgba(14,165,233,0.18);font-size:11.5px;">📡 分岐C・高度ポピュリズム世界線『CIC』へ →</a>
+          <a id="link-sister-taisei-clear" href="https://mor826.github.io/taisei_ringi/" target="_blank" rel="noopener noreferrer" class="ctrl-btn" style="text-decoration:none;border-color:#dc2626;color:#fecaca;background:rgba(153,27,27,0.28);font-size:11.5px;">🏛 1840年・分岐前の歴史『大政稟議』へ →</a>
+          <a id="link-sister-cic-clear" href="https://mor826.github.io/tactical-command-cic/" target="_blank" rel="noopener noreferrer" class="ctrl-btn" style="text-decoration:none;border-color:#0ea5e9;color:#bae6fd;background:rgba(14,165,233,0.18);font-size:11.5px;">📡 分岐C・高度ポピュリズム世界線『CIC』へ →</a>
         </div>
       </div>
 
@@ -652,6 +662,15 @@ window.TacticalGame.TitleScreen = class TitleScreen {
     `;
 
     this.elClearModal.classList.remove('hidden');
+
+    const linkTaiseiClear = document.getElementById('link-sister-taisei-clear');
+    if (linkTaiseiClear) {
+      linkTaiseiClear.onclick = () => window.TacticalGame.Online && window.TacticalGame.Online.trackEvent('worldline_link_click', { target: 'taisei_ringi', source: 'clear_modal' });
+    }
+    const linkCicClear = document.getElementById('link-sister-cic-clear');
+    if (linkCicClear) {
+      linkCicClear.onclick = () => window.TacticalGame.Online && window.TacticalGame.Online.trackEvent('worldline_link_click', { target: 'cic', source: 'clear_modal' });
+    }
 
     const btnShare = document.getElementById('btn-clear-share');
     if (btnShare) {
