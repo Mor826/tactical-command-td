@@ -3035,3 +3035,263 @@ body {
   border-color: #4ade80;
   box-shadow: 0 0 18px rgba(34, 197, 94, 0.35);
 }
+
+
+/* ===== クリア後特典資料：日本立憲連邦（JPN）近代防衛白書モーダル ===== */
+.archive-dialog {
+  background: linear-gradient(180deg, #0b1628 0%, #07101f 100%);
+  border: 2px solid #d97706;
+  border-radius: 14px;
+  max-width: 980px;
+  width: 96%;
+  max-height: 92vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.88), 0 0 36px rgba(217, 119, 6, 0.22);
+}
+
+.archive-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 20px;
+  background: linear-gradient(90deg, #0f213d 0%, #162a4a 100%);
+  border-bottom: 2px solid #b45309;
+  flex-wrap: wrap;
+}
+
+.archive-header-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.archive-subbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 20px;
+  background: #081222;
+  border-bottom: 1px solid #1e3a5f;
+  flex-wrap: wrap;
+}
+
+.arc-clearance-badge {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  padding: 3px 10px;
+  border-radius: 4px;
+}
+
+.arc-clearance-badge.standard {
+  color: #7dd3fc;
+  background: rgba(14, 165, 233, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.5);
+}
+
+.arc-clearance-badge.top-secret {
+  color: #fef08a;
+  background: rgba(217, 119, 6, 0.22);
+  border: 1px solid #f59e0b;
+}
+
+.archive-chapter-nav {
+  display: flex;
+  gap: 6px;
+  padding: 10px 20px;
+  background: #0a1527;
+  border-bottom: 1px solid #1e293b;
+  overflow-x: auto;
+  flex-shrink: 0;
+}
+
+.arc-nav-btn {
+  background: #0f1d33;
+  color: #cbd5e1;
+  border: 1px solid #334155;
+  border-radius: 6px;
+  padding: 5px 11px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+}
+
+.arc-nav-btn:hover {
+  border-color: #f59e0b;
+  color: #fef08a;
+}
+
+.arc-nav-btn.active {
+  background: linear-gradient(135deg, #b45309, #d97706);
+  color: #ffffff;
+  border-color: #fbbf24;
+}
+
+.archive-body {
+  padding: 20px 26px 28px;
+  overflow-y: auto;
+  color: #e2e8f0;
+  line-height: 1.78;
+  font-size: 13.5px;
+}
+
+.arc-chapter {
+  margin-bottom: 28px;
+  padding-bottom: 20px;
+  border-bottom: 1px dashed #243b5a;
+}
+
+.arc-chapter:last-child {
+  border-bottom: none;
+  margin-bottom: 0;
+}
+
+.arc-chapter-title {
+  font-size: 17px;
+  color: #fde68a;
+  border-left: 4px solid #f59e0b;
+  padding: 4px 0 4px 12px;
+  margin: 0 0 14px;
+  background: rgba(245, 158, 11, 0.08);
+}
+
+.arc-chapter h4 {
+  font-size: 14px;
+  color: #7dd3fc;
+  margin: 16px 0 8px;
+}
+
+.arc-chapter p {
+  margin: 0 0 10px;
+}
+
+.arc-meta-banner {
+  background: rgba(15, 33, 61, 0.72);
+  border: 1px solid #2b4c7e;
+  border-left: 4px solid #38bdf8;
+  border-radius: 6px;
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  font-size: 12px;
+  color: #cbd5e1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.arc-list {
+  margin: 6px 0 12px;
+  padding-left: 22px;
+}
+
+.arc-list li {
+  margin-bottom: 7px;
+}
+
+.arc-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 10px 0 14px;
+  font-size: 12.5px;
+}
+
+.arc-table th,
+.arc-table td {
+  border: 1px solid #263e61;
+  padding: 7px 10px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.arc-table th {
+  background: #132542;
+  color: #fde68a;
+  font-weight: 700;
+}
+
+.arc-table td {
+  background: rgba(8, 16, 30, 0.72);
+}
+
+.arc-poll-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+.arc-note {
+  border-radius: 8px;
+  padding: 11px 14px;
+  margin: 12px 0;
+  font-size: 12.8px;
+}
+
+.arc-note-minase {
+  background: rgba(14, 116, 144, 0.16);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  border-left: 4px solid #38bdf8;
+}
+
+.arc-note-secret {
+  background: rgba(180, 83, 9, 0.18);
+  border: 1px solid rgba(251, 191, 36, 0.65);
+  border-left: 4px solid #f59e0b;
+}
+
+.arc-note-locked {
+  background: rgba(15, 23, 42, 0.7);
+  border: 1px dashed #475569;
+  color: #94a3b8;
+}
+
+.arc-note-head {
+  font-weight: 800;
+  margin-bottom: 5px;
+  color: #f8fafc;
+}
+
+.arc-note-secret .arc-note-head {
+  color: #fde047;
+}
+
+.arc-note-author {
+  font-weight: 500;
+  font-size: 11.5px;
+  color: #fcd34d;
+}
+
+.arc-epilogue-quote {
+  background: rgba(30, 41, 59, 0.65);
+  border-left: 3px solid #94a3b8;
+  padding: 9px 14px;
+  border-radius: 4px;
+  color: #cbd5e1;
+}
+
+.arc-sister-links {
+  margin: 14px 0;
+  padding: 12px 14px;
+  background: rgba(10, 20, 38, 0.88);
+  border: 1px solid #334155;
+  border-radius: 8px;
+}
+
+.arc-sister-title {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #93c5fd;
+  margin-bottom: 8px;
+}
+
+.arc-sister-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}

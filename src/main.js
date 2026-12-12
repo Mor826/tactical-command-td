@@ -7,6 +7,7 @@
   const campaign = new window.TacticalGame.CampaignState();
   const soundFx = new window.TacticalGame.SoundFX();
   const manualModal = new window.TacticalGame.ManualModal();
+  const archiveModal = new window.TacticalGame.ArchiveModal();
   const storyScene = new window.TacticalGame.StoryScene();
   let engine = null;
   let renderer = null;
@@ -100,6 +101,9 @@
     },
     onOpenManual: () => {
       manualModal.show('simple');
+    },
+    onOpenArchive: () => {
+      archiveModal.show(campaign.getArchiveUnlockState());
     },
     onReturnToTitle: (view, highlightRankId) => {
       returnToTitle(view, highlightRankId);

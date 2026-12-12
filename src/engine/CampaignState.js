@@ -65,6 +65,7 @@ window.TacticalGame.CampaignState = class CampaignState {
     this.legacyStorageKey = 'tactical_command_campaign_v1';
     this.slotPrefix = 'tactical_command_slot_v2_';
     this.rankingKey = 'tactical_command_rankings_v1';
+    this.archiveUnlockKey = 'tactical_command_archive_unlock_v1';
     this.activeSlotId = 'free';
     this.migrateLegacySaveIfNeeded();
     this.loadOrInit('free');
@@ -239,6 +240,8 @@ window.TacticalGame.CampaignState = class CampaignState {
   startNewGamePlus(sourceSlotId, targetSlotId, difficulty) {
     const src = this.peekSlot(sourceSlotId);
     if (!src || !src.campaignCleared) return false;
+    // 上書き開始前にクリア特典解放実績を永続保存しておく
+    this.recordArchiveUnlock(src.difficulty || 'NORMAL');
     const cloned = JSON.parse(JSON.stringify(src));
     cloned.gameMode = 'campaign';
     cloned.storyMode = true;
@@ -1317,6 +1320,7 @@ window.TacticalGame.CampaignState = class CampaignState {
         this.data.gameMode === 'campaign' &&
         (engine.stage.isFinalBossStage || this.data.clearedStageIds.includes('stage_15'))
       ) {
+        this.recordArchiveUnlock(this.data.difficulty || 'NORMAL');
         if (!this.data.campaignCleared) {
           this.data.campaignCleared = true;
           justCompletedCampaign = true;
@@ -1329,5 +1333,71 @@ window.TacticalGame.CampaignState = class CampaignState {
 
     this.save();
     return { clearBonus, sealEarned, scoreResult, unlockMessage: '', rareItemEarned: null, justCompletedCampaign: false, tier2TicketsEarned: 0, tier3BpEarned: 0, tier4BpEarned: [], alliedSurvivorsCount: null, krausJoined: false, stageItemsEarned: [] };
+  }
+
+  // クリア後特典資料（防衛白書）の2段階解放実績を永続記録する
+  recordArchiveUnlock(difficulty) {
+    try {
+      const prev = this.readArchiveUnlockStorage();
+      const diff = difficulty || 'NORMAL';
+      const isHard = diff === 'HARD' || diff === 'VERY_HARD';
+      const rankOrder = { NORMAL: 1, HARD: 2, VERY_HARD: 3 };
+      const bestDiff = (!prev.bestDifficulty || (rankOrder[diff] || 1) > (rankOrder[prev.bestDifficulty] || 0))
+        ? diff
+        : prev.bestDifficulty;
+      const next = {
+        normalCleared: true,
+        hardCleared: Boolean(prev.hardCleared || isHard),
+        bestDifficulty: bestDiff,
+        updatedAt: new Date().toISOString(),
+      };
+      localStorage.setItem(this.archiveUnlockKey, JSON.stringify(next));
+    } catch (e) {
+      // ストレージ書き込み不可時は無視
+    }
+  }
+
+  readArchiveUnlockStorage() {
+    try {
+      const raw = localStorage.getItem(this.archiveUnlockKey);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          return {
+            normalCleared: Boolean(parsed.normalCleared),
+            hardCleared: Boolean(parsed.hardCleared),
+            bestDifficulty: parsed.bestDifficulty || null,
+          };
+        }
+      }
+    } catch (e) {
+      // 読み込み失敗時は初期状態
+    }
+    return { normalCleared: false, hardCleared: false, bestDifficulty: null };
+  }
+
+  // 永続記録＋全セーブスロットを走査して2段階解放状態（NORMAL通常版 / HARD以上機密版）を返す
+  getArchiveUnlockState() {
+    const state = this.readArchiveUnlockStorage();
+    const rankOrder = { NORMAL: 1, HARD: 2, VERY_HARD: 3 };
+    const mergeClear = (diff) => {
+      const d = diff || 'NORMAL';
+      state.normalCleared = true;
+      if (d === 'HARD' || d === 'VERY_HARD') state.hardCleared = true;
+      if (!state.bestDifficulty || (rankOrder[d] || 1) > (rankOrder[state.bestDifficulty] || 0)) {
+        state.bestDifficulty = d;
+      }
+    };
+
+    if (this.data && this.data.campaignCleared) {
+      mergeClear(this.data.difficulty);
+    }
+    window.TacticalGame.SAVE_SLOTS.forEach((slotId) => {
+      const slot = this.peekSlot(slotId);
+      if (slot && slot.campaignCleared) {
+        mergeClear(slot.difficulty);
+      }
+    });
+    return state;
   }
 };

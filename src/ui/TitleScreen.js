@@ -73,6 +73,9 @@ window.TacticalGame.TitleScreen = class TitleScreen {
   renderMain() {
     const hasSave = this.campaign.hasAnySave();
     const topRank = this.campaign.getRankings()[0];
+    const archiveState = this.campaign.getArchiveUnlockState();
+    const archiveUnlocked = archiveState.normalCleared;
+    const archiveHard = archiveState.hardCleared;
     this.elPanel.innerHTML = `
       <div class="title-hero">
         <div class="title-eyebrow">WORLDLINE-B [JPN] // C4ISR REAL-TIME TACTICAL DEFENSE</div>
@@ -98,6 +101,13 @@ window.TacticalGame.TitleScreen = class TitleScreen {
           <span class="tm-icon">🏆</span>
           <span class="tm-text"><strong>RANKING</strong><small>歴代司令官 総合スコアランキング（アーケードボード）</small></span>
         </button>
+        <button class="title-menu-btn ${archiveUnlocked ? (archiveHard ? 'gold' : '') : 'disabled'}" id="btn-title-archive" ${archiveUnlocked ? '' : 'disabled'}>
+          <span class="tm-icon">${archiveUnlocked ? '📜' : '🔒'}</span>
+          <span class="tm-text">
+            <strong>DEFENSE ARCHIVE（クリア特典・戦史白書）</strong>
+            <small>${archiveHard ? '🔓 TOP SECRET全解禁 — 日本立憲連邦［JPN］白書＆クラウス准将暗号電文（PDF保存可）' : (archiveUnlocked ? '🔓 通常版解放済 — 日本立憲連邦［JPN］防衛白書（HARD以上制圧で機密電文解禁）' : 'キャンペーン完全制圧で解放 ／ HARD以上制圧で機密暗号電文を全解禁')}</small>
+          </span>
+        </button>
         <button class="title-menu-btn" id="btn-title-manual">
           <span class="tm-icon">📖</span>
           <span class="tm-text"><strong>FIELD MANUAL</strong><small>簡易操作ガイド・詳細パラメータ計算式リファレンス</small></span>
@@ -105,7 +115,7 @@ window.TacticalGame.TitleScreen = class TitleScreen {
       </div>
 
       <div class="title-footer-meta">
-        <span><strong>TACTICAL COMMAND</strong> v1.1.1 <small style="color:#38bdf8;">[JPN]</small></span>
+        <span><strong>TACTICAL COMMAND</strong> v1.1.2 <small style="color:#38bdf8;">[JPN]</small></span>
         <button class="ctrl-btn" id="btn-title-opening" style="padding:2px 10px;font-size:11px;">🎬 OPENING</button>
         <button class="ctrl-btn" id="btn-title-ch1-interlude" style="padding:2px 10px;font-size:11px;">🎬 CH.1幕間</button>
         <a class="ctrl-btn" id="link-sister-taisei-title" href="https://mor826.github.io/taisei_ringi/" target="_blank" rel="noopener noreferrer" style="padding:2px 10px;font-size:11px;text-decoration:none;border-color:#991b1b;color:#fca5a5;" title="150年前（1840年）の分岐点を描く姉妹作『大政稟議』へ">📜 1840年分岐前：大政稟議</a>
@@ -175,6 +185,12 @@ window.TacticalGame.TitleScreen = class TitleScreen {
       this.highlightRankId = null;
       this.render();
     };
+    const btnArchive = document.getElementById('btn-title-archive');
+    if (btnArchive && archiveUnlocked && this.callbacks.onOpenArchive) {
+      btnArchive.onclick = () => {
+        this.callbacks.onOpenArchive();
+      };
+    }
     document.getElementById('btn-title-manual').onclick = () => {
       this.callbacks.onOpenManual();
     };
@@ -625,15 +641,17 @@ window.TacticalGame.TitleScreen = class TitleScreen {
         <strong>${sum.finalScore.toLocaleString()}</strong>
       </div>
 
-      <div style="margin:12px 0;padding:10px 12px;background:rgba(15,23,42,0.88);border:1px solid #334155;border-left:3px solid #38bdf8;border-radius:6px;text-align:left;">
-        <div style="color:#7dd3fc;font-weight:bold;font-size:12px;margin-bottom:4px;">📜 歴史の余韻 — 150年前の分岐点（WORLDLINE-B: JPN）</div>
+      <div style="margin:12px 0;padding:10px 12px;background:rgba(15,23,42,0.88);border:1px solid #334155;border-left:3px solid #f59e0b;border-radius:6px;text-align:left;">
+        <div style="color:#fde68a;font-weight:bold;font-size:12px;margin-bottom:4px;">📜 クリア特典解放 — 日本立憲連邦［JPN］近代防衛白書 ＆ 戦役検証録</div>
         <div style="font-size:11.5px;color:#cbd5e1;line-height:1.6;margin-bottom:8px;">
-          プロイセン流の近代軍制と厳格な階級制度へ進んだこの世界線［JPN］では、中央から干された傍流部隊の誇りが国を救った。<br>
-          もし150年前（1840–1870）の維新が別の形——急進革命の個人主義国家［CIC］や、古の律令制を延命した国家［ERE］——へ分岐していたら、戦場はまったく異なる姿になっていたかもしれない。
+          ${(sum.difficulty === 'HARD' || sum.difficulty === 'VERY_HARD')
+            ? '🔓 <strong style="color:#fde047;">TOP SECRET 全解禁！</strong> 防衛大学校・戦史研究部の公式白書に加え、クラウス准将の同盟国本国宛て暗号電文と水瀬栞の削除済み追記がすべて閲覧可能になりました（PDF保存対応）。'
+            : '🔓 <strong>通常版白書が解放されました！</strong> 本気の戊辰戦争から現代までを辿る防衛白書（PDF保存対応）を閲覧できます。さらに <strong>HARD以上</strong> で制圧するとクラウス准将の機密暗号電文が解禁されます。'}
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <a id="link-sister-taisei-clear" href="https://mor826.github.io/taisei_ringi/" target="_blank" rel="noopener noreferrer" class="ctrl-btn" style="text-decoration:none;border-color:#dc2626;color:#fecaca;background:rgba(153,27,27,0.28);font-size:11.5px;">🏛 1840年・分岐前の歴史『大政稟議』へ →</a>
-          <a id="link-sister-cic-clear" href="https://mor826.github.io/tactical-command-cic/" target="_blank" rel="noopener noreferrer" class="ctrl-btn" style="text-decoration:none;border-color:#0ea5e9;color:#bae6fd;background:rgba(14,165,233,0.18);font-size:11.5px;">📡 分岐C・高度ポピュリズム世界線『CIC』へ →</a>
+          <button id="btn-clear-open-archive" class="ctrl-btn gold" style="font-size:12px;">📜 クリア特典：戦史白書を読む（PDF保存可）</button>
+          <a id="link-sister-taisei-clear" href="https://mor826.github.io/taisei_ringi/" target="_blank" rel="noopener noreferrer" class="ctrl-btn" style="text-decoration:none;border-color:#dc2626;color:#fecaca;background:rgba(153,27,27,0.28);font-size:11.5px;">🏛 1840年・分岐前『大政稟議』へ →</a>
+          <a id="link-sister-cic-clear" href="https://mor826.github.io/tactical-command-cic/" target="_blank" rel="noopener noreferrer" class="ctrl-btn" style="text-decoration:none;border-color:#0ea5e9;color:#bae6fd;background:rgba(14,165,233,0.18);font-size:11.5px;">📡 別世界線『CIC』へ →</a>
         </div>
       </div>
 
@@ -662,6 +680,13 @@ window.TacticalGame.TitleScreen = class TitleScreen {
     `;
 
     this.elClearModal.classList.remove('hidden');
+
+    const btnClearArchive = document.getElementById('btn-clear-open-archive');
+    if (btnClearArchive && this.callbacks.onOpenArchive) {
+      btnClearArchive.onclick = () => {
+        this.callbacks.onOpenArchive();
+      };
+    }
 
     const linkTaiseiClear = document.getElementById('link-sister-taisei-clear');
     if (linkTaiseiClear) {
