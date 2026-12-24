@@ -1077,10 +1077,11 @@ window.TacticalGame.CampaignState = class CampaignState {
     this.data.funds += refund;
     this.data.weapons.splice(idx, 1);
 
-    // もしアクティブが0になったら同じdomainの別兵器を自動でアクティブに
+    // もしアクティブが0になったら同じdomainの指揮官配属済み兵器を優先して自動でアクティブに
     const hasActive = this.data.weapons.some((w) => w.domain === target.domain && w.active);
     if (!hasActive) {
-      const fallback = this.data.weapons.find((w) => w.domain === target.domain);
+      const fallback = this.data.weapons.find((w) => w.domain === target.domain && w.assignedCommanderId !== null)
+        || this.data.weapons.find((w) => w.domain === target.domain);
       if (fallback) fallback.active = true;
     }
 
@@ -1352,9 +1353,26 @@ window.TacticalGame.CampaignState = class CampaignState {
         updatedAt: new Date().toISOString(),
       };
       localStorage.setItem(this.archiveUnlockKey, JSON.stringify(next));
+      this.syncMultiverseTd(next.normalCleared, next.hardCleared);
     } catch (e) {
       // ストレージ書き込み不可時は無視
     }
+  }
+
+  syncMultiverseTd(cleared, hard) {
+    if (!cleared) return;
+    try {
+      const key = 'mor826_multiverse_v1';
+      const empty = { taisei: { cleared: false, ritsuryo: false }, td: { cleared: false, hard: false }, cic: { cleared: false, hard: false } };
+      const raw = localStorage.getItem(key);
+      const st = raw ? Object.assign({}, empty, JSON.parse(raw)) : empty;
+      st.td = Object.assign({ cleared: false, hard: false }, st.td, {
+        cleared: true,
+        hard: Boolean((st.td && st.td.hard) || hard),
+        updatedAt: Date.now(),
+      });
+      localStorage.setItem(key, JSON.stringify(st));
+    } catch (e) {}
   }
 
   readArchiveUnlockStorage() {
@@ -1391,6 +1409,9 @@ window.TacticalGame.CampaignState = class CampaignState {
 
     if (this.data && this.data.campaignCleared) {
       mergeClear(this.data.difficulty);
+    }
+    if (state.normalCleared) {
+      this.syncMultiverseTd(state.normalCleared, state.hardCleared);
     }
     window.TacticalGame.SAVE_SLOTS.forEach((slotId) => {
       const slot = this.peekSlot(slotId);

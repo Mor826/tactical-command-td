@@ -745,6 +745,41 @@ window.TacticalGame.GameEngine = class GameEngine {
     return unit;
   }
 
+  // 味方陸軍ユニットが敵攻撃で大破した際の共通処理（コスト返還＋再出撃CD35秒＆スキルCD保持）
+  handleAllyDestroyed(ally, reasonText) {
+    const cmd = this.commanders[ally.commanderId];
+    this.spawnExplosion(ally.x, ally.y, 0.9, '#ef4444');
+    this.allyLosses += 1;
+    this.usedCost = Math.max(0, this.usedCost - (ally.investedCost || ally.def.cost));
+    if (ally.rosterInstanceId) {
+      this.rosterCooldowns[ally.rosterInstanceId] = Math.max(this.rosterCooldowns[ally.rosterInstanceId] || 0, 35);
+      this.savedSkillCooldowns[ally.rosterInstanceId] = Math.max(
+        this.savedSkillCooldowns[ally.rosterInstanceId] || 0,
+        ally.skillCooldown || 0
+      );
+    }
+    this.addLog('alert', `損失！ ${ally.def.name}（${cmd ? cmd.name : '不明'}）が${reasonText}（再出撃まで35秒）`);
+    this.allies = this.allies.filter((a) => a.id !== ally.id);
+  }
+
+  // 航空隊用の指揮官・階級・パッシブ2・装備アイテム統合補正を算出
+  getAirCommanderBonuses(def, cmd, upgrades) {
+    const upg = upgrades || { attack: 0, defense: 0, comm: 0 };
+    const item = this.getCommanderItem(cmd.id);
+    const rankInfo = this.getCommanderRankInfo(cmd.id);
+    const extras = this.getCommanderExtras(cmd.id);
+    const p2 = (extras && cmd.level >= 3) ? extras.passive2 : null;
+    const lvBonus = (cmd.level - 1) * (cmd.growthMult !== undefined ? cmd.growthMult : 1.0);
+    const isPreferred = cmd.preferredClasses.includes(def.id) ||
+      (def.baseClass && cmd.preferredClasses.includes(def.baseClass));
+    const upgAtk = 1 + (upg.attack || 0) * 0.10;
+    const matchMult = isPreferred ? 1.15 : 1.0;
+    const atkMult = (1 + cmd.attackBonus + (rankInfo.atkBonus || 0) + lvBonus * 0.06) * matchMult * upgAtk;
+    const accuracy = 86 + (cmd.accBonus || 0) + lvBonus * 2 + (isPreferred ? 5 : 0) + (p2 && p2.accBonus ? p2.accBonus : 0) + (item && item.accBonus ? item.accBonus : 0);
+    const critChance = 8 + lvBonus * 2 + (p2 && p2.critBonus ? p2.critBonus : 0) + (item && item.critBonus ? item.critBonus : 0);
+    return { item, rankInfo, p2, lvBonus, isPreferred, atkMult, accuracy, critChance };
+  }
+
   // 味方陸軍ユニットを撤退（コスト返還＋再編成クールダウン25秒＆スキルCD維持）
   retreatArmy(unitId) {
     const idx = this.allies.findIndex((u) => u.id === unitId);
@@ -859,12 +894,12 @@ window.TacticalGame.GameEngine = class GameEngine {
     const def = window.TacticalGame.AIR_UNITS[slot.unitId];
     const cmd = this.commanders[slot.commanderId];
     const upg = slot.upgrades || { comm: 0 };
-    const isPreferred = cmd.preferredClasses.includes(def.id) ||
-      (def.baseClass && cmd.preferredClasses.includes(def.baseClass));
+    const airB = this.getAirCommanderBonuses(def, cmd, upg);
     const hqCommBonus = (this.hqUpgrades && this.hqUpgrades.hqComm ? this.hqUpgrades.hqComm * 0.06 : 0);
-    let commFactor = 1.0 - cmd.commSpeed - (cmd.level - 1) * 0.03 - (upg.comm || 0) * 0.10 - hqCommBonus;
-    if (isPreferred) commFactor *= 0.75;
+    let commFactor = 1.0 - cmd.commSpeed - airB.lvBonus * 0.03 - (airB.rankInfo.commBonus || 0) - (upg.comm || 0) * 0.10 - hqCommBonus;
+    if (airB.isPreferred) commFactor *= 0.80;
     if (cmd.skillId === 'air_superiority') commFactor *= 0.8;
+    if (airB.item && airB.item.commDelayMult) commFactor *= airB.item.commDelayMult;
     const envCommMult = this.environment === 'NIGHT' ? 1.2 : (this.environment === 'STORM' ? 1.3 : 1.0);
     const totalDelay = Math.max(0.35, def.baseCommDelay * Math.max(0.20, commFactor) * envCommMult);
 
@@ -1521,11 +1556,7 @@ window.TacticalGame.GameEngine = class GameEngine {
               ally.hp = Math.min(ally.maxHp, ally.hp - dmg);
               this.spawnFloatingText(ally.x, ally.y - 0.4, `構造損傷! MaxHP↓`, '#fb923c');
               if (ally.hp <= 0) {
-                this.spawnExplosion(ally.x, ally.y, 0.9, '#ef4444');
-                this.allyLosses += 1;
-                this.usedCost = Math.max(0, this.usedCost - (ally.investedCost || ally.def.cost));
-                this.addLog('alert', `損失！ ${ally.def.name}（${cmd.name}）が敵航空爆撃により大破！`);
-                this.allies = this.allies.filter((a) => a.id !== ally.id);
+                this.handleAllyDestroyed(ally, '敵航空爆撃により大破！');
               }
             }
           }
@@ -1846,8 +1877,10 @@ window.TacticalGame.GameEngine = class GameEngine {
             ally.supportExpTimer = 0;
             this.gainCommanderExp(ally.commanderId, 14, ally.x, ally.y);
           }
+          continue;
         }
-        continue;
+        // 汎用野戦支援班など通信中継も兼ねるユニットは、補給対象がない場合のみ索敵支援経験値ブロックへ進む
+        if (!ally.def.commRelayRadius || ally.def.attack > 0) continue;
       }
 
       // 4. レーダー系（82式・JTPS-P18・C4ISR車・支援班）の索敵支援経験値（稼働中のみ）
@@ -1985,13 +2018,13 @@ window.TacticalGame.GameEngine = class GameEngine {
     if (this.sfx) {
       if (isArtilleryLike) this.sfx.playGunshot('artillery');
       else if (isAaLike) this.sfx.playGunshot('missile');
-      else if (ally.def.id === 'tank' || ally.def.id === 'mbt_mk2' || ally.def.baseClass === 'tank' || ally.def.id === 'mcv_16') this.sfx.playGunshot('cannon');
+      else if (ally.def.id === 'tank' || ally.def.id === 'mbt_mk2' || ally.def.baseClass === 'tank' || ally.def.id === 'type16_mcv') this.sfx.playGunshot('cannon');
       else this.sfx.playGunshot('rifle');
     }
 
     const hitChance = isFocus
       ? 100
-      : Math.max(25, Math.min(98, stats.accuracy + matchup.accMod - (target.detectionState === 'PARTIAL' ? 20 : 0)));
+      : Math.max(25, Math.min(98, stats.accuracy + matchup.accMod + (isSalvo ? 20 : 0) - (target.detectionState === 'PARTIAL' ? 20 : 0)));
     const critChance = stats.critChance + (isFocus ? 35 : 0);
 
     // マズルフラッシュ演出
@@ -2159,19 +2192,22 @@ window.TacticalGame.GameEngine = class GameEngine {
   }
 
   executeFighterAttack(plane, cmd) {
-    // 目標範囲内の敵航空機を最優先で狙う（空軍defense改造で効果範囲+0.25/Lv）
+    // 目標範囲内の捕捉済み敵航空機を最優先で狙う（未発見HIDDEN敵は攻撃不可、空軍defense改造で効果範囲+0.25/Lv）
     const rangeBoost = ((plane.upgrades && plane.upgrades.defense) || 0) * 0.25;
     const candidates = this.enemies.filter(
-      (e) => e.hp > 0 && Math.hypot(e.x - plane.targetX, e.y - plane.targetY) <= plane.def.effectRadius + rangeBoost
+      (e) => e.hp > 0 && e.detectionState !== 'HIDDEN' && Math.hypot(e.x - plane.targetX, e.y - plane.targetY) <= plane.def.effectRadius + rangeBoost
     );
     if (candidates.length === 0) return;
 
     const airEnemies = candidates.filter((e) => e.def.domain === 'air');
     const target = airEnemies.length > 0 ? airEnemies[0] : candidates[0];
-    const upgAtk = 1 + ((plane.upgrades && plane.upgrades.attack) || 0) * 0.10;
-    const lvMult = (1 + cmd.attackBonus + (cmd.level - 1) * 0.06) * upgAtk;
+    const airB = this.getAirCommanderBonuses(plane.def, cmd, plane.upgrades);
     const airBonus = (target.def.domain === 'air' && cmd.skillId === 'air_superiority') ? 1.25 : 1.0;
-    const dmg = plane.def.attack * lvMult * airBonus * (target.def.domain === 'air' ? 1.15 : 0.45);
+    const reconMult = target.detectionState === 'PARTIAL' ? 0.78 : 1.0;
+    const itemVsAir = (target.def.domain === 'air' && airB.item && airB.item.vsAirMult) ? airB.item.vsAirMult : 1.0;
+    const baseAtk = (airB.item && airB.item.floorAttack) ? Math.max(plane.def.attack * airB.atkMult, airB.item.floorAttack) : (plane.def.attack * airB.atkMult);
+    const dmg = baseAtk * airBonus * itemVsAir * reconMult * (target.def.domain === 'air' ? 1.15 : 0.45);
+    const hitChance = Math.max(25, Math.min(98, airB.accuracy - (target.detectionState === 'PARTIAL' ? 20 : 0)));
 
     this.projectiles.push({
       fromTeam: 'ally',
@@ -2183,6 +2219,8 @@ window.TacticalGame.GameEngine = class GameEngine {
       targetId: target.id,
       speed: 18,
       damage: dmg,
+      hitChance,
+      critChance: airB.critChance,
       splashRadius: 0.4,
       color: '#38bdf8',
       isArtillery: false,
@@ -2190,16 +2228,16 @@ window.TacticalGame.GameEngine = class GameEngine {
   }
 
   executeBomberStrike(plane, cmd) {
-    const upgAtk = 1 + ((plane.upgrades && plane.upgrades.attack) || 0) * 0.10;
+    const airB = this.getAirCommanderBonuses(plane.def, cmd, plane.upgrades);
     const rangeBoost = ((plane.upgrades && plane.upgrades.defense) || 0) * 0.25;
     const envRadiusMult = this.environment === 'STORM' ? 0.80 : 1.0;
-    const lvMult = (1 + cmd.attackBonus + (cmd.level - 1) * 0.06) * upgAtk;
     const radius = (plane.def.effectRadius + (cmd.skillId === 'carpet_bomb' ? 0.5 : 0) + rangeBoost) * envRadiusMult;
     const underEnemySam = this.enemies.some(
       (e) => e.hp > 0 && e.def.antiAirRadius && Math.hypot(e.x - plane.targetX, e.y - plane.targetY) <= e.def.antiAirRadius
     );
     const samMult = underEnemySam ? 0.65 : 1.0;
-    const baseDmg = plane.def.attack * lvMult * samMult;
+    const rawAtk = plane.def.attack * airB.atkMult;
+    const baseDmg = ((airB.item && airB.item.floorAttack) ? Math.max(rawAtk, airB.item.floorAttack) : rawAtk) * samMult;
 
     if (this.sfx) this.sfx.playExplosion(true);
     this.spawnExplosion(plane.targetX, plane.targetY, radius, '#f97316');
@@ -2420,7 +2458,7 @@ window.TacticalGame.GameEngine = class GameEngine {
 
       // 誘導・目標位置追従（自走砲の着弾点は固定座標）
       if (!p.isArtillery && p.targetId) {
-        const list = p.fromTeam === 'ally' ? this.enemies : this.allies;
+        const list = p.fromTeam === 'ally' ? this.enemies : [...this.allies, ...(this.npcAllies || [])];
         const t = list.find((e) => e.id === p.targetId);
         if (t) {
           p.tx = t.x;
@@ -2533,11 +2571,7 @@ window.TacticalGame.GameEngine = class GameEngine {
             const mitigated = Math.max(3, (p.damage * falloff - stats.armor * 0.45) * (1 - stats.defenseBonus / 100) * ironWallMult * guardianMult);
             ally.hp -= mitigated;
             if (ally.hp <= 0) {
-              this.spawnExplosion(ally.x, ally.y, 0.9, '#ef4444');
-              this.allyLosses += 1;
-              this.usedCost = Math.max(0, this.usedCost - (ally.investedCost || ally.def.cost));
-              this.addLog('alert', `損失！ ${ally.def.name}（${cmd.name}）が敵砲撃により大破！`);
-              this.allies = this.allies.filter((a) => a.id !== ally.id);
+              this.handleAllyDestroyed(ally, '敵砲撃により大破！');
             }
           }
         }
@@ -2600,11 +2634,7 @@ window.TacticalGame.GameEngine = class GameEngine {
         ally.hp -= mitigated;
         if (ally.hp <= 0) {
           if (this.sfx) this.sfx.playExplosion(true);
-          this.spawnExplosion(ally.x, ally.y, 0.9, '#ef4444');
-          this.allyLosses += 1;
-          this.usedCost = Math.max(0, this.usedCost - (ally.investedCost || ally.def.cost));
-          this.addLog('alert', `損失！ ${ally.def.name}（${cmd.name}）が大破しました！`);
-          this.allies = this.allies.filter((a) => a.id !== ally.id);
+          this.handleAllyDestroyed(ally, '敵の攻撃により大破！');
         }
       }
     }

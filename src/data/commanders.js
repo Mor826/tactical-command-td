@@ -145,7 +145,7 @@ window.TacticalGame.COMMANDERS = {
     accBonus: 8,          // 基本命中補正(%)
     evadeBonus: 10,       // 基本回避補正(%)
     skillName: '現場即応',
-    skillDesc: '通信タイムラグをさらに15%短縮し、森林・市街地での防御+10%。',
+    skillDesc: '通信タイムラグをさらに12%短縮し、森林・市街地での防御+10%。',
     skillId: 'rapid_response',
   },
   cmd_tachibana: {
@@ -363,7 +363,7 @@ window.TacticalGame.COMMANDERS = {
     accBonus: 8,
     evadeBonus: 14,
     skillName: '緊急展開部隊',
-    skillDesc: '移動速度+15%、通信タイムラグをさらに15%短縮（側面迎撃向き）。',
+    skillDesc: '移動速度+15%、通信タイムラグをさらに12%短縮（側面迎撃向き）。',
     skillId: 'rapid_deploy',
   },
   cmd_kiryu: {
@@ -381,7 +381,7 @@ window.TacticalGame.COMMANDERS = {
     accBonus: 4,
     evadeBonus: 9,
     skillName: '前線設営班',
-    skillDesc: 'レーダー車・補給課の設備展開時間を35%短縮し、補給効率+20%。',
+    skillDesc: 'レーダー車・補給課の設備展開時間を28%短縮し、補給効率+20%。',
     skillId: 'fast_setup',
   },
   cmd_yuki: {

@@ -81,8 +81,64 @@ window.TacticalGame.ArchiveModal = class ArchiveModal {
   }
 
   // 全7章データ構築
+  static isDebugPreview() {
+    try {
+      const sp = new URLSearchParams(window.location.search);
+      return sp.get('debug') === '1' || sp.get('multiverse') === 'all';
+    } catch (e) { return false; }
+  }
+
+  static getMultiverseState() {
+    const empty = { taisei: { cleared: false, ritsuryo: false }, td: { cleared: false, hard: false }, cic: { cleared: false, hard: false } };
+    if (ArchiveModal.isDebugPreview()) {
+      return {
+        taisei: { cleared: true, ritsuryo: true },
+        td: { cleared: true, hard: true },
+        cic: { cleared: true, hard: true },
+        allCleared: true,
+        debug: true,
+      };
+    }
+    try {
+      const raw = localStorage.getItem('mor826_multiverse_v1');
+      if (!raw) return Object.assign({}, empty, { allCleared: false, debug: false });
+      const p = JSON.parse(raw);
+      const st = {
+        taisei: Object.assign({ cleared: false, ritsuryo: false }, p && p.taisei),
+        td: Object.assign({ cleared: false, hard: false }, p && p.td),
+        cic: Object.assign({ cleared: false, hard: false }, p && p.cic),
+      };
+      return Object.assign({}, st, { allCleared: Boolean(st.taisei.cleared && st.td.cleared && st.cic.cleared), debug: false });
+    } catch (e) {
+      return Object.assign({}, empty, { allCleared: false, debug: false });
+    }
+  }
+
+  static renderMultiverseBadgeHtml() {
+    const mv = ArchiveModal.getMultiverseState();
+    const pill = (ok, star, label, color) => {
+      const bg = ok ? (star ? 'rgba(234,179,8,0.22)' : 'rgba(56,189,248,0.16)') : 'rgba(30,41,59,0.7)';
+      const bd = ok ? (star ? '#eab308' : color) : '#475569';
+      const tx = ok ? (star ? '#fef08a' : '#e2e8f0') : '#64748b';
+      return `<span style="display:inline-block;padding:2px 8px;border-radius:999px;border:1px solid ${bd};background:${bg};color:${tx};font-size:11px;font-weight:700;">${ok ? (star ? '★' : '✓') : '○'} ${label}</span>`;
+    };
+    const titleTag = mv.allCleared
+      ? `<span style="display:inline-block;padding:2px 9px;border-radius:999px;border:1px solid #f59e0b;background:linear-gradient(90deg,rgba(180,83,9,0.45),rgba(126,34,206,0.45));color:#fef08a;font-size:11px;font-weight:700;">🌌 三世界線・統治OS観測者（全踏破）</span>`
+      : '';
+    return `
+      <div style="display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;margin:10px 0 4px;">
+        <span style="font-size:11px;color:#94a3b8;font-weight:700;">🌐 三部作踏破：</span>
+        ${pill(mv.taisei.cleared, mv.taisei.ritsuryo, '1840分岐 [ERE]', '#f472b6')}
+        ${pill(mv.td.cleared, mv.td.hard, '世界線B [JPN]', '#38bdf8')}
+        ${pill(mv.cic.cleared, mv.cic.hard, '世界線C [CIC]', '#c084fc')}
+        ${titleTag}
+      </div>
+    `;
+  }
+
   getChapters() {
-    return [
+    const mv = ArchiveModal.getMultiverseState();
+    const chapters = [
       {
         id: 'ch0',
         short: '第0章',
@@ -388,9 +444,52 @@ window.TacticalGame.ArchiveModal = class ArchiveModal {
             'ヴィクトル・クラウス准将',
             '興味深い「技術仕様書」だ。感情を排して書き出すと、我が盟友国JPNの最大の皮肉が浮き彫りになるな——「中央が150年かけて旧幕府系の名将を干していたおかげで、前線が崩壊したときに最も有能な予備ノードが後方に無傷で残っていた」というわけだ。もっとも、次もそんな偶然が通用するとは思わんことだな。—— ヴィクトル・クラウス'
           )}
+          ${mv.taisei.cleared ? this.renderSecretBlock(
+            '🔗 平行世界連動解禁：クラウス准将 暗号電文・番外［世界線A：ERE］',
+            'ヴィクトル・クラウス准将',
+            '『大政稟議』踏破記録を検知。——極秘の反実仮想資料を入手した。貴国が1868年に内戦を回避し、701年製の古代法典を改修したまま21世紀へ到達した世界線があるらしい。しかも法定通貨が全国共通『おこめ券』で、国債は金利0%のうえ債権者が徳のために自ら償還放棄するというのだ……我が国の財務省と参謀本部が聞いたら卒倒するな。だが、それで誰一人飢えず兵站も止まらないのだとすれば、嗤ってばかりもいられんか。'
+          ) : ''}
+          ${mv.cic.cleared ? this.renderMinaseNote('【🔗 平行世界連動解禁：世界線C・CIC観測メモ】別のシミュレーション世界（CIC）では、司令官が戦場から直通電話で広報や人権委に怒られながら戦ってたらしいですよ！？ うちの縦割り稟議もキツいですけど、あれに比べたらまだマシ……かも？') : ''}
         `,
       },
     ];
+    if (mv.allCleared) {
+      chapters.push({
+        id: 'ch8',
+        short: '🌌 統合補遺',
+        title: '特別付録：マルチバース統合補遺 — 3大統治OS比較マトリクス（全3作踏破特典）',
+        html: `
+          <div class="arc-meta-banner">
+            <strong>🌌 三世界線・全踏破特典</strong> ／ 対象：大政稟議［ERE］・TACTICAL COMMAND［JPN］・TACTICAL COMMAND: CIC［CIC］
+          </div>
+          <h4>「銀行（ERE）・メーカー（JPN）・Web（CIC）」— ドメイン過剰適用という世界のバグ</h4>
+          <p>1840〜1870年の分岐から生まれた3つの国家OSは、いずれも悪意あるディストピアではなく、<strong>「それぞれが本気で解決したかった課題」へ最適化した結果、単一アーキテクチャを国家の全領域へ過剰適用してしまった（ドメイン不適合）</strong>ことで固有の影を生んでいる。</p>
+          <table class="arc-table">
+            <thead>
+              <tr>
+                <th style="width:14%;">比較軸</th>
+                <th style="width:28%;">⛩ ERE（RitsuryoOS v2.0）</th>
+                <th style="width:29%;">⚙ JPN（JPN-OS）</th>
+                <th style="width:29%;">🕊 CIC（CIC-OS）</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><th>ITシステム類型</th><td><strong>銀行の勘定系</strong>（701年製メインフレーム無停止保守）</td><td><strong>メーカーのオンプレ基幹</strong>（自社工場・縦割りERP）</td><td><strong>Web系クラウドSaaS</strong>（1868年フルスクラッチ・API）</td></tr>
+              <tr><th>認証・ID層</th><td>家門階層RBAC ＆ 資格昇格トークン（電子米穀手帳）</td><td>戸籍ディレクトリ（LDAP）＆ 非公式属性ACL（出身・学閥）</td><td>e-Citizenship（3分発行の住民票トークン）</td></tr>
+              <tr><th>意思決定層</th><td>二院制デバウンス稟議 ＆ バイパス割込（電子目安箱）</td><td>連邦二層ルーター ＆ ウォーターフォール承認ゲート</td><td>リアルタイム直接参政API（SNS世論直結）</td></tr>
+              <tr><th>制御層</th><td>太政官アクティブ-アクティブ ＆ 禁裏Rootフェイルオーバー</td><td>立憲Rootアービタ ＆ 中央縦割りオーケストレータ</td><td>オープン・ガバナンス内閣（B2B業務委託・SLA免責）</td></tr>
+              <tr><th>言語・演算層</th><td>閉域縦書き『律令網』＆ 単一GW（博多電子関所）</td><td>独自規格ランタイム（C4ISR・同盟国とボルト非互換）</td><td>二層実行環境（仏語CLI / CIC語UI）</td></tr>
+              <tr><th>決済・財政層</th><td>実物米ペッグ（おこめ券）・家門法人一括課税・0%国債</td><td>円／CR台帳・近代二層課税・縦割り予算配分</td><td>二重通貨（ユーロ×Cr）・社会福祉の個人民事負債化</td></tr>
+              <tr><th>監視・評価層</th><td>全国大福帳相互監視 ＆ 加点主義『徳』スコア</td><td>派閥バイアス人事スケジューラ ＆ 戦時実戦オーバーライド</td><td>国際ベンチマークAPI ＆ ゼロサム相対評価</td></tr>
+              <tr><th>小さな中央の丸投げ先</th><td><strong>地元の共同体（里の雑徭・家門）</strong>へオフロード</td><td>中央縦割りを維持しつつ地方自治邦へ二層分担</td><td><strong>海外のB2B業務委託（グローバルSaaS）</strong>へオフロード</td></tr>
+              <tr><th>一族の距離感</th><td>現役国軍の伯父と化学工房親方の父が同居する大家族</td><td>退役軍人の叔父が、化学メーカー中研室長の甥の愚痴を聞く</td><td>15歳で改姓・独立して以来顔を合わせていない甥を思う</td></tr>
+            </tbody>
+          </table>
+          <p><small>※全3作品をご踏破いただき、誠にありがとうございました！</small></p>
+        `,
+      });
+    }
+    return chapters;
   }
 
   render() {

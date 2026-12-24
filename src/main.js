@@ -490,9 +490,41 @@
     } else if (e.code === 'KeyR') {
       engine.showReconNumbers = !engine.showReconNumbers;
       hud.update();
-    } else if (e.code === 'Digit1') {
+    } else if (e.code === 'KeyX') {
       engine.speedMultiplier = engine.speedMultiplier === 1 ? 2 : (engine.speedMultiplier === 2 ? 0.5 : 1);
       hud.update();
+    } else if (/^Digit([1-9])$/.test(e.code)) {
+      const idx = Number(e.code.replace('Digit', '')) - 1;
+      const ally = engine.allies[idx];
+      if (ally) {
+        resetUiMode();
+        uiState.selectedAllyId = ally.id;
+        uiState.selectedEnemyId = null;
+        hud.update();
+      }
+    } else if (e.code === 'KeyQ') {
+      const ally = engine.allies.find((a) => a.id === uiState.selectedAllyId);
+      if (ally) {
+        engine.activateUnitSkill(ally);
+        hud.update();
+      }
+    } else if (e.code === 'KeyA' || e.code === 'KeyS' || e.code === 'KeyD') {
+      const airIdx = e.code === 'KeyA' ? 0 : (e.code === 'KeyS' ? 1 : 2);
+      const slot = engine.airSlots[airIdx];
+      if (slot) {
+        if (slot.state === 'UNDEPLOYED') {
+          engine.deployAirSlot(airIdx);
+        } else if (slot.state === 'READY') {
+          if (uiState.mode === 'AIR_TARGET' && uiState.selectedAirSlot === airIdx) {
+            resetUiMode();
+          } else {
+            resetUiMode();
+            uiState.mode = 'AIR_TARGET';
+            uiState.selectedAirSlot = airIdx;
+          }
+        }
+        hud.update();
+      }
     }
   });
 

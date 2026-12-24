@@ -413,9 +413,13 @@ window.TacticalGame.IntermissionUI = class IntermissionUI {
                 ? (preferred ? '<span class="match-badge">得意兵科 +15%</span>' : '<span class="normal-badge">通常適性</span>')
                 : '<span class="unmanned-badge">無人</span>'}
             </div>
-            <button class="ctrl-btn ${w.active ? 'primary' : ''}" data-toggle-active="${w.instanceId}" ${!cmd && !w.active ? 'disabled' : ''}>
-              ${w.active ? '✓ 出撃中' : (cmd ? '待機中' : '搭乗待ち')}
-            </button>
+            <div style="display:flex;gap:4px;align-items:center;">
+              <button class="ctrl-btn" data-quick-tab="upgrade" style="padding:3px 7px;font-size:11px;" title="兵器改造タブへ移動">🔧 強化</button>
+              <button class="ctrl-btn" data-quick-tab="items" style="padding:3px 7px;font-size:11px;" title="戦術装備タブへ移動">🎖 装備</button>
+              <button class="ctrl-btn ${w.active ? 'primary' : ''}" data-toggle-active="${w.instanceId}" ${!cmd && !w.active ? 'disabled' : ''}>
+                ${w.active ? '✓ 出撃中' : (cmd ? '待機中' : '搭乗待ち')}
+              </button>
+            </div>
           </div>
         </div>
       `;
@@ -473,6 +477,13 @@ window.TacticalGame.IntermissionUI = class IntermissionUI {
         if (this.campaign.moveWeaponOrder(btn.dataset.moveOrder, dir)) {
           this.render();
         }
+      };
+    });
+
+    this.elBody.querySelectorAll('[data-quick-tab]').forEach((btn) => {
+      btn.onclick = () => {
+        this.activeTab = btn.dataset.quickTab;
+        this.render();
       };
     });
 

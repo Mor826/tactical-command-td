@@ -73,9 +73,13 @@ window.TacticalGame.TitleScreen = class TitleScreen {
   renderMain() {
     const hasSave = this.campaign.hasAnySave();
     const topRank = this.campaign.getRankings()[0];
+    const isDebug = (() => { try { const sp = new URLSearchParams(window.location.search); return sp.get('debug') === '1' || sp.get('multiverse') === 'all'; } catch (e) { return false; } })();
     const archiveState = this.campaign.getArchiveUnlockState();
-    const archiveUnlocked = archiveState.normalCleared;
-    const archiveHard = archiveState.hardCleared;
+    const archiveUnlocked = archiveState.normalCleared || isDebug;
+    const archiveHard = archiveState.hardCleared || isDebug;
+    const mvBadgeHtml = (window.TacticalGame.ArchiveModal && window.TacticalGame.ArchiveModal.renderMultiverseBadgeHtml)
+      ? window.TacticalGame.ArchiveModal.renderMultiverseBadgeHtml()
+      : '';
     this.elPanel.innerHTML = `
       <div class="title-hero">
         <div class="title-eyebrow">WORLDLINE-B [JPN] // C4ISR REAL-TIME TACTICAL DEFENSE</div>
@@ -114,8 +118,9 @@ window.TacticalGame.TitleScreen = class TitleScreen {
         </button>
       </div>
 
+      ${mvBadgeHtml}
       <div class="title-footer-meta">
-        <span><strong>TACTICAL COMMAND</strong> v1.1.2 <small style="color:#38bdf8;">[JPN]</small></span>
+        <span><strong>TACTICAL COMMAND</strong> v1.2.0 <small style="color:#38bdf8;">[JPN]</small></span>
         <button class="ctrl-btn" id="btn-title-opening" style="padding:2px 10px;font-size:11px;">🎬 OPENING</button>
         <button class="ctrl-btn" id="btn-title-ch1-interlude" style="padding:2px 10px;font-size:11px;">🎬 CH.1幕間</button>
         <a class="ctrl-btn" id="link-sister-taisei-title" href="https://mor826.github.io/taisei_ringi/" target="_blank" rel="noopener noreferrer" style="padding:2px 10px;font-size:11px;text-decoration:none;border-color:#991b1b;color:#fca5a5;" title="150年前（1840年）の分岐点を描く姉妹作『大政稟議』へ">📜 1840年分岐前：大政稟議</a>
