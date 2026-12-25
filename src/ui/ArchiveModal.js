@@ -346,7 +346,7 @@ window.TacticalGame.ArchiveModal = class ArchiveModal {
               <tr><th>皇室の位置づけ</th><td><strong>立憲君主・国家統合の象徴</strong>。明治〜戦前は連邦の最高調停者・統帥権の源泉（実権は宰相と参謀本部）。現代は実権を持たぬ象徴君主として栄典・統合の要を担う。</td></tr>
               <tr><th>首都・主要地域</th><td>東京連邦特別市（中央政府・軍令部）／西南中枢邦（薩長肥系譜）／奥羽・北越自治邦群（旧幕府・会津・長岡系譜）／蝦夷・樺太自治邦／台湾自治邦（電子・C4ISR拠点）</td></tr>
               <tr><th>家族・市民法</th><td><strong>戸籍制度と近代市民法の折衷</strong>。出自・家格・学閥の意識が今なお社会の裏側に色濃く残存。</td></tr>
-              <tr><th>通貨・軍事予算</th><td>円（戦時作戦通貨換算：CR）。厳格な大蔵・軍令部縦割り予算と設計書承認制。</td></tr>
+              <tr><th>通貨・軍事予算</th><td>円（戦時作戦通貨換算：CR）。5正面要衝の常時防衛により<strong>平時でも国防費が対GDP比 3.5〜4.5%（先進立憲国中トップクラスの重負担）</strong>に達し、厳格な大蔵・軍令部縦割り査定と設計書承認制が敷かれている。</td></tr>
             </tbody>
           </table>
         `,
@@ -451,6 +451,25 @@ window.TacticalGame.ArchiveModal = class ArchiveModal {
           </table>
           <p>一方で、官僚主義の極みとして悪名高いのが<strong>装備調達の縦割り承認システム</strong>と、それに伴う<strong>「装備更新の慢性的な遅れ」</strong>である。5正面の広大な防衛網を維持する人件費・兵站費が財政を圧迫する中、大蔵・装備庁の認可である<strong>「Tier 2 特別換装チケット」「Tier 3 汎用開発設計書」「Tier 4 兵科専用試作設計書」</strong>の稟議が降りなければ上位兵器は量産されない。結果として、<strong>最新鋭の Tier 4（10式戦車・F-X・最新ロット大型FFM）は全体の1〜2割程度の虎の子に留まり、残りの大半は艦齢30年超の旧式艦やF-4EJ改・61式戦車を現場マイスターの延命魔改造でだましだまし現役運用している</strong>のが実態である。現場の司令官が血の滲む戦果で設計書を勝ち取って初めて、最新鋭機が配備されるのである。</p>
 
+          <h4>🌍 国際軍事力ランキング（リヴァイアサン戦役直前・防衛大推計 Top 10）</h4>
+          <table class="arc-table">
+            <thead>
+              <tr><th style="width:48px;">順位</th><th style="width:24%;">国名・勢力</th><th style="width:72px;">スコア</th><th>軍事力の特徴・強みと弱み</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>1位</strong></td><td><strong>アメリカ合衆国</strong></td><td><strong>98.5</strong></td><td>二度の大戦を無傷の債権国で抜けた超大国。世界最強の空母機動部隊・戦略空軍を擁し、フィリピン〜グアム〜ハワイ線を維持。</td></tr>
+              <tr><td><strong>2位</strong></td><td><strong>人民帝国</strong></td><td><strong>92.0</strong></td><td>旧ソ連のウラル以東・中央アジアの資源＆設計局＋山海関以南＋旧仏印衛星圏を束ねる巨大大陸帝国。外洋海軍は日独に塞がれているが、<strong>圧倒的陸軍物量＋超兵器</strong>で単独2位。</td></tr>
+              <tr><td><strong>3位</strong></td><td><strong>北ドイツ連邦</strong><br><small>（プロイセン系譜）</small></td><td><strong>85.5</strong></td><td>東プロイセンまで地続きの領土＋欧州最強の重工業・陸軍・Uボート系潜水艦・青島＆南洋軍港を保持。質は世界最高峰。</td></tr>
+              <tr><td><strong>4位</strong></td><td><strong>日本立憲連邦（JPN）</strong></td><td><strong>83.0</strong></td><td>常備40〜45万人・大型FFM 60隻・潜水艦35隻・本格攻撃機＆台湾C4ISR半導体。<strong>GDP比3.5〜4.5%の重防衛費</strong>で世界4位を張るが、大型空母ゼロ・装備更新の遅れ・縦割り通信ラグが足枷。</td></tr>
+              <tr><td><strong>5位</strong></td><td><strong>西ロシア</strong><br><small>（旧ソ連・ウラル以西）</small></td><td><strong>76.0</strong></td><td>ウラル以東を人民帝国に吸い取られ極東も白軍に塞がれたが、モスクワ圏の重工業と戦略核・大規模陸軍は健在。</td></tr>
+              <tr><td><strong>6位</strong></td><td><strong>イギリス</strong></td><td><strong>72.5</strong></td><td>第一次大戦で帝国衰退が早まったものの、海洋海軍の伝統・戦略核・英領香港＆ジブラルタル等の要衝を維持する老練な大国。</td></tr>
+              <tr><td><strong>7位</strong></td><td><strong>フランス</strong></td><td><strong>68.0</strong></td><td>本土赤化→解放の傷と旧仏印喪失が響いたが、自由フランス帰還後に独自軍需産業で西欧の中核へ復帰（左派・スト文化で予算は常に紛糾）。</td></tr>
+              <tr><td><strong>8位</strong></td><td><strong>インド</strong></td><td><strong>66.5</strong></td><td>膨大な人口と陸軍を擁し、アケメネス朝後継を自称して中央アジアへ伸びてきた人民帝国を強く警戒して軍拡中。</td></tr>
+              <tr><td><strong>9位</strong></td><td><strong>南ドイツ連邦</strong><br><small>（バイエルン＋墺）</small></td><td><strong>59.0</strong></td><td>戦後民主化を経た中欧の工業大国。精密機械の潜在力は高いが、軍備は専守防衛寄り（北ドイツとは経済協調）。</td></tr>
+              <tr><td><strong>10位</strong></td><td><strong>中華民国</strong><br><small>（満洲・東北緩衝国）</small></td><td><strong>54.5</strong></td><td>米国資本と日独の後ろ盾を受けた山海関防衛の要。JPN縦貫鉄道の兵站網と米独装備で精強な防衛軍を維持。</td></tr>
+            </tbody>
+          </table>
+
           <h4>📊 JPN国民世論調査「親しみを感じる国／感じない国」（戦後最新統計）</h4>
           <div class="arc-poll-grid">
             <table class="arc-table">
@@ -510,7 +529,7 @@ window.TacticalGame.ArchiveModal = class ArchiveModal {
           <ol class="arc-list">
             <li><strong>硬直した官僚主義と縦割り行政：</strong>今回の戦役で露呈した「想定外の有事に対する中央の即応力欠如」と「設計書・稟議偏重の予算制度」は、戦後も既得権益の抵抗により抜本改革が遅れている。</li>
             <li><strong>薩長肥中央閥と旧幕府・奥羽傍流の地域格差：</strong>英雄となった司令官の活躍により軍内部の派閥人事は一時的に是正されたが、国家インフラ投資や経済中枢の偏在は150年の蓄積ゆえに容易には解消されていない。</li>
-            <li><strong>戦後復興の財政負担と「装備更新の遅れ」：</strong>超兵器迎撃のために投入された莫大な戦時国債に加え、5正面要衝の維持費と硬直した設計書承認制による<strong>装備更新の慢性的な遅れ（老朽艦・老朽機の延命依存）</strong>は、次世代の安全保障と納税者へ重い負荷を残している。</li>
+            <li><strong>常時GDP比4%前後の重防衛費と「装備更新の遅れ」：</strong>平時から<strong>国防費が対GDP比 3.5〜4.5%という異常な重負担</strong>が国家財政を圧迫し続けているうえ、超兵器迎撃のために投入された莫大な戦時国債と5正面要衝の維持費、さらに硬直した設計書承認制による<strong>装備更新の慢性的な遅れ（老朽艦・老朽機の延命依存）</strong>が、次世代の納税者へ重くのしかかっている。</li>
           </ol>
           ${this.renderMinaseNote('戦争に勝っても、お役所仕事と予算の壁はしぶとく残るんですよね……。でも、私たちが現場で証明した「出自や派閥じゃなく、実力と連携で国を守る」という実績だけは、誰にも消せません。')}
         `,
@@ -753,6 +772,42 @@ window.TacticalGame.ArchiveModal = class ArchiveModal {
               <tr><th>監視・評価層</th><td>全国大福帳相互監視 ＆ 加点主義『徳』スコア</td><td>派閥バイアス人事スケジューラ ＆ 戦時実戦オーバーライド</td><td>国際ベンチマークAPI ＆ ゼロサム相対評価</td></tr>
               <tr><th>小さな中央の丸投げ先</th><td><strong>地元の共同体（里の雑徭・家門）</strong>へオフロード</td><td>中央縦割りを維持しつつ地方自治邦へ二層分担</td><td><strong>海外のB2B業務委託（グローバルSaaS）</strong>へオフロード</td></tr>
               <tr><th>一族の距離感</th><td>現役国軍の伯父と化学工房親方の父が同居する大家族</td><td>退役軍人の叔父が、化学メーカー中研室長の甥の愚痴を聞く</td><td>15歳で改姓・独立して以来顔を合わせていない甥を思う</td></tr>
+            </tbody>
+          </table>
+
+          <h4>⚔️ おまけ：3世界線 軍事力スコア（陸・海・空内訳）＆ 防衛費対GDP比 比較（100点満点基準）</h4>
+          <table class="arc-table">
+            <thead>
+              <tr>
+                <th style="width:15%;">世界線</th>
+                <th style="width:14%;">総合（公式/実戦）</th>
+                <th style="width:18%;">陸・海・空 内訳</th>
+                <th style="width:17%;">防衛費（対GDP比）</th>
+                <th style="width:36%;">軍事アナリスト寸評</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th>⛩ ERE<br><small>（東方律令皇国）</small></th>
+                <td>公式 <strong>64.0</strong><br><small>外洋 35<br>本土 <strong>95+</strong></small></td>
+                <td>陸：<strong>62</strong> <small>(本土96)</small><br>海：<strong>66</strong> <small>(沿岸95)</small><br>空：<strong>64</strong> <small>(分散86)</small></td>
+                <td><strong>算出不能</strong><br><small>IMF推計 0.8〜1.0%<br>（雑徭込 実質2.5〜3.0%）</small></td>
+                <td>外洋投射力ゼロのため公式スコアは中堅扱いだが、本土防衛戦では潜水艦60隻・重PC 150隻・数百万の対熊郷土軍・完全自給自足で<strong>「算出不能（Do Not Invade）」</strong>のバグ値へ跳ね上がる。</td>
+              </tr>
+              <tr>
+                <th>⚙ JPN<br><small>（日本立憲連邦）</small></th>
+                <td>公式 <strong>83.0</strong><br><small>実戦 <strong>80〜85</strong></small></td>
+                <td>陸：<strong>88</strong> <small>(正面最強)</small><br>海：<strong>82</strong> <small>(FFM60+潜35)</small><br>空：<strong>79</strong> <small>(更新遅れ減点)</small></td>
+                <td><strong>3.5〜4.5%</strong><br><small>（有事は戦時国債で増）</small></td>
+                <td>5正面要衝と常備40〜45万人を税金と国債で正直に維持する陸軍主軸の正統派ハードパワー大国。大蔵省が吐血しながら大型空母却下・設計書承認制・老朽機延命で支えている。</td>
+              </tr>
+              <tr>
+                <th>🕊 CIC<br><small>（独立市民連邦）</small></th>
+                <td>公式 <strong>79.0</strong><br><small>実戦 <strong>42.0</strong><br>(閻魔帳戦区75)</small></td>
+                <td>陸：<strong>74</strong> <small>(実戦46)</small><br>海：<strong>84</strong> <small>(実戦38・空母)</small><br>空：<strong>79</strong> <small>(実戦42)</small></td>
+                <td><strong>1.2〜1.8%</strong><br><small>（別会計の利権調達込<br>実質 2.5%超）</small></td>
+                <td>SNS映えと多国籍企業利権でピカピカの空母を揃えてカタログ海軍は最強だが、選挙のたびに現場の燃料・弾薬を削減。実戦では誤報・広報直電・燃料不足で半壊する見掛け倒し軍隊。</td>
+              </tr>
             </tbody>
           </table>
           <p><small>※全3作品をご踏破いただき、誠にありがとうございました！</small></p>
