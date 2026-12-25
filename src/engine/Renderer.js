@@ -70,6 +70,9 @@ window.TacticalGame.Renderer = class Renderer {
     // 3. レーダー走査・補給エリア・選択ユニット射程
     this.drawTacticalOverlays(ctx, eng, ts, uiState);
 
+    // 3.5 Stage 1 初回布陣チュートリアルの推奨マス＆移動誘導ガイド
+    this.drawStage1TutorialHints(ctx, eng, ts);
+
     // 4. 通信ライン＆移動予定ルート
     this.drawCommsAndPaths(ctx, eng, ts);
 
@@ -348,6 +351,94 @@ window.TacticalGame.Renderer = class Renderer {
           ctx.fillText(Math.round(level), x + ts - 4, y + 12);
         }
       }
+    }
+  }
+
+  // Stage 1 初回向け：推奨布陣マス（SPT後衛・GRD前衛）の点滅枠＆移動誘導矢印
+  drawStage1TutorialHints(ctx, eng, ts) {
+    if (!eng.getStage1TutorialState) return;
+    const tut = eng.getStage1TutorialState();
+    if (!tut.visible || tut.step >= 4) return;
+
+    const pulse = 0.55 + Math.sin(this.animTime * 6.5) * 0.35;
+    const drawSlot = (t, label, rgb, emphasize) => {
+      const x = t.col * ts;
+      const y = t.row * ts;
+      ctx.save();
+      if (t.filled) {
+        ctx.fillStyle = 'rgba(34, 197, 94, 0.16)';
+        ctx.strokeStyle = 'rgba(74, 222, 128, 0.85)';
+        ctx.lineWidth = 2;
+        ctx.fillRect(x + 3, y + 3, ts - 6, ts - 6);
+        ctx.strokeRect(x + 3, y + 3, ts - 6, ts - 6);
+        ctx.fillStyle = '#86efac';
+        ctx.font = 'bold 10px Consolas, Meiryo, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('✓ OK', x + ts / 2, y + 13);
+      } else {
+        const alpha = emphasize ? pulse : 0.28;
+        ctx.fillStyle = `rgba(${rgb}, ${(alpha * 0.25).toFixed(2)})`;
+        ctx.strokeStyle = `rgba(${rgb}, ${Math.min(1, alpha + 0.15).toFixed(2)})`;
+        ctx.lineWidth = emphasize ? 2.8 : 1.5;
+        ctx.setLineDash([6, 4]);
+        ctx.fillRect(x + 3, y + 3, ts - 6, ts - 6);
+        ctx.strokeRect(x + 3, y + 3, ts - 6, ts - 6);
+        ctx.setLineDash([]);
+        ctx.fillStyle = `rgba(${rgb}, ${emphasize ? 1 : 0.65})`;
+        ctx.font = 'bold 10px Consolas, Meiryo, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(label, x + ts / 2, y + ts / 2 + 4);
+      }
+      ctx.restore();
+    };
+
+    tut.sptTargets.forEach((t) => drawSlot(t, 'SPT後衛', '56, 189, 248', tut.step === 1));
+    tut.grdTargets.forEach((t) => drawSlot(t, 'GRD前衛', '250, 204, 21', tut.step === 2));
+
+    // 初期配置ユニットから未達成の推奨マスへの移動ガイド破線矢印
+    const drawMoveGuideArrow = (fromUnit, toTarget, color) => {
+      if (!fromUnit || !toTarget) return;
+      const sx = fromUnit.x * ts;
+      const sy = fromUnit.y * ts;
+      const tx = (toTarget.col + 0.5) * ts;
+      const ty = (toTarget.row + 0.5) * ts;
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2.4;
+      ctx.setLineDash([7, 5]);
+      ctx.lineDashOffset = -this.animTime * 28;
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.lineTo(tx, ty);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      const ang = Math.atan2(ty - sy, tx - sx);
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(tx, ty);
+      ctx.lineTo(tx - Math.cos(ang - 0.45) * 11, ty - Math.sin(ang - 0.45) * 11);
+      ctx.lineTo(tx - Math.cos(ang + 0.45) * 11, ty - Math.sin(ang + 0.45) * 11);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    };
+
+    if (tut.step === 1) {
+      const emptySpt = tut.sptTargets.find((t) => !t.filled);
+      const straySpt = eng.allies.find((u) => {
+        const isSpt = u.def.id === 'recruit_support' || u.def.baseClass === 'supply' || u.def.baseClass === 'radar';
+        if (!isSpt || u.pendingOrder || (u.movePath && u.movePath.length > 0)) return false;
+        return !tut.sptTargets.some((t) => t.col === u.col && t.row === u.row);
+      });
+      if (straySpt && emptySpt) drawMoveGuideArrow(straySpt, emptySpt, 'rgba(56, 189, 248, 0.92)');
+    } else if (tut.step === 2) {
+      const emptyGrd = tut.grdTargets.find((t) => !t.filled);
+      const strayGrd = eng.allies.find((u) => {
+        const isSpt = u.def.id === 'recruit_support' || u.def.baseClass === 'supply' || u.def.baseClass === 'radar';
+        if (isSpt || u.pendingOrder || (u.movePath && u.movePath.length > 0)) return false;
+        return !tut.grdTargets.some((t) => t.col === u.col && t.row === u.row);
+      });
+      if (strayGrd && emptyGrd) drawMoveGuideArrow(strayGrd, emptyGrd, 'rgba(250, 204, 21, 0.92)');
     }
   }
 

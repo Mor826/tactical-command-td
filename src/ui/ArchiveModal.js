@@ -104,6 +104,155 @@ window.TacticalGame.ArchiveModal = class ArchiveModal {
     `;
   }
 
+  // 防衛白書スタイル戦略版図マップ（東アジア＆中欧・北ドイツ連邦）インラインSVG
+  renderWorldMapsHtml() {
+    return `
+      <div class="arc-map-grid">
+        <div class="arc-map-card">
+          <div class="arc-map-title">🗺️ 図1：21世紀 東アジア戦略勢力図（JPN ＆ 北ドイツ極東拠点）</div>
+          <svg viewBox="0 0 460 330" width="100%" xmlns="http://www.w3.org/2000/svg" class="arc-map-svg">
+            <rect width="460" height="330" fill="#0c1b33" rx="6"/>
+            <!-- 緯線・経線グリッド -->
+            <g stroke="#1e3a5f" stroke-width="0.6" stroke-dasharray="3,3">
+              <line x1="0" y1="75" x2="460" y2="75"/><line x1="0" y1="150" x2="460" y2="150"/><line x1="0" y1="225" x2="460" y2="225"/>
+              <line x1="115" y1="0" x2="115" y2="330"/><line x1="230" y1="0" x2="230" y2="330"/><line x1="345" y1="0" x2="345" y2="330"/>
+            </g>
+            <!-- 人民帝国（冷戦後に旧ソのウラル以東・中央アジア＋大陸内陸・旧仏印を統合した謎の巨大帝国） -->
+            <path d="M0,0 L265,0 L255,62 L160,64 L142,102 L160,136 L154,162 L175,180 L165,204 L182,235 L155,270 L105,302 L0,302 Z" fill="#4c1d24" stroke="#ef4444" stroke-width="1.2"/>
+            <text x="86" y="34" fill="#fda4af" font-size="8.2" font-family="Meiryo,sans-serif" text-anchor="middle">旧ソ・ウラル以東〜中央アジア統合圏</text>
+            <!-- 満洲：中華民国（東北緩衝国／親米・日独・清の正統継承承認） -->
+            <path d="M160,64 L255,62 L244,82 L236,118 L206,126 L160,136 L142,102 Z" fill="#1e3a5f" stroke="#fbbf24" stroke-width="1.3"/>
+            <text x="196" y="92" fill="#fef08a" font-size="8.6" font-weight="bold" font-family="Meiryo,sans-serif" text-anchor="middle">満洲（中華民国）</text>
+            <text x="196" y="103" fill="#fde68a" font-size="6.8" font-family="Meiryo,sans-serif" text-anchor="middle">東北緩衝国・米独投資圏</text>
+            <text x="72" y="192" fill="#fca5a5" font-size="11.5" font-weight="bold" font-family="Meiryo,sans-serif">人民帝国</text>
+            <text x="52" y="206" fill="#f87171" font-size="7.8" font-family="Meiryo,sans-serif">（非承認・超兵器開発元）</text>
+            <text x="54" y="294" fill="#fca5a5" font-size="7.5" font-family="Meiryo,sans-serif" text-anchor="middle">旧仏印（衛星圏）</text>
+
+            <!-- 極東白軍緩衝国（沿海州・ウラジオストク返還） -->
+            <path d="M265,0 L335,0 L328,55 L292,102 L262,126 L236,118 L244,82 L255,62 Z" fill="#1e3a2f" stroke="#4ade80" stroke-width="1.2"/>
+            <text x="275" y="48" fill="#86efac" font-size="9.5" font-weight="bold" font-family="Meiryo,sans-serif" text-anchor="middle">極東白軍</text>
+            <text x="275" y="61" fill="#86efac" font-size="9" font-family="Meiryo,sans-serif" text-anchor="middle">緩衝国</text>
+            <circle cx="268" cy="112" r="3" fill="#4ade80"/>
+            <text x="274" y="115" fill="#bbf7d0" font-size="8" font-family="Meiryo,sans-serif">ウラジオストク</text>
+
+            <!-- 朝鮮保護国 -->
+            <path d="M206,126 L242,126 L252,162 L240,196 L216,198 L206,168 Z" fill="#334155" stroke="#94a3b8" stroke-width="1.1"/>
+            <text x="225" y="160" fill="#e2e8f0" font-size="9" font-weight="bold" font-family="Meiryo,sans-serif" text-anchor="middle">朝鮮</text>
+            <text x="225" y="172" fill="#cbd5e1" font-size="8" font-family="Meiryo,sans-serif" text-anchor="middle">保護国</text>
+
+            <!-- 旅順〜釜山 縦貫鉄道ライン -->
+            <path d="M188,144 L216,154 L236,190" fill="none" stroke="#facc15" stroke-width="2" stroke-dasharray="4,2"/>
+            <!-- 旅順（JPN軍港） -->
+            <circle cx="186" cy="144" r="4.5" fill="#facc15" stroke="#0f172a" stroke-width="1"/>
+            <text x="180" y="135" fill="#fde047" font-size="8.5" font-weight="bold" font-family="Meiryo,sans-serif" text-anchor="end">★旅順(JPN)</text>
+            <!-- 青島（北ドイツ軍港） -->
+            <circle cx="169" cy="175" r="4.5" fill="#22d3ee" stroke="#0f172a" stroke-width="1"/>
+            <text x="163" y="191" fill="#67e8f9" font-size="8.5" font-weight="bold" font-family="Meiryo,sans-serif" text-anchor="end">✦青島(北独軍港)</text>
+            <!-- 釜山・済州島（JPN海峡拠点） -->
+            <circle cx="238" cy="191" r="3.8" fill="#facc15" stroke="#0f172a" stroke-width="1"/>
+            <text x="244" y="194" fill="#fde047" font-size="8" font-weight="bold" font-family="Meiryo,sans-serif">釜山</text>
+            <ellipse cx="222" cy="208" rx="5.5" ry="3" fill="#facc15" stroke="#0f172a" stroke-width="0.8"/>
+            <text x="214" y="218" fill="#fde047" font-size="7.8" font-family="Meiryo,sans-serif" text-anchor="end">済州島(JPN)</text>
+
+            <!-- 蝦夷・樺太自治邦（北樺太・千島・北海道） -->
+            <path d="M352,14 L366,18 L368,66 L354,68 L348,38 Z" fill="#1d4ed8" stroke="#60a5fa" stroke-width="1.2"/>
+            <path d="M376,66 L418,30 L424,36 L382,74 Z" fill="#1d4ed8" stroke="#60a5fa" stroke-width="1"/>
+            <path d="M332,76 L372,72 L386,92 L364,114 L334,110 L328,92 Z" fill="#1d4ed8" stroke="#60a5fa" stroke-width="1.2"/>
+            <text x="366" y="12" fill="#93c5fd" font-size="8" font-weight="bold" font-family="Meiryo,sans-serif" text-anchor="middle">北樺太・千島</text>
+            <text x="357" y="96" fill="#dbeafe" font-size="8.5" font-weight="bold" font-family="Meiryo,sans-serif" text-anchor="middle">蝦夷・樺太</text>
+
+            <!-- 本州・四国・九州（奥羽・東京・西南中枢） -->
+            <path d="M336,120 L358,124 L356,168 L342,194 L300,206 L272,202 L268,188 L302,182 L328,162 Z" fill="#2563eb" stroke="#93c5fd" stroke-width="1.2"/>
+            <path d="M276,208 L296,206 L294,218 L276,216 Z" fill="#2563eb" stroke="#93c5fd" stroke-width="1"/>
+            <path d="M254,208 L272,208 L270,234 L256,232 Z" fill="#2563eb" stroke="#93c5fd" stroke-width="1.1"/>
+            <!-- 沖縄諸島 -->
+            <circle cx="222" cy="258" r="3" fill="#3b82f6"/><circle cx="212" cy="268" r="2.5" fill="#3b82f6"/>
+            <!-- 東京連邦特別市 -->
+            <circle cx="338" cy="182" r="3.8" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.2"/>
+            <text x="346" y="185" fill="#ffffff" font-size="8.5" font-weight="bold" font-family="Meiryo,sans-serif">東京</text>
+            <text x="364" y="148" fill="#bfdbfe" font-size="8" font-family="Meiryo,sans-serif">奥羽・北越</text>
+            <text x="276" y="236" fill="#bfdbfe" font-size="8" font-family="Meiryo,sans-serif">西南中枢</text>
+
+            <!-- 台湾自治邦（JPN構成邦） -->
+            <path d="M188,266 L198,274 L194,302 L182,296 L182,274 Z" fill="#1d4ed8" stroke="#60a5fa" stroke-width="1.3"/>
+            <text x="204" y="286" fill="#93c5fd" font-size="8.5" font-weight="bold" font-family="Meiryo,sans-serif">台湾自治邦</text>
+            <text x="204" y="297" fill="#cbd5e1" font-size="7.5" font-family="Meiryo,sans-serif">(電子・C4ISR)</text>
+
+            <!-- 南洋諸島（北ドイツ太平洋補給拠点） -->
+            <path d="M350,270 L412,296" stroke="#22d3ee" stroke-width="1.6" stroke-dasharray="4,3"/>
+            <polygon points="416,298 406,298 410,290" fill="#22d3ee"/>
+            <text x="348" y="264" fill="#67e8f9" font-size="8.5" font-weight="bold" font-family="Meiryo,sans-serif">✦ 南洋諸島軍港へ</text>
+            <text x="348" y="275" fill="#a5f3fc" font-size="7.5" font-family="Meiryo,sans-serif">（北ドイツ太平洋拠点）</text>
+
+            <!-- 凡例 -->
+            <rect x="8" y="306" width="444" height="19" fill="rgba(15,23,42,0.86)" rx="3"/>
+            <text x="16" y="319" fill="#e2e8f0" font-size="7.6" font-family="Meiryo,sans-serif">■青:JPN　★黄:JPN軍港/鉄道　✦水色:北独拠点　■紺黄枠:満洲(中華民国)　■緑:白軍緩衝国　■赤:人民帝国</text>
+          </svg>
+        </div>
+
+        <div class="arc-map-card">
+          <div class="arc-map-title">🗺️ 図2：21世紀 中欧・北ドイツ連邦（プロイセン系譜）版図</div>
+          <svg viewBox="0 0 460 330" width="100%" xmlns="http://www.w3.org/2000/svg" class="arc-map-svg">
+            <rect width="460" height="330" fill="#0c1b33" rx="6"/>
+            <g stroke="#1e3a5f" stroke-width="0.6" stroke-dasharray="3,3">
+              <line x1="0" y1="80" x2="460" y2="80"/><line x1="0" y1="165" x2="460" y2="165"/><line x1="0" y1="250" x2="460" y2="250"/>
+              <line x1="115" y1="0" x2="115" y2="330"/><line x1="230" y1="0" x2="230" y2="330"/><line x1="345" y1="0" x2="345" y2="330"/>
+            </g>
+            <!-- 海域ラベル -->
+            <text x="72" y="42" fill="#64748b" font-size="9.5" font-family="Meiryo,sans-serif">北海</text>
+            <text x="276" y="38" fill="#64748b" font-size="9.5" font-family="Meiryo,sans-serif">バルト海</text>
+
+            <!-- フランス（西側：戦後 自由フランス帰還・民主復帰） -->
+            <path d="M0,120 L84,126 L98,210 L82,298 L0,298 Z" fill="#1e293b" stroke="#64748b" stroke-width="1"/>
+            <text x="42" y="210" fill="#cbd5e1" font-size="10" font-weight="bold" font-family="Meiryo,sans-serif" text-anchor="middle">フランス</text>
+            <text x="42" y="223" fill="#94a3b8" font-size="7.2" font-family="Meiryo,sans-serif" text-anchor="middle">(自由仏帰還・民主化)</text>
+
+            <!-- 大陸赤色圏（東側：1945年休戦ライン） -->
+            <path d="M386,36 L460,36 L460,298 L392,298 L376,205 L386,115 Z" fill="#4c1d24" stroke="#ef4444" stroke-width="1.1"/>
+            <text x="424" y="158" fill="#fca5a5" font-size="9.5" font-weight="bold" font-family="Meiryo,sans-serif" text-anchor="middle">東方</text>
+            <text x="424" y="172" fill="#fca5a5" font-size="9.5" font-weight="bold" font-family="Meiryo,sans-serif" text-anchor="middle">赤色圏</text>
+            <text x="424" y="185" fill="#f87171" font-size="7" font-family="Meiryo,sans-serif" text-anchor="middle">(1945休戦線)</text>
+
+            <!-- ポーランド（旧ロシア領側で独立・回廊なし） -->
+            <path d="M294,132 L386,115 L376,214 L298,214 L274,174 Z" fill="#1e3a2f" stroke="#4ade80" stroke-width="1.1"/>
+            <text x="334" y="166" fill="#86efac" font-size="9.5" font-weight="bold" font-family="Meiryo,sans-serif" text-anchor="middle">ポーランド</text>
+            <text x="334" y="179" fill="#bbf7d0" font-size="7.8" font-family="Meiryo,sans-serif" text-anchor="middle">(ワルシャワ中心)</text>
+
+            <!-- 中欧独立諸国（チェコ・ハンガリー等：1945年南独より返還・独立） -->
+            <path d="M298,214 L376,214 L392,298 L286,298 L304,264 Z" fill="#27364d" stroke="#94a3b8" stroke-width="1"/>
+            <text x="342" y="252" fill="#cbd5e1" font-size="8.2" font-weight="bold" font-family="Meiryo,sans-serif" text-anchor="middle">チェコ・洪</text>
+            <text x="342" y="264" fill="#94a3b8" font-size="7" font-family="Meiryo,sans-serif" text-anchor="middle">(戦後独立回復)</text>
+
+            <!-- 北ドイツ連邦（プロイセン系譜：東プロイセンまで完全地続き！） -->
+            <path d="M84,126 L124,78 L178,64 L232,74 L288,68 L342,48 L384,56 L386,115 L314,122 L284,142 L298,214 L242,208 L194,186 L98,194 Z" fill="#0e7490" stroke="#38bdf8" stroke-width="1.6"/>
+            <text x="206" y="112" fill="#f0f9ff" font-size="11.5" font-weight="bold" font-family="Meiryo,sans-serif" text-anchor="middle">北ドイツ連邦（プロイセン系譜）</text>
+            <text x="206" y="126" fill="#bae6fd" font-size="8.2" font-family="Meiryo,sans-serif" text-anchor="middle">※ポーランド回廊なし・東プロイセンまで地続き</text>
+
+            <!-- 主要都市プロット -->
+            <circle cx="142" cy="88" r="3" fill="#ffffff"/><text x="148" y="90" fill="#e0f2fe" font-size="8" font-family="Meiryo,sans-serif">ハンブルク</text>
+            <circle cx="204" cy="140" r="4" fill="#fde047" stroke="#0f172a" stroke-width="1"/><text x="211" y="143" fill="#fef08a" font-size="8.8" font-weight="bold" font-family="Meiryo,sans-serif">★ベルリン</text>
+            <circle cx="282" cy="80" r="3" fill="#ffffff"/><text x="282" y="92" fill="#e0f2fe" font-size="7.8" font-family="Meiryo,sans-serif" text-anchor="middle">ダンツィヒ</text>
+            <circle cx="352" cy="68" r="4" fill="#fde047" stroke="#0f172a" stroke-width="1"/>
+            <text x="352" y="81" fill="#fef08a" font-size="8.2" font-weight="bold" font-family="Meiryo,sans-serif" text-anchor="middle">ケーニヒスベルク</text>
+            <text x="352" y="91" fill="#bae6fd" font-size="7.3" font-family="Meiryo,sans-serif" text-anchor="middle">(東プロイセン)</text>
+            <circle cx="268" cy="186" r="3" fill="#ffffff"/><text x="262" y="197" fill="#e0f2fe" font-size="7.8" font-family="Meiryo,sans-serif" text-anchor="end">ブレスラウ(シュレージエン)</text>
+
+            <!-- 南ドイツ連邦（バイエルン＋オーストリア連合・独立民主連邦） -->
+            <path d="M98,194 L194,186 L242,208 L298,214 L304,264 L238,288 L158,284 L96,256 Z" fill="#78350f" stroke="#f59e0b" stroke-width="1.3"/>
+            <text x="196" y="236" fill="#fef3c7" font-size="10.5" font-weight="bold" font-family="Meiryo,sans-serif" text-anchor="middle">南ドイツ連邦</text>
+            <text x="196" y="250" fill="#fde68a" font-size="8" font-family="Meiryo,sans-serif" text-anchor="middle">（バイエルン＋オーストリア連合）</text>
+            <circle cx="164" cy="264" r="2.8" fill="#fde68a"/><text x="158" y="274" fill="#fde68a" font-size="7.8" font-family="Meiryo,sans-serif" text-anchor="end">ミュンヘン</text>
+            <circle cx="266" cy="260" r="2.8" fill="#fde68a"/><text x="272" y="264" fill="#fde68a" font-size="7.8" font-family="Meiryo,sans-serif">ウィーン</text>
+
+            <!-- 凡例 -->
+            <rect x="8" y="306" width="444" height="19" fill="rgba(15,23,42,0.86)" rx="3"/>
+            <text x="16" y="319" fill="#e2e8f0" font-size="8" font-family="Meiryo,sans-serif">■ 水色:北ドイツ連邦(同盟国)　■ 茶:南ドイツ連邦(別国家/経済協調)　■ 緑:ポーランド　■ 赤:東方赤色圏</text>
+          </svg>
+        </div>
+      </div>
+    `;
+  }
+
   // 全7章データ構築
   static isDebugPreview() {
     try {
@@ -190,7 +339,7 @@ window.TacticalGame.ArchiveModal = class ArchiveModal {
               <tr><th>建国（現体制）</th><td>明治元年（1868年）戊辰開戦〜明治4年（1871年）五稜郭勅使和解・連邦憲法制定（元号・西暦併用）</td></tr>
               <tr><th>政体</th><td><strong>ドイツ流・連邦立憲君主制</strong>（連邦中央政府＋旧諸藩系譜の自治邦による二層統治）</td></tr>
               <tr><th>皇室の位置づけ</th><td><strong>立憲君主・国家統合の象徴</strong>。明治〜戦前は連邦の最高調停者・統帥権の源泉（実権は宰相と参謀本部）。現代は実権を持たぬ象徴君主として栄典・統合の要を担う。</td></tr>
-              <tr><th>首都・主要地域</th><td>東京連邦特別市（中央政府・軍令部）／西南中枢邦（薩長肥系譜）／奥羽・北越自治邦群（旧幕府・会津・長岡系譜）</td></tr>
+              <tr><th>首都・主要地域</th><td>東京連邦特別市（中央政府・軍令部）／西南中枢邦（薩長肥系譜）／奥羽・北越自治邦群（旧幕府・会津・長岡系譜）／蝦夷・樺太自治邦／台湾自治邦（電子・C4ISR拠点）</td></tr>
               <tr><th>家族・市民法</th><td><strong>戸籍制度と近代市民法の折衷</strong>。出自・家格・学閥の意識が今なお社会の裏側に色濃く残存。</td></tr>
               <tr><th>通貨・軍事予算</th><td>円（戦時作戦通貨換算：CR）。厳格な大蔵・軍令部縦割り予算と設計書承認制。</td></tr>
             </tbody>
@@ -217,6 +366,15 @@ window.TacticalGame.ArchiveModal = class ArchiveModal {
             <li><strong>皇室の不可欠な権威：</strong>薩長肥の武力ではなく「英仏の直接介入から日本を救った皇室の調停」で内戦が終わったため、皇室は旧幕府・奥羽側からも連邦統合の要として敬意を集め、<strong>ドイツ帝国型の連邦立憲君主制（大日本連邦帝国）</strong>が成立した。</li>
             <li><strong>イギリス離れとプロイセン（ドイツ）急接近：</strong>陸戦でフランス式伝習隊と長岡新兵器に散々苦しめられたことに加え、<strong>内戦の泥沼に乗じて義勇軍で直接介入しようとしたイギリスへの強烈な不信感</strong>が決定打となり、維新政府は<strong>イギリスと距離を置き、明治初期からアジアへの領土的野心が薄く欧州最強の陸軍国であったプロイセン（ドイツ）へ急接近</strong>した。この時招聘された軍事顧問団との絆が、150年後の同盟国（クラウス准将の母国）との鉄壁の同盟の起源である。</li>
           </ol>
+          <h4>🌍 20世紀の4つの節目：日清・日露・二度の世界大戦と「アメリカ化しない日本」</h4>
+          <p>1871年、史実のドイツ帝国成立と同じ年に発足した「大日本連邦帝国」は、150年におよぶ日独同盟を軸に、現実とは大きく異なる20世紀を歩んだ。</p>
+          <ul class="arc-list">
+            <li><strong>日清戦争（1894–1895）と「日独ダブルゲート」：</strong>プロイセン直伝の陸軍ドクトリンで勝利し、琉球帰属・朝鮮独立・台湾獲得に加え、ドイツが同盟国であるため<strong>三国干渉が起きず遼東半島（旅順）を確保</strong>。同時期にドイツが対岸の<strong>山東半島（青島）</strong>を租借したことで、渤海湾を挟み込む「日独共同防衛ゲート」が完成した。</li>
+            <li><strong>日露戦争（1904–1905）— 海軍劣化の辛勝と国産自前主義への覚醒：</strong>旅順をすでに保有しドイツが欧州でロシアを牽制したため陸戦は優勢だった一方、日英同盟がなく英国から主力戦艦を買えなかった日本海軍は劣勢を強いられた。対バルチック艦隊決戦は機雷原・夜間水雷・旅順要塞砲を総動員して突破を阻止したものの、<strong>主力艦の大半を失うボロボロの辛勝</strong>に終わる。このトラウマから「二度と外国造船所に頼らない」という<strong>国産重工業・兵器自前主義</strong>が国是として刻まれた。戦後、大蔵省の財政現実主義から朝鮮は直接併合せず、<strong>釜山・済州島と旅順接続用の縦貫鉄道のみを押さえる保護国</strong>に留めた。</li>
+            <li><strong>第一次世界大戦（1914–1918）— ウラジオストク攻略と北ドイツの存続：</strong>ドイツ側で東アジア限定参戦。寒冷地適性の高い<strong>奥羽・北越自治邦（旧幕府・会津・長岡系譜）の師団</strong>を主力に<strong>ウラジオストク攻略・北樺太確保・ハバロフスク手前でのシベリア鉄道遮断</strong>を達成し、米英からの対露補給路を断った。早期崩壊したロシアは西側が赤化（ソ連化）したが、極東には<strong>経済自立のためウラジオストクを返還した親日独の「白軍緩衝国」</strong>を樹立し、日本は<strong>北樺太・千島の帰属を確定</strong>。欧州ではドイツ帝国が崩壊を免れ痛み分け講和へ持ち込んだものの、オーストリア帝国崩壊の余波でドイツは南北に分裂——<strong>旧プロイセン中心の「北ドイツ関税同盟圏（クラウス准将の母国直系）」</strong>が規律ある立憲国家として存続する一方、南ドイツ・オーストリア圏が戦後混乱で過激ファシズム化した。</li>
+            <li><strong>第二次世界大戦（1939–1945）と「ジブラルタル型」要衝＆連邦自治邦の維持：</strong>第一次大戦で賠償金を得られず世界恐慌で破綻した<strong>フランス本土が赤化革命</strong>（旧共和派は北アフリカ等の旧植民地へ逃れ<strong>「自由フランス」</strong>を樹立）、内陸で困窮した<strong>南ドイツ諸邦もドイツ帝国から離脱してオーストリアと合邦（アンシュルス）</strong>し、急進ファシズム化してチェコ・ハンガリー・バルカンへ進出する「中欧帝国」化を図った。1939年、<strong>西の赤化フランス×東の赤化ソ連による北ドイツ東西挟み撃ち</strong>に南独中欧帝国（＋イタリア）が絡む三つ巴の大戦が勃発すると、欧州赤化を恐れた英米・自由フランスが防波堤たる<strong>北ドイツ連邦＆JPN</strong>へ全面協調・航空機支援へ踏み切った。東アジアで日本は<strong>米英とは一切戦わず（真珠湾なし・米占領なし）</strong>、全戦力を大陸赤色侵攻の防衛へ集中して要衝を守り抜いた。1945年に赤化フランスと南独ファシズムが崩壊すると、フランスは自由フランスが本土復帰して民主化、南独側はチェコ・バルカンを手放しオーストリアと共に民主的な<strong>『南ドイツ連邦』</strong>として独立（緩やかな中欧経済圏で協調）。ヴェルサイユ条約によるポーランド回廊の分断もソ連によるベルリン占領も存在しないため、同盟国は<strong>『北ドイツ連邦（プロイセン系譜）』として21世紀の現在もベルリン〜ダンツィヒ〜東プロイセン（ケーニヒスベルク）・シュレージエンまで地続きの領土を保持</strong>している（クラウス准将も東プロイセン出身の生粋のプロイセン軍人）。戦後の日本は国名を<strong>『日本立憲連邦（JPN）』</strong>へ穏健移行したが、敗戦していない以上、正当に帰属した領土や軍事上の生命線を手放す理由はなかった。日清戦争で正式帰属した<strong>台湾は「台湾自治邦（台北帝国大学系譜の半導体・C4ISR電子戦R&amp;D拠点）」</strong>、第一次大戦で確定した<strong>北樺太・千島は「蝦夷・樺太自治邦」</strong>として連邦構成邦に留まり、戦後の国共内戦では国民党・旧共和派が米・日・独の後ろ盾がある<strong>満洲へ撤退して『中華民国（東北緩衝国）』を樹立</strong>（清朝の対外債務と条約義務を履行し続けたため国際的に正統継承国として承認）。一方、山海関以南と旧仏印を実効支配した<strong>大陸赤色政権</strong>は国際的非承認のまま孤立したが、<strong>冷戦後の旧ソ連解体期にウラル以東（シベリア）および中央アジア一帯の資源と旧設計局までも吸収・統合した巨大な謎の内陸国家（のちの『人民帝国』）</strong>へと変貌を遂げた。さらに<strong>渤海湾を挟む「旅順軍港（JPN）× 青島軍港（同盟国）」、第一次大戦で日独が守り抜いた同盟国の「南洋諸島・旧植民地系軍港（太平洋補給拠点）」、および対馬海峡の「釜山・済州島軍港＆縦貫鉄道利権」も英国のジブラルタルと同様に21世紀の現在も確保し続けている</strong>（※青島に同盟国極東駐留軍が存在したからこそChapter 2でクラウス准将の反攻作戦が成立し、同時にウラル以東の資源を得ながらも喉元と海洋出口を押さえられ続けた人民帝国が超兵器開発へ走った歴史的必然ともなった）。アメリカ占領を経なかったため、150年間途切れぬ<strong>「中欧（ドイツ）文化×幕末連邦諸邦」</strong>の独自社会がそのまま現代へ到達した。</li>
+          </ul>
+          ${this.renderWorldMapsHtml()}
           ${this.renderMinaseNote('防衛大の戦史講義で必ず習うやつですね。「長岡のガトリング陣地で正面を止めて、側面から切り込み隊で叩く」って……よく考えたら、私たちの部隊がやってる「前衛で足止めして側面・後方（FLANK/BACK）から叩く戦術」とそっくりじゃないですか！？')}
           ${this.renderSecretBlock(
             'クラウス准将 暗号電文 #01',
@@ -237,7 +395,15 @@ window.TacticalGame.ArchiveModal = class ArchiveModal {
             <li><strong>軍内部の左遷構造：</strong>どれほど戦術眼や階級があっても、旧幕府・奥羽系譜の将校は中央参謀本部から遠ざけられ、辺境や後方の訓練・警備基地へ配置され続けた。</li>
             <li><strong>民間社会・学閥への波及：</strong>同じプロイセン流の厳格な序列・学閥・稟議文化は民間産業界にも深く根付いている。中央の帝国大学系譜と地方・傍流の格差、あるいは企業の中央研究所における「課程博士 vs 社会人博士」や「事業部と工場の縦割り」など、現代のビジネス・R&amp;D現場でも150年前のOSがそのまま稼働している。</li>
           </ul>
-          ${this.renderMinaseNote('司令官が「無駄に階級だけ高いのに、なぜか警備班とT-4練習機しか置いてない後方基地の所長」だった理由、これですよね……。おかげで前線が崩れたとき、この戦区で一番階級が高い司令官が自然に正規軍を束ねられたわけですから、中央の人事部にはある意味感謝かも？')}
+          <h4>🍺 現代JPNの日常・社会トリビア：「アメリカ化しなかった中欧×連邦日本」</h4>
+          <p>150年間のドイツ同盟と連邦制、そして米占領を経なかった歴史は、現代の市民生活にも強烈なクセを残している。</p>
+          <ul class="arc-list">
+            <li><strong>🔧 マイスター職人 × 博士号（Dr.）ヒエラルキー ＆「日曜完全閉店法」：</strong>ドイツ流の複線型教育が根付き、精密機械や醸造の「国家資格マイスター」が絶大な尊敬を集める一方、官僚・大企業中研は表札や名刺にまで「〇〇博士（Dr.）」を刻む強烈な肩書社会（課程博士 vs 社会人博士の上下関係も根強い）。さらにドイツ譲りの<strong>「日曜・祝日 商店完全閉店法」</strong>が厳格に生きており、日曜はスーパーもコンビニも閉まるため、海外観光客が「世界屈指のハイテク重工業国なのに日曜に飯が買えない」と驚愕するのが定番。</li>
+            <li><strong>🛣️ 「アウトバーン奥羽」と連邦自治邦プライド合戦：</strong>奥羽・北越自治邦（旧幕府・会津・長岡系）はドイツに倣って<strong>一部速度無制限の高速道路（通称：アウトバーン奥羽）</strong>を自腹の極厚舗装で維持し、ドイツ純粋令準拠のクラフトビールを誇る（一方、西南中枢邦［薩長肥］は中央予算の新幹線網と焼酎文化を誇示）。毎年、長岡や会津では「白河関記念日」にガトリング砲の空砲を撃つ祭りがあり、視察に来る中央官僚が毎回気まずい顔をする。</li>
+            <li><strong>⚽ 薩長肥 vs 奥羽・会津ダービー ＆「本籍ロンダリング」：</strong>ブンデスリーガ式の地域密着プロスポーツ（邦リーグ）で<strong>「薩摩 vs 会津」「長州 vs 長岡」</strong>が当たると機動隊が出動するレベルのダービーマッチになる。また中央省庁の出世レースで干されないよう東京連邦特別市へ本籍を移す<strong>「本籍ロンダリング」</strong>が密かに流行しているが、人事部DBには3代前の出身邦まで記録されている。</li>
+            <li><strong>👑 皇室の現代的役割（最終調停アービタ）：</strong>連邦議会で薩長肥と奥羽が取っ組み合い寸前になると、皇室主催の園遊会に両派の重鎮が呼ばれ、無言で正座させられて場が収まる。</li>
+          </ul>
+          ${this.renderMinaseNote('司令官が「無駄に階級だけ高いのに、なぜか警備班とT-4練習機しか置いてない後方基地の所長」だった理由、これですよね……。おかげで前線が崩れたとき、この戦区で一番階級が高い司令官が自然に正規軍を束ねられたわけですから、中央の人事部にはある意味感謝かも？ ちなみにうちの基地、日曜閉店法のせいで土曜の夕方にスーパーへ買い出しに行くのが全隊員の最重要作戦になってます。')}
           ${this.renderSecretBlock(
             '水瀬 栞・検閲削除済み追記（内部傍受メモ）',
             '後方警備基地 C4ISR担当 水瀬 栞',
@@ -250,13 +416,35 @@ window.TacticalGame.ArchiveModal = class ArchiveModal {
         short: '第3章',
         title: '第3章：国産4ティア防衛装備開発史 ＆ 国民世論調査',
         html: `
-          <h4>🛡️ 国産兵器系譜と「設計書・換装チケット」縦割り予算の裏話</h4>
-          <p>戦後の軍制再編（大日本連邦帝国→日本立憲連邦）を経ても、プロイセン仕込みの重工業重視と「自国製兵器への執念」は受け継がれた。</p>
-          <ul class="arc-list">
-            <li><strong>陸軍機甲・火砲系譜：</strong>61式戦車 → 90式戦車 → 10式戦車(C4I) ／ 89式IFV → 87式RCV → 16式MCV ／ FH70 → 99式自走砲 → MLRS</li>
-            <li><strong>空軍制空・支援系譜：</strong>T-4練習機 → F-4EJ改 → F-15J → F-35A / F-X</li>
-          </ul>
-          <p>一方で、官僚主義の極みとして悪名高いのが<strong>装備調達の縦割り承認システム</strong>である。たとえ現場に潤沢な作戦資金（CR）があっても、大蔵・装備庁の認可である<strong>「Tier 2 特別換装チケット」「Tier 3 汎用開発設計書」「Tier 4 兵科専用試作設計書」</strong>の稟議が降りなければ、上位兵器の開発ラインは絶対に動かない。現場の司令官が血の滲む戦果で設計書を勝ち取って初めて、最新鋭機が配備されるのである。</p>
+          <h4>🛡️ 21世紀JPN軍備総覧 ＆ 国産4ティア防衛装備開発史</h4>
+          <p>本土に加え、蝦夷・北樺太・千島、台湾自治邦、さらに旅順・釜山・済州島の海外要衝を防衛するため、日本立憲連邦は<strong>常備軍 約40〜45万人（＋各自治邦の予備・後方警備隊 約30万人）</strong>という大規模なプロフェッショナル志願制軍隊を維持している。</p>
+          <table class="arc-table">
+            <thead>
+              <tr>
+                <th style="width:18%;">軍種</th>
+                <th style="width:20%;">規模（目安）</th>
+                <th style="width:62%;">装備体系・ドクトリンの特徴</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th>連邦陸軍<br><small>（最大の主役）</small></th>
+                <td>約26万人<br>戦車 約1,000〜1,200両</td>
+                <td>日露戦争のトラウマから<strong>100%国産・重工業自前主義</strong>を貫徹。最前線（旅順・台湾・北樺太・中央正規軍）へ 90式→10式戦車(C4I)、87式RCV→16式MCV、99式自走砲→MLRS を集中配備する一方、大蔵省の厳しい予算査定と縦割り承認制のせいで、2線級・後方警備基地では<strong>50年前の61式戦車や軽装警備班（Tier 1）</strong>まで現役温存される「異常な世代混在」が発生している。</td>
+              </tr>
+              <tr>
+                <th>連邦海軍<br><small>（海峡封鎖＆潜水艦）</small></th>
+                <td>約8万人<br>大型FFM 約60隻<br>防空旗艦DDG 8隻<br>潜水艦 約35隻<br>高速輸送艦 16隻</td>
+                <td>巨大な空母機動部隊は持たず（大蔵省が「赤字だ」と即却下）、防空旗艦DDGも最小限の8隻に抑制。その代わり<strong>①現代版「ポケット戦艦」思想の大型FFM（重武装高速フリゲート・4,800〜5,500t級）約60隻</strong>を5正面海域（旅順・釜山・台湾・北樺太・本土）へ量産配備、<strong>②北ドイツのUボート技術×日本の静音技術による通常動力潜水艦35隻</strong>、<strong>③戦車師団を即応輸送する高速揚陸・RORO輸送艦16隻</strong>へ特化。フリゲート枠の予算で通る船体に台湾製最新レーダーとVLSを過積載する独自艦種は、海外から「大蔵省を騙すための名目上のフリゲート（実態は重武装駆逐艦）」と評されている。</td>
+              </tr>
+              <tr>
+                <th>連邦空軍<br><small>（ライセンス魔改造＆攻撃機）</small></th>
+                <td>約7万人<br>作戦機 約550機<br><small>（制空・本格攻撃機・偵察）</small></td>
+                <td>専守防衛の制約がないため、防空要撃機だけでなく<strong>本格的な対地・対艦攻撃機（F-2系譜の重武装攻撃機・長距離打撃飛行隊）</strong>をしっかり保有し、旅順・青島・台湾の前線陸軍へ即座に近接航空支援（CAS）を叩き込む実戦ドクトリンを採用。一方で大蔵省の「陸海に重工業予算を割く以上、大型制空機の機体フレームまで一から国産にするのは赤字」という現実主義から、第二次大戦で敵対しなかった<strong>米国より優秀な機体（F-4 / F-15）のライセンス生産権だけを取得し、中身のレーダー・電子戦・火器管制を台湾自治邦（台北帝大系譜）＆本土メーカーで徹底魔改造</strong>する独自路線（T-4練習機［完全国産］→ F-4EJ改 → F-15J［外観だけF-15、中身は別物のJPN仕様C4ISR機］）を確立。そして Tier 4 専用設計書において、ついに日独・台湾の技術を結集した悲願の次世代ステルス機（F-35A / F-X）へと到達した。</td>
+              </tr>
+            </tbody>
+          </table>
+          <p>一方で、官僚主義の極みとして悪名高いのが<strong>装備調達の縦割り承認システム</strong>と、それに伴う<strong>「装備更新の慢性的な遅れ」</strong>である。5正面の広大な防衛網を維持する人件費・兵站費が財政を圧迫する中、大蔵・装備庁の認可である<strong>「Tier 2 特別換装チケット」「Tier 3 汎用開発設計書」「Tier 4 兵科専用試作設計書」</strong>の稟議が降りなければ上位兵器は量産されない。結果として、<strong>最新鋭の Tier 4（10式戦車・F-X・最新ロット大型FFM）は全体の1〜2割程度の虎の子に留まり、残りの大半は艦齢30年超の旧式艦やF-4EJ改・61式戦車を現場マイスターの延命魔改造でだましだまし現役運用している</strong>のが実態である。現場の司令官が血の滲む戦果で設計書を勝ち取って初めて、最新鋭機が配備されるのである。</p>
 
           <h4>📊 JPN国民世論調査「親しみを感じる国／感じない国」（戦後最新統計）</h4>
           <div class="arc-poll-grid">
@@ -272,7 +460,7 @@ window.TacticalGame.ArchiveModal = class ArchiveModal {
               <thead><tr><th style="width:52px;">順位</th><th>💔 親しみを感じない国</th><th>理由（国民アンケート抜粋）</th></tr></thead>
               <tbody>
                 <tr><td><strong>1位</strong></td><td><strong>侵略隣国（超兵器開発元）</strong></td><td>「問答無用で電撃侵略してきた」「リヴァイアサンの恐怖は忘れない」</td></tr>
-                <tr><td><strong>2位</strong></td><td><strong>フランス</strong></td><td>「幕末に幕府へ肩入れして内戦を泥沼化させた記憶が微妙に残る」「ポピュリズムやスト文化が理解しがたい」</td></tr>
+                <tr><td><strong>2位</strong></td><td><strong>フランス</strong></td><td>「幕末に幕府へ肩入れして内戦を泥沼化させた記憶が残る」「20世紀に本土赤化革命へ走った不安定さやストライキ文化が理解しがたい」</td></tr>
                 <tr><td><strong>3位</strong></td><td><strong>イギリス</strong></td><td>「戊辰戦争の泥沼に乗じて義勇軍で直接介入しようとした二枚舌外交への根強い不信感」「陸戦ドクトリンも役に立たなかった」</td></tr>
               </tbody>
             </table>
@@ -291,7 +479,7 @@ window.TacticalGame.ArchiveModal = class ArchiveModal {
         title: '第4章：リヴァイアサン戦役 正式戦史総括',
         html: `
           <h4>🎖 なぜ後方警備基地の部隊が国を救えたのか</h4>
-          <p>超兵器「アイアン・リヴァイアサン」を前面に立てた近隣国の電撃侵攻により、中央の正規軍団は深刻な指揮麻痺に陥った。その危機を覆したのは、<strong>「通信タイムラグの先を読み、偵察網（C4ISR）を張り、地形と兵站（弾薬・展開時間）を徹底管理する」</strong>という、泥臭くも本質的な戦術の積み重ねであった。</p>
+          <p>冷戦後に旧ソ連のウラル以東・中央アジアまで吸収してユーラシア内陸に巨大な版図を築きながら、清朝の対外債務を踏み倒して国際的非承認のまま孤立していた謎の大陸国家は、開戦直前に自ら<strong>『人民帝国』</strong>へ改編して皇帝を僭称し、突如「我々は『明』の正統後継である。ゆえに山東（青島）は本土、インドシナは冊封圏であり、<strong>室町期に足利義満が『日本国王』として明に朝貢していた以上、JPNも古来より我が冊封衛星国である</strong>」という奇天烈な開戦声明を発出（※もっとも数年前にも<strong>「アケメネス朝ペルシャの正統後継」</strong>を名乗って中央アジアへ進出した前科があり、欧州王家さながらに複数の皇帝位・人民書記長位を同君連合で兼任していると自認しているため、国際社会からは「またいつもの後継詐称か」と呆れられていた）。超兵器「アイアン・リヴァイアサン」を前面に立てた電撃侵攻により、中央の正規軍団は深刻な指揮麻痺に陥った。その危機を覆したのは、<strong>「通信タイムラグの先を読み、偵察網（C4ISR）を張り、地形と兵站（弾薬・展開時間）を徹底管理する」</strong>という、泥臭くも本質的な戦術の積み重ねであった。</p>
           <ol class="arc-list">
             <li><strong>Chapter 1（本土防衛戦）：</strong>警備班・野戦支援班・T-4練習機という最低限の手札から防衛線を構築し、後退してきた正規軍（剛田の61式戦車・如月のF-4EJ改ら）を「無駄に高い司令官階級」のもとへ自然に統合。試作超兵器を撃破し本土崩壊を食い止めた。</li>
             <li><strong>Chapter 2（同盟国反攻作戦）：</strong>国内で最も統制の取れた精鋭部隊として海外派遣特命を受け、孤軍奮闘するクラウス准将の同盟国軍を救援。同盟国軍が戦力の大半を失いながらも敵の超兵器生産工場を破壊した直後、残された最後の完成型超兵器「リヴァイアサン Mk.II」を主人公部隊が完全沈黙させたことで戦争は終結した。</li>
@@ -317,7 +505,7 @@ window.TacticalGame.ArchiveModal = class ArchiveModal {
           <ol class="arc-list">
             <li><strong>硬直した官僚主義と縦割り行政：</strong>今回の戦役で露呈した「想定外の有事に対する中央の即応力欠如」と「設計書・稟議偏重の予算制度」は、戦後も既得権益の抵抗により抜本改革が遅れている。</li>
             <li><strong>薩長肥中央閥と旧幕府・奥羽傍流の地域格差：</strong>英雄となった司令官の活躍により軍内部の派閥人事は一時的に是正されたが、国家インフラ投資や経済中枢の偏在は150年の蓄積ゆえに容易には解消されていない。</li>
-            <li><strong>戦後復興と軍拡の財政負担：</strong>超兵器迎撃のために投入された莫大な戦時国債と、損耗した同盟国軍への復興支援コストが、次世代の納税者へ重くのしかかっている。</li>
+            <li><strong>戦後復興の財政負担と「装備更新の遅れ」：</strong>超兵器迎撃のために投入された莫大な戦時国債に加え、5正面要衝の維持費と硬直した設計書承認制による<strong>装備更新の慢性的な遅れ（老朽艦・老朽機の延命依存）</strong>は、次世代の安全保障と納税者へ重い負荷を残している。</li>
           </ol>
           ${this.renderMinaseNote('戦争に勝っても、お役所仕事と予算の壁はしぶとく残るんですよね……。でも、私たちが現場で証明した「出自や派閥じゃなく、実力と連携で国を守る」という実績だけは、誰にも消せません。')}
         `,
@@ -477,6 +665,59 @@ window.TacticalGame.ArchiveModal = class ArchiveModal {
         `,
       },
     ];
+    // ランキング登録限定・特別付録：ボルト1本戦争 ＆ 防衛省人事秘録
+    if (ArchiveModal.isTdRanked()) {
+      chapters.push({
+        id: 'rank_bonus',
+        short: '🏆 番付限定付録',
+        title: 'ランキング登録限定・特別付録：ボルト1本戦争 ＆ 防衛省人事秘録（同盟兵站・現場裏話）',
+        html: `
+          <div class="arc-meta-banner">
+            <div><strong>🏆 スコアランキング登録者 限定開示</strong> ／ 編纂：防衛省装備庁・同盟兵站検証班 ＆ 後方警備基地 戦後有志一同</div>
+          </div>
+          <h4>🔩 1. 「ボルト1本戦争」— なぜ150年同盟で部品規格が25%しか合わないのか</h4>
+          <p>Stage 12（同盟国救援作戦）で露呈した<strong>「同盟国軍への現地補給効率25%」</strong>という衝撃の事実。150年も同盟を結び、日露戦争・二度の世界大戦を共に戦い抜き、国民世論調査でも好感度ぶっちぎり1位でありながら、なぜ戦車のボルト1本すら規格が合っていなかったのか——原因は両国の<strong>「異常なまでの職人気質と官僚のプライド」</strong>にあった。</p>
+          <ul class="arc-list">
+            <li><strong>北ドイツ（プロイセン系譜）側：</strong>厳格なDIN規格・モジュール化・大量整備性を最優先し、「図面通りに組めば誰でも直せる」合理主義。</li>
+            <li><strong>日本立憲連邦（JPN）側：</strong>マイスター制度を独自にこじらせた「現場の熟練工がミクロン単位で現物合わせすれば完璧に動く」という独自仕様（JDS規格）＆装備庁・大蔵省の縦割り承認。</li>
+            <li><strong>戦後「次期共同戦車開発会議」地獄の議事録：</strong>戦後、クラウス准将の強い提言で開かれた初の規格統一会議では、剛田鉄平（現場の戦車乗り）が「まずは転輪のボルトと砲弾の口径から揃えようぜ！」と叫ぶ横で、大蔵省官僚が「規格変更にはTier 4特別設計書と3省庁の稟議が必要」、メーカー設計部が「うちの焼入れ鋼の方が1.2%硬い」、水瀬栞が「通信プロトコルも文字コードから違います！」と頭を抱え、初日から会議室が戦場と化した。</li>
+          </ul>
+          <h4>📁 2. 防衛省人事部・極秘「生かしつつ干す」左遷マニュアル ＆ 戦後の手のひら返し記録</h4>
+          <ul class="arc-list">
+            <li><strong>左遷ルーティングの法則：</strong>奥羽・北越・旧幕府系譜の優秀な将校は、試験成績が良すぎて落とせないため<strong>階級だけは順当に上げる一方、実戦部隊の師団長ではなく「後方訓練・警備基地の所長」や「装備試験場の管理官」へ配属する</strong>ことで、中央軍令部への影響力を完全に遮断していた（＝主人公が『無駄に階級だけ高い後方基地司令官』だった真相）。</li>
+            <li><strong>開戦直後のパニックと戦後の改ざん未遂：</strong>超兵器侵攻で中央正規軍団が麻痺した直後、参謀本部では「なぜ前線から撤退した戦車隊が全部あの左遷基地の指揮下に入っているんだ！？」「あそこが一番階級が高い将校のいる戦区だからです！」というコントのようなやり取りが発生。戦後、中央幹部がこっそり人事評価書を「当初より有事の予備総司令官として温存していた」と書き換えようとしたところを、水瀬栞のC4ISR傍受ログにしっかり保存されてしまい、以後だれも司令官に頭が上がらなくなった。</li>
+            <li><strong>後方基地・戦後祝勝会（食堂裏話）：</strong>退役前の祝勝会では、黒沢・橘・剛田・如月・水瀬らに加えてクラウス准将も来訪。日曜閉店法の前に買い込んだ食材で炊き出した「基地特製ビーフカレー」と奥羽自治邦の純粋令クラフトビールを味わいながら、クラウス准将が<strong>「規格は25%しか合わなかったが、このカレーとビールは100%我が国の規格に適合している」</strong>と絶賛したという。</li>
+          </ul>
+          <h4>🎖 3. 海外軍事アナリスト ＆ 同盟国技術視察団の観察報告</h4>
+          <div class="arc-note arc-note-minase">
+            <div class="arc-note-head">🌍 【海外防衛シンクタンク・現場視察報告】</div>
+            <div class="arc-note-body"><em>「平時のJPNは、薩長肥と旧幕府系譜の派閥争い、日曜閉店法、大蔵省の縦割り設計書稟議で今にも自滅しそうな官僚国家に見える。ところがひとたび有事になり中央が麻痺すると、<strong>『150年かけて後方に干されていた優秀な左遷将校たち』</strong>が自動的に正規軍を束ね、通信ラグと弾薬を計算し尽くして超兵器を叩き落としてしまう。<strong>結論：JPNの中央司令部が混乱していても、決して後方基地を甘く見てはいけない（Never Underestimate Their Rear Guard）。</strong>」</em></div>
+          </div>
+          <div class="arc-note arc-note-secret">
+            <div class="arc-note-head">🔧 【同盟国（北ドイツ系譜）技術視察団・報告書抜粋】</div>
+            <div class="arc-note-body"><em>「部品規格が25%しか互換性のない我が国の損傷戦車を、JPNの野戦補給兵たちが『町工場の旋盤と気合』で一晩のうちに応急修理し、翌朝には戦線へ送り出していた。あの官僚主義の硬直さと現場マイスターの異常な適応力の落差は、我が国の合理主義では到底説明不能である。」</em></div>
+          </div>
+        `,
+      });
+    } else {
+      chapters.push({
+        id: 'rank_bonus',
+        short: '🔒 番付限定付録',
+        title: 'ランキング登録限定・特別付録：ボルト1本戦争 ＆ 防衛省人事秘録（未解禁）',
+        html: `
+          <div class="arc-note arc-note-locked">
+            <div class="arc-note-head">🔒 【スコアランキング登録者 限定コンテンツ】</div>
+            <div class="arc-note-body">
+              キャンペーン完全制圧後の総合評価画面から<strong>スコアランキングへ1回以上登録</strong>すると、以下の書き下ろし特別付録が即時解禁されます！<br><br>
+              ・🔩 <strong>「ボルト1本戦争」</strong>：なぜ150年同盟で部品規格が25%しか合わないのか＆戦後共同戦車開発会議 地獄の議事録<br>
+              ・📁 <strong>防衛省人事部・極秘「生かしつつ干す」左遷マニュアル</strong> ＆ 後方基地の戦後祝勝会（カレー＆ビール談義）<br>
+              ・🎖 <strong>海外軍事アナリスト ＆ 同盟国技術視察団の観察報告</strong><br>
+              ・🎁 さらに第0章の <strong>クラウス准将 暗号電文 #00</strong> も同時に先行解禁されます！
+            </div>
+          </div>
+        `,
+      });
+    }
     if (mv.allCleared) {
       chapters.push({
         id: 'ch8',
@@ -742,6 +983,28 @@ window.TacticalGame.ArchiveModal = class ArchiveModal {
       font-family: "Meiryo", sans-serif;
       font-size: 9pt;
     }
+    .arc-map-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 12px 0 14px;
+      page-break-inside: avoid;
+    }
+    .arc-map-card {
+      border: 1px solid #1e3a5f;
+      border-radius: 6px;
+      padding: 6px;
+      background: #0c1b33;
+    }
+    .arc-map-title {
+      font-family: "Meiryo", sans-serif;
+      font-size: 8.5pt;
+      font-weight: bold;
+      color: #fde68a;
+      margin-bottom: 5px;
+      text-align: center;
+    }
+    .arc-map-svg { display: block; width: 100%; height: auto; }
     .arc-sister-links a {
       color: #1e3a5f !important;
       background: none !important;

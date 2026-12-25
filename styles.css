@@ -3295,3 +3295,121 @@ body {
   gap: 8px;
   flex-wrap: wrap;
 }
+
+
+/* ===== Stage 1 初回布陣＆移動操作誘導ポップアップ（右上配置） ===== */
+.stage1-tut-popup {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 345px;
+  max-width: calc(100% - 24px);
+  background: rgba(8, 18, 34, 0.94);
+  border: 1.5px solid #38bdf8;
+  border-left: 4px solid #f59e0b;
+  border-radius: 10px;
+  padding: 11px 13px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.72), 0 0 18px rgba(56, 189, 248, 0.18);
+  z-index: 25;
+  color: #e2e8f0;
+  pointer-events: auto;
+}
+
+.stage1-tut-popup .tut-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 5px;
+}
+
+.stage1-tut-popup .tut-badge {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+  color: #fde047;
+  background: rgba(245, 158, 11, 0.18);
+  border: 1px solid rgba(251, 191, 36, 0.55);
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.stage1-tut-popup .tut-close {
+  background: transparent;
+  border: 1px solid #475569;
+  color: #94a3b8;
+  border-radius: 5px;
+  font-size: 11px;
+  padding: 2px 7px;
+  cursor: pointer;
+}
+
+.stage1-tut-popup .tut-close:hover {
+  color: #f8fafc;
+  border-color: #94a3b8;
+}
+
+.stage1-tut-popup .tut-title {
+  font-size: 13px;
+  font-weight: 800;
+  color: #f8fafc;
+  margin-bottom: 5px;
+}
+
+.stage1-tut-popup .tut-desc {
+  font-size: 11.8px;
+  line-height: 1.62;
+  color: #cbd5e1;
+}
+
+.stage1-tut-popup .tut-desc strong {
+  color: #7dd3fc;
+}
+
+.stage1-tut-popup .tut-progress {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+  padding-top: 7px;
+  border-top: 1px dashed #243b5a;
+  font-size: 11px;
+  color: #94a3b8;
+  font-family: var(--font-mono);
+}
+
+.stage1-tut-popup .tut-progress span.done {
+  color: #4ade80;
+  font-weight: 700;
+}
+
+
+/* ===== 防衛白書・戦略版図SVGマップ（2カラム） ===== */
+.arc-map-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  gap: 12px;
+  margin: 14px 0 16px;
+}
+
+.arc-map-card {
+  background: #081427;
+  border: 1.5px solid #2b4c7e;
+  border-radius: 8px;
+  padding: 10px;
+}
+
+.arc-map-title {
+  font-size: 12px;
+  font-weight: 800;
+  color: #fde68a;
+  margin-bottom: 8px;
+  text-align: center;
+}
+
+.arc-map-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 4px;
+}

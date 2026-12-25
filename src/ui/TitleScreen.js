@@ -670,8 +670,8 @@ window.TacticalGame.TitleScreen = class TitleScreen {
         </div>
       ` : `
         <div class="arcade-entry-box">
-          <div style="font-size:11.5px;color:#fde68a;background:rgba(180,83,9,0.28);border:1px dashed #f59e0b;border-radius:5px;padding:5px 8px;margin-bottom:8px;text-align:left;">
-            🎁 <strong>ランキング登録特典：</strong>1回登録で防衛白書のHARD限定<strong>『クラウス准将 暗号電文 #00』を先行解禁</strong>！（空欄・仮名OK／そのままワンクリック登録可）
+          <div style="font-size:11.5px;color:#fde68a;background:rgba(180,83,9,0.28);border:1px dashed #f59e0b;border-radius:5px;padding:6px 9px;margin-bottom:8px;text-align:left;line-height:1.55;">
+            🎁 <strong>ランキング登録特典：</strong>1回登録で防衛白書の特別付録<strong>『ボルト1本戦争 ＆ 防衛省人事秘録（同盟兵站・海外視察報告）』</strong>＋HARD限定<strong>『クラウス准将 暗号電文 #00』</strong>が即時解禁！（空欄・仮名OK／そのままワンクリック登録可）
           </div>
           <label for="input-callsign">🕹️ RANKING NAME ENTRY（英数字 3〜10文字・空欄なら自動割当）</label>
           <div class="arcade-entry-row">

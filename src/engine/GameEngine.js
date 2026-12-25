@@ -208,6 +208,20 @@ window.TacticalGame.GameEngine = class GameEngine {
     this.bannerText = '';
     this.bannerTimer = 0;
 
+    // Stage 1 初回向け：開始直後の布陣＆移動操作チュートリアルガイド
+    const isStage1FirstRun = this.stage.id === 'stage_01' &&
+      !(this.campaignState && this.campaignState.data &&
+        Array.isArray(this.campaignState.data.clearedStageIds) &&
+        this.campaignState.data.clearedStageIds.includes('stage_01'));
+    this.stage1Tutorial = {
+      active: isStage1FirstRun,
+      dismissed: false,
+      airIssued: false,
+      completedAt: null,
+      sptTargets: [{ col: 1, row: 4 }, { col: 1, row: 5 }],
+      grdTargets: [{ col: 2, row: 3 }, { col: 2, row: 5 }, { col: 2, row: 6 }],
+    };
+
     // 初期偵察計算
     this.updateReconGrid(1.0);
     // 最終決戦 前半(Stage 14) → 後半(Stage 15) 連続突入時の引き継ぎ適用！
@@ -892,6 +906,9 @@ window.TacticalGame.GameEngine = class GameEngine {
     }
 
     const def = window.TacticalGame.AIR_UNITS[slot.unitId];
+    if (this.stage1Tutorial && this.stage1Tutorial.active) {
+      this.stage1Tutorial.airIssued = true;
+    }
     const cmd = this.commanders[slot.commanderId];
     const upg = slot.upgrades || { comm: 0 };
     const airB = this.getAirCommanderBonuses(def, cmd, upg);
@@ -974,11 +991,88 @@ window.TacticalGame.GameEngine = class GameEngine {
   startMission() {
     if (this.missionStarted) return;
     this.missionStarted = true;
-    this.paused = false;
+    // Stage 1 初回チュートリアル有効時は戦術ポーズ状態で開始し、安全に布陣を誘導する
+    if (this.stage1Tutorial && this.stage1Tutorial.active && !this.stage1Tutorial.dismissed) {
+      this.paused = true;
+      this.addLog('info', '🔰 【布陣ガイド】戦術ポーズ中です。本陣(HQ)の近くへ支援班(SPT)と警備班(GRD)を布陣したら Spaceキーで開戦しましょう！');
+    } else {
+      this.paused = false;
+    }
     if (this.campaignState && this.campaignState.data.gameMode === 'campaign') {
       this.campaignState.recordSortie();
     }
     this.addLog('success', '作戦開始命令を受領！ 防衛任務を開始します。');
+  }
+
+  // Stage 1 チュートリアルガイドの進捗状態を計算（移動予約先も達成とみなす）
+  getStage1TutorialState() {
+    const tut = this.stage1Tutorial;
+    if (!tut || !tut.active || tut.dismissed || !this.missionStarted || this.gameOver) {
+      return { visible: false };
+    }
+    const getDest = (u) => {
+      if (u.pendingOrder) return { col: u.pendingOrder.targetCol, row: u.pendingOrder.targetRow };
+      if (u.movePath && u.movePath.length > 0) {
+        const last = u.movePath[u.movePath.length - 1];
+        return { col: last.col, row: last.row };
+      }
+      return { col: u.col, row: u.row };
+    };
+    const isSupportUnit = (u) => u.def.id === 'recruit_support' || u.def.baseClass === 'supply' || u.def.baseClass === 'radar';
+    const sptTargets = tut.sptTargets.map((t) => {
+      const filled = this.allies.some((u) => {
+        if (!isSupportUnit(u)) return false;
+        const d = getDest(u);
+        return d.col === t.col && d.row === t.row;
+      });
+      return { col: t.col, row: t.row, filled };
+    });
+    const grdTargets = tut.grdTargets.map((t) => {
+      const filled = this.allies.some((u) => {
+        if (isSupportUnit(u)) return false;
+        const d = getDest(u);
+        return d.col === t.col && d.row === t.row;
+      });
+      return { col: t.col, row: t.row, filled };
+    });
+
+    const sptDone = sptTargets.filter((t) => t.filled).length;
+    const grdDone = grdTargets.filter((t) => t.filled).length;
+    const sptAll = sptDone >= sptTargets.length;
+    const grdAll = grdDone >= grdTargets.length;
+
+    let step = 1;
+    if (sptAll && !grdAll) step = 2;
+    else if (sptAll && grdAll && this.paused) step = 3;
+    else if (sptAll && grdAll && !this.paused && !tut.airIssued && this.currentWaveIndex < 1) step = 4;
+    else if (sptAll && grdAll && (!this.paused && (tut.airIssued || this.currentWaveIndex >= 1))) step = 5;
+
+    if (step === 5) {
+      if (tut.completedAt === null) tut.completedAt = this.elapsedTime;
+      if (this.elapsedTime - tut.completedAt > 5.0) {
+        tut.active = false;
+        return { visible: false };
+      }
+    }
+    return {
+      visible: true,
+      step,
+      sptTargets,
+      grdTargets,
+      sptDone,
+      sptTotal: sptTargets.length,
+      grdDone,
+      grdTotal: grdTargets.length,
+      paused: this.paused,
+      airIssued: tut.airIssued,
+    };
+  }
+
+  dismissStage1Tutorial() {
+    if (this.stage1Tutorial) {
+      this.stage1Tutorial.dismissed = true;
+      this.stage1Tutorial.active = false;
+    }
   }
 
   // メインフレーム更新

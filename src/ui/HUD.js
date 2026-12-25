@@ -51,6 +51,8 @@ window.TacticalGame.HUD = class HUD {
     this.btnStartManual = document.getElementById('btn-start-manual');
     this.elCutIn = document.getElementById('reinforce-cutin');
     this.cutInTimer = null;
+    this.elStage1Tut = document.getElementById('stage1-tutorial-popup');
+    this.lastTutKey = '';
 
     this.elStageName.textContent = engine.stage.name;
     this.resultShown = false;
@@ -297,9 +299,80 @@ window.TacticalGame.HUD = class HUD {
     // 右パネル：選択ユニット詳細更新
     this.updateInspector();
 
+    // Stage 1 初回布陣チュートリアルポップアップ更新
+    this.updateStage1TutorialPopup();
+
     // 勝敗オーバーレイ表示
     if (eng.gameOver && !this.resultShown) {
       this.showResultOverlay();
+    }
+  }
+
+  updateStage1TutorialPopup() {
+    if (!this.elStage1Tut || !this.engine.getStage1TutorialState) return;
+    const tut = this.engine.getStage1TutorialState();
+    if (!tut.visible) {
+      if (!this.elStage1Tut.classList.contains('hidden')) {
+        this.elStage1Tut.classList.add('hidden');
+        this.lastTutKey = '';
+      }
+      return;
+    }
+    const key = `${tut.step}_${tut.sptDone}_${tut.grdDone}_${tut.paused ? 1 : 0}_${tut.airIssued ? 1 : 0}`;
+    if (key === this.lastTutKey && !this.elStage1Tut.classList.contains('hidden')) return;
+    this.lastTutKey = key;
+
+    let badge = '🔰 布陣ガイド STEP 1 / 3';
+    let title = '後衛：支援班(SPT)をHQすぐ隣へ配置・移動しよう';
+    let desc = '初期部隊は弱いため、<strong>本陣(HQ)の回復範囲と支援班(SPT)の回復範囲を重ねて</strong>戦うのが鉄則です。<br>① マップ上の <strong>SPT</strong> をクリック → <strong>水色枠を右クリック</strong>で移動指示<br>② 下部デッキのもう1隊の <strong>支援班</strong> をクリック → 残りの <strong>水色枠</strong> へ配置';
+    let actionBtn = '';
+    if (tut.step === 2) {
+      badge = '🔰 布陣ガイド STEP 2 / 3';
+      title = '前衛：警備班(GRD)を並べて防衛線を固めよう';
+      desc = '後衛OK！ 次に前衛を固めます。<br>① 北側にいる <strong>GRD</strong> をクリック → <strong>黄色枠を右クリック</strong>で引き戻し指示<br>② 下部デッキの残り2隊の <strong>警備班</strong> をクリック → 残りの <strong>黄色枠</strong> へ配置';
+    } else if (tut.step === 3) {
+      badge = '🔰 布陣ガイド STEP 3 / 3';
+      title = '布陣完了！ 戦術ポーズを解除して迎撃開始！';
+      desc = 'すべての移動・配置指示が完了しました！<br><strong>Spaceキー</strong>（または下のボタン）でポーズを解除すると、移動指示した部隊が通信ラグ後に移動し、戦闘が始まります。';
+      actionBtn = '<button class="ctrl-btn accent" id="btn-tut-resume" style="margin-top:8px;width:100%;">▶ ポーズ解除して開戦する（Space）</button>';
+    } else if (tut.step === 4) {
+      badge = '✈️ 偵察ガイド（仕上げ）';
+      title = 'T-4練習機を敵陣方面へ飛ばそう！';
+      desc = '開戦しました！ 防衛線が固まったら、右下デッキの <strong>T-4練習機</strong> をクリック → <strong>マップ右側の敵侵攻ルート</strong> をクリックして偵察と削りを行いましょう！';
+    } else if (tut.step === 5) {
+      badge = '✅ 基本操作ガイド完了';
+      title = '見事な布陣です！ この調子で防衛戦を指揮してください';
+      desc = '本陣と支援班の回復が重なる理想の陣形＋航空偵察の準備が整いました。Wave 3・4では強力な増援も駆けつけます！';
+    }
+
+    this.elStage1Tut.innerHTML = `
+      <div class="tut-head">
+        <span class="tut-badge">${badge}</span>
+        <button class="tut-close" id="btn-tut-close" title="ガイドを閉じる">✕ 閉じる</button>
+      </div>
+      <div class="tut-title">${title}</div>
+      <div class="tut-desc">${desc}</div>
+      <div class="tut-progress">
+        <span class="${tut.sptDone >= tut.sptTotal ? 'done' : ''}">${tut.sptDone >= tut.sptTotal ? '✓' : '○'} 後衛SPT (${tut.sptDone}/${tut.sptTotal})</span>
+        <span class="${tut.grdDone >= tut.grdTotal ? 'done' : ''}">${tut.grdDone >= tut.grdTotal ? '✓' : '○'} 前衛GRD (${tut.grdDone}/${tut.grdTotal})</span>
+        <span class="${!tut.paused ? 'done' : ''}">${!tut.paused ? '✓' : '○'} 開戦</span>
+      </div>
+      ${actionBtn}
+    `;
+    this.elStage1Tut.classList.remove('hidden');
+
+    const btnClose = document.getElementById('btn-tut-close');
+    if (btnClose) {
+      btnClose.onclick = () => {
+        this.engine.dismissStage1Tutorial();
+        this.elStage1Tut.classList.add('hidden');
+      };
+    }
+    const btnResume = document.getElementById('btn-tut-resume');
+    if (btnResume) {
+      btnResume.onclick = () => {
+        if (this.engine.paused) this.callbacks.onTogglePause();
+      };
     }
   }
 
