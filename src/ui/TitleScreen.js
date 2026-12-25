@@ -670,10 +670,13 @@ window.TacticalGame.TitleScreen = class TitleScreen {
         </div>
       ` : `
         <div class="arcade-entry-box">
-          <label for="input-callsign">🕹️ RANKING NAME ENTRY（英数字 3〜10文字）</label>
+          <div style="font-size:11.5px;color:#fde68a;background:rgba(180,83,9,0.28);border:1px dashed #f59e0b;border-radius:5px;padding:5px 8px;margin-bottom:8px;text-align:left;">
+            🎁 <strong>ランキング登録特典：</strong>1回登録で防衛白書のHARD限定<strong>『クラウス准将 暗号電文 #00』を先行解禁</strong>！（空欄・仮名OK／そのままワンクリック登録可）
+          </div>
+          <label for="input-callsign">🕹️ RANKING NAME ENTRY（英数字 3〜10文字・空欄なら自動割当）</label>
           <div class="arcade-entry-row">
             <input id="input-callsign" class="arcade-input" type="text" maxlength="10" placeholder="ACE-01" value="COMMANDER" />
-            <button class="ctrl-btn accent large" id="btn-clear-register">🏆 ランキングへ登録</button>
+            <button class="ctrl-btn accent large" id="btn-clear-register">🏆 ワンクリック登録</button>
           </div>
         </div>
         <div class="clear-actions">
@@ -741,26 +744,41 @@ window.TacticalGame.TitleScreen = class TitleScreen {
     if (btnReg) {
       btnReg.onclick = async () => {
         const input = document.getElementById('input-callsign');
-        const name = input ? input.value.trim() : 'COMMANDER';
+        const autoTag = `ACE-${String(Math.floor(10 + Math.random() * 89))}`;
+        const name = (input && input.value.trim()) ? input.value.trim() : autoTag;
+        if (input && !input.value.trim()) input.value = name;
         btnReg.disabled = true;
         btnReg.textContent = '送信中...';
         const { entry } = this.campaign.addRankingEntry(name, sum);
         const online = window.TacticalGame.Online;
         let sentOnline = false;
+        let rankPos = null;
         if (online && online.isRankingEnabled()) {
           const runId = `${entry.date}_${entry.score}_${entry.sorties}`;
           const res = await online.submitScore(entry, runId);
           if (res.ok) {
             sentOnline = true;
+            rankPos = res.rankPosition || null;
             this.onlineRankingCache = null;
             this.rankingTab = 'ONLINE';
           }
         }
+        if (window.TacticalGame.ArchiveModal && window.TacticalGame.ArchiveModal.markTdRanked) {
+          window.TacticalGame.ArchiveModal.markTdRanked();
+        }
         if (online) {
           online.trackEvent('ranking_submit', { online: sentOnline, score: entry.score, difficulty: entry.difficulty });
         }
-        this.elClearModal.classList.add('hidden');
-        this.callbacks.onReturnToTitle('RANKING', entry.id);
+        const msgEl = document.getElementById('clear-share-msg');
+        if (msgEl) {
+          const posStr = rankPos ? `全国 第${rankPos}位` : '歴代司令官ボード';
+          msgEl.innerHTML = `📡 水瀬 栞：「司令官、${posStr}に記録されました！ 🎁 登録特典として白書の<strong>クラウス准将 暗号電文 #00</strong>を先行解禁しましたよ！」`;
+        }
+        btnReg.textContent = '✅ 登録完了！';
+        setTimeout(() => {
+          this.elClearModal.classList.add('hidden');
+          this.callbacks.onReturnToTitle('RANKING', entry.id);
+        }, 1200);
       };
     }
   }

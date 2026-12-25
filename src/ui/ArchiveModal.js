@@ -51,21 +51,45 @@ window.TacticalGame.ArchiveModal = class ArchiveModal {
     }
   }
 
-  // 機密欄（HARD以上クリアで解禁／未解禁時はロック表示）
+  static markTdRanked() {
+    try {
+      localStorage.setItem('td_rank_submitted', '1');
+      const key = 'mor826_multiverse_v1';
+      const empty = { taisei: { cleared: false, ritsuryo: false }, td: { cleared: false, hard: false }, cic: { cleared: false, hard: false } };
+      const raw = localStorage.getItem(key);
+      const st = raw ? Object.assign({}, empty, JSON.parse(raw)) : empty;
+      st.td = Object.assign({ cleared: false, hard: false }, st.td, { ranked: true, updatedAt: Date.now() });
+      localStorage.setItem(key, JSON.stringify(st));
+    } catch (e) {}
+  }
+
+  static isTdRanked() {
+    try {
+      if (ArchiveModal.isDebugPreview()) return true;
+      return localStorage.getItem('td_rank_submitted') === '1';
+    } catch (e) { return false; }
+  }
+
+  // 機密欄（HARD以上クリアで解禁／#00のみランキング登録特典で先行解禁／未解禁時はロック表示）
   renderSecretBlock(title, authorLabel, bodyHtml) {
-    if (this.unlockState.hardCleared) {
+    const isPreviewBonus = title && title.includes('#00') && ArchiveModal.isTdRanked();
+    if (this.unlockState.hardCleared || isPreviewBonus) {
+      const badge = (!this.unlockState.hardCleared && isPreviewBonus) ? '🎁 【ランキング登録特典・先行解禁】' : '🔓 【機密解禁】';
       return `
         <div class="arc-note arc-note-secret">
-          <div class="arc-note-head">🔓 【機密解禁】${title} <span class="arc-note-author">— ${authorLabel}</span></div>
+          <div class="arc-note-head">${badge}${title} <span class="arc-note-author">— ${authorLabel}</span></div>
           <div class="arc-note-body">${bodyHtml}</div>
         </div>
       `;
     }
+    const extraHint = (title && title.includes('#00'))
+      ? '<br>🏆 <strong>なお、スコアランキングへ1回登録するとこの暗号電文 #00 が即時先行解禁されます！</strong>'
+      : '';
     return `
       <div class="arc-note arc-note-locked">
         <div class="arc-note-head">🔒 【機密指定・閲覧制限】${title}</div>
         <div class="arc-note-body">
-          この暗号電文・検閲済み追記は <strong>HARD</strong> または <strong>VERY HARD</strong> でキャンペーンを完全制圧すると解禁されます。
+          この暗号電文・検閲済み追記は <strong>HARD</strong> または <strong>VERY HARD</strong> でキャンペーンを完全制圧すると解禁されます。${extraHint}
         </div>
       </div>
     `;
