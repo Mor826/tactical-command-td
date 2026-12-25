@@ -118,7 +118,7 @@ window.TacticalGame.ManualModal = class ManualModal {
       <div class="man-section">
         <h3>💡 攻略のコツ ＆ Chapter 2 ギミック</h3>
         <ul>
-          <li><strong>ショートカットキー</strong>：<code>Space</code>=戦術ポーズ ／ <code>1</code>=ゲーム速度切替 ／ <code>R</code>=偵察数値表示切替 ／ <code>Esc</code>=キャンセル・モーダル閉じ。</li>
+          <li><strong>ショートカットキー</strong>：<code>Space</code>=戦術ポーズ ／ <code>1〜9</code>=陸軍部隊選択 ／ <code>Q</code>=選択部隊スキル発動 ／ <code>A,S,D</code>=航空スロット ／ <code>X</code>=ゲーム速度切替 ／ <code>R</code>=偵察数値表示切替 ／ <code>Esc</code>=キャンセル・モーダル閉じ。</li>
           <li><strong>自軍本陣（HQ）の活用</strong>：本陣周囲（半径2.2マス）は常時微弱な自動修理・弾薬補給が稼働します。本部強化で<strong>近接防御(CIWS)</strong>を上げれば本陣空挺奇襲も迎撃可能！</li>
           <li><strong>敵航空爆撃（赤い着弾予告）</strong>：着弾するとダメージだけでなく<strong>最大HPの恒久損傷</strong>を受けます。範囲外へ退避するか、着弾予告中に<strong>味方戦闘機を派遣すると爆撃威力を-60%弱体化</strong>できます！</li>
           <li><strong>地形適性（A/B/C/-）</strong>：<strong>歩兵系</strong>は不整地でも減速せず山岳通行可（道路加速は控えめ）。<strong>61式・90式・10式戦車・99式自走砲・MLRS等</strong>は不整地で減速します。<strong>FH70牽引砲</strong>は山岳通行可＆建物目標へ特攻！</li>
