@@ -451,22 +451,29 @@ window.TacticalGame.ArchiveModal = class ArchiveModal {
           </table>
           <p>一方で、官僚主義の極みとして悪名高いのが<strong>装備調達の縦割り承認システム</strong>と、それに伴う<strong>「装備更新の慢性的な遅れ」</strong>である。5正面の広大な防衛網を維持する人件費・兵站費が財政を圧迫する中、大蔵・装備庁の認可である<strong>「Tier 2 特別換装チケット」「Tier 3 汎用開発設計書」「Tier 4 兵科専用試作設計書」</strong>の稟議が降りなければ上位兵器は量産されない。結果として、<strong>最新鋭の Tier 4（10式戦車・F-X・最新ロット大型FFM）は全体の1〜2割程度の虎の子に留まり、残りの大半は艦齢30年超の旧式艦やF-4EJ改・61式戦車を現場マイスターの延命魔改造でだましだまし現役運用している</strong>のが実態である。現場の司令官が血の滲む戦果で設計書を勝ち取って初めて、最新鋭機が配備されるのである。</p>
 
-          <h4>🌍 国際軍事力ランキング（リヴァイアサン戦役直前・防衛大推計 Top 10）</h4>
+          <h4>🌍 国際国力ランキング：軍事力・経済力・国民生活水準（リヴァイアサン戦役直前・防衛大推計 Top 10）</h4>
           <table class="arc-table">
             <thead>
-              <tr><th style="width:48px;">順位</th><th style="width:24%;">国名・勢力</th><th style="width:72px;">スコア</th><th>軍事力の特徴・強みと弱み</th></tr>
+              <tr>
+                <th style="width:44px;">軍事</th>
+                <th style="width:21%;">国名・勢力</th>
+                <th style="width:54px;">軍事力</th>
+                <th style="width:74px;">経済力<br><small>(GDP規模)</small></th>
+                <th style="width:74px;">生活水準</th>
+                <th>国力バランス・強みと弱み</th>
+              </tr>
             </thead>
             <tbody>
-              <tr><td><strong>1位</strong></td><td><strong>アメリカ合衆国</strong></td><td><strong>98.5</strong></td><td>二度の大戦を無傷の債権国で抜けた超大国。世界最強の空母機動部隊・戦略空軍を擁し、フィリピン〜グアム〜ハワイ線を維持。</td></tr>
-              <tr><td><strong>2位</strong></td><td><strong>人民帝国</strong></td><td><strong>92.0</strong></td><td>旧ソ連のウラル以東・中央アジアの資源＆設計局＋山海関以南＋旧仏印衛星圏を束ねる巨大大陸帝国。外洋海軍は日独に塞がれているが、<strong>圧倒的陸軍物量＋超兵器</strong>で単独2位。</td></tr>
-              <tr><td><strong>3位</strong></td><td><strong>北ドイツ連邦</strong><br><small>（プロイセン系譜）</small></td><td><strong>85.5</strong></td><td>東プロイセンまで地続きの領土＋欧州最強の重工業・陸軍・Uボート系潜水艦・青島＆南洋軍港を保持。質は世界最高峰。</td></tr>
-              <tr><td><strong>4位</strong></td><td><strong>日本立憲連邦（JPN）</strong></td><td><strong>83.0</strong></td><td>常備40〜45万人・大型FFM 60隻・潜水艦35隻・本格攻撃機＆台湾C4ISR半導体。<strong>GDP比3.5〜4.5%の重防衛費</strong>で世界4位を張るが、大型空母ゼロ・装備更新の遅れ・縦割り通信ラグが足枷。</td></tr>
-              <tr><td><strong>5位</strong></td><td><strong>西ロシア</strong><br><small>（旧ソ連・ウラル以西）</small></td><td><strong>76.0</strong></td><td>ウラル以東を人民帝国に吸い取られ極東も白軍に塞がれたが、モスクワ圏の重工業と戦略核・大規模陸軍は健在。</td></tr>
-              <tr><td><strong>6位</strong></td><td><strong>イギリス</strong></td><td><strong>72.5</strong></td><td>第一次大戦で帝国衰退が早まったものの、海洋海軍の伝統・戦略核・英領香港＆ジブラルタル等の要衝を維持する老練な大国。</td></tr>
-              <tr><td><strong>7位</strong></td><td><strong>フランス</strong></td><td><strong>68.0</strong></td><td>本土赤化→解放の傷と旧仏印喪失が響いたが、自由フランス帰還後に独自軍需産業で西欧の中核へ復帰（左派・スト文化で予算は常に紛糾）。</td></tr>
-              <tr><td><strong>8位</strong></td><td><strong>インド</strong></td><td><strong>66.5</strong></td><td>膨大な人口と陸軍を擁し、アケメネス朝後継を自称して中央アジアへ伸びてきた人民帝国を強く警戒して軍拡中。</td></tr>
-              <tr><td><strong>9位</strong></td><td><strong>南ドイツ連邦</strong><br><small>（バイエルン＋墺）</small></td><td><strong>59.0</strong></td><td>戦後民主化を経た中欧の工業大国。精密機械の潜在力は高いが、軍備は専守防衛寄り（北ドイツとは経済協調）。</td></tr>
-              <tr><td><strong>10位</strong></td><td><strong>中華民国</strong><br><small>（満洲・東北緩衝国）</small></td><td><strong>54.5</strong></td><td>米国資本と日独の後ろ盾を受けた山海関防衛の要。JPN縦貫鉄道の兵站網と米独装備で精強な防衛軍を維持。</td></tr>
+              <tr><td><strong>1位</strong></td><td><strong>アメリカ合衆国</strong></td><td><strong>98.5</strong></td><td><strong>98.0</strong> <small>(1位)</small></td><td><strong>89.5</strong> <small>(1位)</small></td><td>二度の大戦を無傷の債権国で抜けた絶対的超大国。世界最強の空母機動部隊・戦略空軍を擁し、フィリピン〜グアム〜ハワイ線を維持。</td></tr>
+              <tr><td><strong>2位</strong></td><td><strong>人民帝国</strong></td><td><strong>92.0</strong></td><td><strong>70.5</strong> <small>(4位)</small></td><td><strong>28.0</strong> <small>(10位)</small></td><td>満洲なし・主要港湾（旅順/青島/上海/香港）ゼロ・貿易封鎖のハンデを抱えつつ、<strong>国民を極貧の配給制へ追い込んでウラル以東・中央アジア資源を超兵器と陸軍物量へ全ツッパした軍事奇形国家</strong>。</td></tr>
+              <tr><td><strong>3位</strong></td><td><strong>北ドイツ連邦</strong><br><small>（プロイセン系譜）</small></td><td><strong>85.5</strong></td><td><strong>80.0</strong> <small>(3位)</small></td><td><strong>87.5</strong> <small>(2位)</small></td><td>東プロイセンまで地続きの領土＋欧州最強の重工業・陸軍・Uボート系潜水艦・青島＆南洋軍港を保持。高賃金とマイスター制度・健全財政で生活水準も世界2位。</td></tr>
+              <tr><td><strong>4位</strong></td><td><strong>日本立憲連邦（JPN）</strong></td><td><strong>83.0</strong></td><td><strong>84.0</strong> <small>(2位)</small></td><td><strong>83.0</strong> <small>(3位)</small></td><td>台湾半導体＋本土重工業＋北樺太資源で<strong>世界2位の経済大国</strong>。GDP比3.5〜4.5%の重防衛費で世界4位の軍事を張るが、重税・地域格差・日曜閉店法・装備更新の遅れが足枷。</td></tr>
+              <tr><td><strong>5位</strong></td><td><strong>西ロシア</strong><br><small>（旧ソ連・ウラル以西）</small></td><td><strong>76.0</strong></td><td><strong>52.0</strong> <small>(9位)</small></td><td><strong>61.0</strong> <small>(8位)</small></td><td>ウラル以東の資源地帯を人民帝国に吸い取られ経済は縮小したが、モスクワ圏の重工業と戦略核・大規模陸軍は健在。</td></tr>
+              <tr><td><strong>6位</strong></td><td><strong>イギリス</strong></td><td><strong>72.5</strong></td><td><strong>68.0</strong> <small>(5位)</small></td><td><strong>81.0</strong> <small>(4位)</small></td><td>帝国衰退は早まったものの、ロンドン金融＋英領香港＋上海共同租界のネットワークと戦略核を維持する老練な海洋大国。</td></tr>
+              <tr><td><strong>7位</strong></td><td><strong>フランス</strong></td><td><strong>68.0</strong></td><td><strong>63.5</strong> <small>(6位)</small></td><td><strong>78.5</strong> <small>(6位)</small></td><td>本土赤化→解放の傷と旧仏印喪失が響いたが自由仏帰還後に復興。手厚い福祉と引き換えにスト文化と財政難が慢性化。</td></tr>
+              <tr><td><strong>8位</strong></td><td><strong>インド</strong></td><td><strong>66.5</strong></td><td><strong>58.0</strong> <small>(8位)</small></td><td><strong>43.0</strong> <small>(9位)</small></td><td>膨大な人口と陸軍を擁する成長市場。アケメネス朝後継を自称して中央アジアへ伸びてきた人民帝国を強く警戒して軍拡中。</td></tr>
+              <tr><td><strong>9位</strong></td><td><strong>南ドイツ連邦</strong><br><small>（バイエルン＋墺）</small></td><td><strong>59.0</strong></td><td><strong>61.0</strong> <small>(7位)</small></td><td><strong>80.5</strong> <small>(5位)</small></td><td>第二次大戦の敗戦国。冷戦の盾は北ドイツが担ったため賠償免除の恩恵が薄く、チェコ・ハンガリー等への長期賠償と政治的しこりを引きずったが、精密機械・観光で現在は中欧の中堅先進国へ回復。</td></tr>
+              <tr><td><strong>10位</strong></td><td><strong>中華民国</strong><br><small>（満洲・東北緩衝国）</small></td><td><strong>54.5</strong></td><td><strong>47.5</strong> <small>(10位)</small></td><td><strong>74.0</strong> <small>(7位)</small></td><td>米国・北ドイツ資本のフロンティア投資とJPN縦貫鉄道が集中したアジア屈指の重工業ハブ。山海関防衛線の要。</td></tr>
             </tbody>
           </table>
 
@@ -531,6 +538,21 @@ window.TacticalGame.ArchiveModal = class ArchiveModal {
             <li><strong>薩長肥中央閥と旧幕府・奥羽傍流の地域格差：</strong>英雄となった司令官の活躍により軍内部の派閥人事は一時的に是正されたが、国家インフラ投資や経済中枢の偏在は150年の蓄積ゆえに容易には解消されていない。</li>
             <li><strong>常時GDP比4%前後の重防衛費と「装備更新の遅れ」：</strong>平時から<strong>国防費が対GDP比 3.5〜4.5%という異常な重負担</strong>が国家財政を圧迫し続けているうえ、超兵器迎撃のために投入された莫大な戦時国債と5正面要衝の維持費、さらに硬直した設計書承認制による<strong>装備更新の慢性的な遅れ（老朽艦・老朽機の延命依存）</strong>が、次世代の納税者へ重くのしかかっている。</li>
           </ol>
+          <h4>📉 主要国 政府負債（対GDP比）ワースト比較 — 戦時国債と5正面防衛の重荷</h4>
+          <table class="arc-table">
+            <thead>
+              <tr><th style="width:82px;">負債順位</th><th style="width:22%;">国名・勢力</th><th style="width:110px;">対GDP比</th><th>財政状況の背景</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>ワースト1位</strong></td><td><strong>日本立憲連邦（JPN）</strong></td><td><strong>195%</strong><br><small>(戦役後 <strong>235%超</strong>)</small></td><td><strong>5正面要衝の常時防衛（GDP比3.5〜4.5%）＋リヴァイアサン戦役の戦時国債</strong>。国内貯蓄と台湾・本土重工業の信用で円建て消化できているが、大蔵省が鬼のように空母と設計書を却下する最大の元凶。</td></tr>
+              <tr><td><strong>2位</strong></td><td><strong>フランス</strong></td><td><strong>165%</strong></td><td>第一次大戦の賠償金ゼロ＋本土赤化＆解放の戦災復興費＋左派政権の福祉バラ撒き。</td></tr>
+              <tr><td><strong>3位</strong></td><td><strong>人民帝国</strong></td><td><strong>155%</strong> <small>(推計)</small></td><td>清朝の対外債務は踏み倒したが、超兵器開発と広大な内陸・旧仏印の治安維持費で国内金融が限界寸前。</td></tr>
+              <tr><td><strong>4位</strong></td><td><strong>イギリス</strong></td><td><strong>130%</strong></td><td>二度の大戦の対米戦債と海外要衝維持のツケ。</td></tr>
+              <tr><td><strong>5位</strong></td><td><strong>アメリカ合衆国</strong></td><td><strong>115%</strong></td><td>基軸通貨ドルの特権と世界最強の空母機動部隊・西太平洋防衛費。</td></tr>
+              <tr><td><strong>6位</strong></td><td><strong>南ドイツ連邦</strong></td><td><strong>108%</strong></td><td>第二次大戦の敗戦国としてチェコ・ハンガリー等への長期賠償公債を背負い（冷戦の盾は北ドイツが担ったため免除されず）、戦後清算のツケが今なお財政に残存。</td></tr>
+              <tr><td><em>参考(健全)</em></td><td><strong>北ドイツ連邦</strong></td><td><strong>78%</strong></td><td>プロイセン流の厳格な緊縮財政規律（「黒いゼロ」）を徹底し、重防衛費と主要国トップクラスの健全財政を両立。</td></tr>
+            </tbody>
+          </table>
           ${this.renderMinaseNote('戦争に勝っても、お役所仕事と予算の壁はしぶとく残るんですよね……。でも、私たちが現場で証明した「出自や派閥じゃなく、実力と連携で国を守る」という実績だけは、誰にも消せません。')}
         `,
       },
