@@ -135,12 +135,12 @@ window.TacticalGame.ArchiveModal = class ArchiveModal {
             <circle cx="268" cy="112" r="3" fill="#4ade80"/>
             <text x="274" y="115" fill="#bbf7d0" font-size="8" font-family="Meiryo,sans-serif">ウラジオストク</text>
 
-            <!-- 朝鮮保護国 -->
+            <!-- 朝鮮（戦後保護国解消・親JPN同盟国） -->
             <path d="M206,126 L242,126 L252,162 L240,196 L216,198 L206,168 Z" fill="#334155" stroke="#94a3b8" stroke-width="1.1"/>
             <text x="225" y="160" fill="#e2e8f0" font-size="9" font-weight="bold" font-family="Meiryo,sans-serif" text-anchor="middle">朝鮮</text>
-            <text x="225" y="172" fill="#cbd5e1" font-size="8" font-family="Meiryo,sans-serif" text-anchor="middle">保護国</text>
+            <text x="225" y="172" fill="#cbd5e1" font-size="7.2" font-family="Meiryo,sans-serif" text-anchor="middle">(親JPN同盟)</text>
 
-            <!-- 旅順〜釜山 縦貫鉄道ライン -->
+            <!-- 旅順〜釜山 縦貫鉄道ライン（株式保有） -->
             <path d="M188,144 L216,154 L236,190" fill="none" stroke="#facc15" stroke-width="2" stroke-dasharray="4,2"/>
             <!-- 旅順（JPN軍港） -->
             <circle cx="186" cy="144" r="4.5" fill="#facc15" stroke="#0f172a" stroke-width="1"/>
@@ -153,11 +153,11 @@ window.TacticalGame.ArchiveModal = class ArchiveModal {
             <text x="170" y="233" fill="#fbcfe8" font-size="7.6" font-weight="bold" font-family="Meiryo,sans-serif" text-anchor="end">◆上海(共同租界)</text>
             <rect x="136" y="280" width="6.5" height="6.5" transform="rotate(45 139 283)" fill="#f472b6" stroke="#0f172a" stroke-width="0.9"/>
             <text x="131" y="286" fill="#fbcfe8" font-size="7.6" font-weight="bold" font-family="Meiryo,sans-serif" text-anchor="end">◆香港(英領)</text>
-            <!-- 釜山・済州島（JPN海峡拠点） -->
+            <!-- 釜山（軍港使用権）＆ 済州島（JPN領） -->
             <circle cx="238" cy="191" r="3.8" fill="#facc15" stroke="#0f172a" stroke-width="1"/>
-            <text x="244" y="194" fill="#fde047" font-size="8" font-weight="bold" font-family="Meiryo,sans-serif">釜山</text>
-            <ellipse cx="222" cy="208" rx="5.5" ry="3" fill="#facc15" stroke="#0f172a" stroke-width="0.8"/>
-            <text x="214" y="218" fill="#fde047" font-size="7.8" font-family="Meiryo,sans-serif" text-anchor="end">済州島(JPN)</text>
+            <text x="244" y="194" fill="#fde047" font-size="7.6" font-weight="bold" font-family="Meiryo,sans-serif">釜山(使用権)</text>
+            <ellipse cx="222" cy="208" rx="5.5" ry="3" fill="#2563eb" stroke="#93c5fd" stroke-width="0.9"/>
+            <text x="214" y="218" fill="#93c5fd" font-size="7.8" font-weight="bold" font-family="Meiryo,sans-serif" text-anchor="end">済州島(JPN領)</text>
 
             <!-- 蝦夷・樺太自治邦（北樺太・千島・北海道） -->
             <path d="M352,14 L366,18 L368,66 L354,68 L348,38 Z" fill="#1d4ed8" stroke="#60a5fa" stroke-width="1.2"/>
@@ -377,7 +377,7 @@ window.TacticalGame.ArchiveModal = class ArchiveModal {
             <li><strong>日清戦争（1894–1895）と「日独ダブルゲート」：</strong>プロイセン直伝の陸軍ドクトリンで勝利し、琉球帰属・朝鮮独立・台湾獲得に加え、ドイツが同盟国であるため<strong>三国干渉が起きず遼東半島（旅順）を確保</strong>。同時期にドイツが対岸の<strong>山東半島（青島）</strong>を租借したことで、渤海湾を挟み込む「日独共同防衛ゲート」が完成した。</li>
             <li><strong>日露戦争（1904–1905）— 海軍劣化の辛勝と国産自前主義への覚醒：</strong>旅順をすでに保有しドイツが欧州でロシアを牽制したため陸戦は優勢だった一方、日英同盟がなく英国から主力戦艦を買えなかった日本海軍は劣勢を強いられた。対バルチック艦隊決戦は機雷原・夜間水雷・旅順要塞砲を総動員して突破を阻止したものの、<strong>主力艦の大半を失うボロボロの辛勝</strong>に終わる。このトラウマから「二度と外国造船所に頼らない」という<strong>国産重工業・兵器自前主義</strong>が国是として刻まれた。戦後、大蔵省の財政現実主義から朝鮮は直接併合せず、<strong>釜山・済州島と旅順接続用の縦貫鉄道のみを押さえる保護国</strong>に留めた。さらに満洲奥地の経済開発も自前投資の赤字を避けるため<strong>米国資本（ハリマン鉄道構想の延長）およびドイツ資本へ門戸開放</strong>され、「旅順軍港・縦貫鉄道を守るJPN軍＝満洲の米独資本を守る防波堤」という協調構造が確立した（のちの国共内戦で満洲へ撤退した中華民国・東北緩衝国の後ろ盾となる）。</li>
             <li><strong>第一次世界大戦（1914–1918）— ウラジオストク攻略と北ドイツの存続：</strong>ドイツ側で東アジア限定参戦。寒冷地適性の高い<strong>奥羽・北越自治邦（旧幕府・会津・長岡系譜）の師団</strong>を主力に<strong>ウラジオストク攻略・北樺太確保・ハバロフスク手前でのシベリア鉄道遮断</strong>を達成し、米英からの対露補給路を断った。早期崩壊したロシアは西側が赤化（ソ連化）したが、極東には<strong>経済自立のためウラジオストクを返還した親日独の「白軍緩衝国」</strong>を樹立し、日本は<strong>北樺太・千島の帰属を確定</strong>。欧州ではドイツ帝国が崩壊を免れ痛み分け講和へ持ち込んだものの、オーストリア帝国崩壊の余波でドイツは南北に分裂——<strong>旧プロイセン中心の「北ドイツ関税同盟圏（クラウス准将の母国直系）」</strong>が規律ある立憲国家として存続する一方、南ドイツ・オーストリア圏が戦後混乱で過激ファシズム化した。</li>
-            <li><strong>第二次世界大戦（1939–1945）と「ジブラルタル型」要衝＆連邦自治邦の維持：</strong>第一次大戦で賠償金を得られず世界恐慌で破綻した<strong>フランス本土が赤化革命</strong>（旧共和派は北アフリカ等の旧植民地へ逃れ<strong>「自由フランス」</strong>を樹立）、内陸で困窮した<strong>南ドイツ諸邦もドイツ帝国から離脱してオーストリアと合邦（アンシュルス）</strong>し、急進ファシズム化してチェコ・ハンガリー・バルカンへ進出する「中欧帝国」化を図った。1939年、<strong>西の赤化フランス×東の赤化ソ連による北ドイツ東西挟み撃ち</strong>に南独中欧帝国（＋イタリア）が絡む三つ巴の大戦が勃発すると、欧州赤化を恐れた英米・自由フランスが防波堤たる<strong>北ドイツ連邦＆JPN</strong>へ全面協調・航空機支援へ踏み切った。東アジアで日本は、盟友・北ドイツ連邦（青島駐留軍）とともに赤化ソ連および大陸赤色勢力の侵攻を迎え撃ち、要衝を守り抜いた。1945年に赤化フランスと南独ファシズムが崩壊すると、フランスは自由フランスが本土復帰して民主化、南独側はチェコ・バルカンを手放しオーストリアと共に民主的な<strong>『南ドイツ連邦』</strong>として独立（緩やかな中欧経済圏で協調）。ヴェルサイユ条約によるポーランド回廊の分断もソ連によるベルリン占領も存在しないため、同盟国は<strong>『北ドイツ連邦（プロイセン系譜）』として21世紀の現在もベルリン〜ダンツィヒ〜東プロイセン（ケーニヒスベルク）・シュレージエンまで地続きの領土を保持</strong>している（クラウス准将も東プロイセン出身の生粋のプロイセン軍人）。戦後の日本は国名を<strong>『日本立憲連邦（JPN）』</strong>へ穏健移行したが、敗戦していない以上、正当に帰属した領土や軍事上の生命線を手放す理由はなかった。日清戦争で正式帰属した<strong>台湾は「台湾自治邦（台北帝国大学系譜の半導体・C4ISR電子戦R&amp;D拠点）」</strong>、第一次大戦で確定した<strong>北樺太・千島は「蝦夷・樺太自治邦」</strong>として連邦構成邦に留まり、戦後の国共内戦では国民党・旧共和派が米・日・独の後ろ盾がある<strong>満洲へ撤退して『中華民国（東北緩衝国）』を樹立</strong>（清朝の対外債務と条約義務を履行し続けたため国際的に正統継承国として承認）。一方、山海関以南と旧仏印を実効支配した<strong>大陸赤色政権</strong>は国際的非承認のまま孤立したが、<strong>冷戦後の旧ソ連解体期にウラル以東（シベリア）および中央アジア一帯の資源と旧設計局までも吸収・統合した巨大な謎の内陸国家（のちの『人民帝国』）</strong>へと変貌を遂げた。さらに<strong>渤海湾を挟む「旅順軍港（JPN）× 青島軍港（同盟国）」、第一次大戦で日独が守り抜いた同盟国の「南洋諸島・旧植民地系軍港（太平洋補給拠点）」、および対馬海峡の「釜山・済州島軍港＆縦貫鉄道利権」も英国のジブラルタルと同様に21世紀の現在も確保し続けている</strong>（※青島に同盟国極東駐留軍が存在したからこそChapter 2でクラウス准将の反攻作戦が成立し、同時にウラル以東の資源を得ながらも喉元と海洋出口を押さえられ続けた人民帝国が超兵器開発へ走った歴史的必然ともなった）。アメリカ占領を経なかったため、150年間途切れぬ<strong>「中欧（ドイツ）文化×幕末連邦諸邦」</strong>の独自社会がそのまま現代へ到達した。</li>
+            <li><strong>第二次世界大戦（1939–1945）と「ジブラルタル型」要衝＆連邦自治邦の維持：</strong>第一次大戦で賠償金を得られず世界恐慌で破綻した<strong>フランス本土が赤化革命</strong>（旧共和派は北アフリカ等の旧植民地へ逃れ<strong>「自由フランス」</strong>を樹立）、内陸で困窮した<strong>南ドイツ諸邦もドイツ帝国から離脱してオーストリアと合邦（アンシュルス）</strong>し、急進ファシズム化してチェコ・ハンガリー・バルカンへ進出する「中欧帝国」化を図った。1939年、<strong>西の赤化フランス×東の赤化ソ連による北ドイツ東西挟み撃ち</strong>に南独中欧帝国（＋イタリア）が絡む三つ巴の大戦が勃発すると、欧州赤化を恐れた英米・自由フランスが防波堤たる<strong>北ドイツ連邦＆JPN</strong>へ全面協調・航空機支援へ踏み切った。東アジアで日本は、盟友・北ドイツ連邦（青島駐留軍）とともに赤化ソ連および大陸赤色勢力の侵攻を迎え撃ち、要衝を守り抜いた。1945年に赤化フランスと南独ファシズムが崩壊すると、フランスは自由フランスが本土復帰して民主化、南独側はチェコ・バルカンを手放しオーストリアと共に民主的な<strong>『南ドイツ連邦』</strong>として独立（緩やかな中欧経済圏で協調）。ヴェルサイユ条約によるポーランド回廊の分断もソ連によるベルリン占領も存在しないため、同盟国は<strong>『北ドイツ連邦（プロイセン系譜）』として21世紀の現在もベルリン〜ダンツィヒ〜東プロイセン（ケーニヒスベルク）・シュレージエンまで地続きの領土を保持</strong>している（クラウス准将も東プロイセン出身の生粋のプロイセン軍人）。戦後の日本は国名を<strong>『日本立憲連邦（JPN）』</strong>へ穏健移行したが、敗戦していない以上、正当に帰属した領土や軍事上の生命線を手放す理由はなかった。日清戦争で正式帰属した<strong>台湾は「台湾自治邦（台北帝国大学系譜の半導体・C4ISR電子戦R&amp;D拠点）」</strong>、第一次大戦で確定した<strong>北樺太・千島は「蝦夷・樺太自治邦」</strong>として連邦構成邦に留まり、戦後の国共内戦では国民党・旧共和派が米・日・独の後ろ盾がある<strong>満洲へ撤退して『中華民国（東北緩衝国）』を樹立</strong>（清朝の対外債務と条約義務を履行し続けたため国際的に正統継承国として承認）。一方、山海関以南と旧仏印を実効支配した<strong>大陸赤色政権</strong>は国際的非承認のまま孤立したが、<strong>冷戦後の旧ソ連解体期にウラル以東（シベリア）および中央アジア一帯の資源と旧設計局までも吸収・統合した巨大な謎の内陸国家（のちの『人民帝国』）</strong>へと変貌を遂げた。さらに<strong>渤海湾を挟む「旅順軍港（JPN）× 青島軍港（同盟国）」、第一次大戦で日独が守り抜いた同盟国の「南洋諸島・旧植民地系軍港（太平洋補給拠点）」、および対馬海峡の「済州島（JPN領）」も英国のジブラルタルと同様に21世紀の現在も確保し続けている</strong>（なお<strong>朝鮮は戦後に保護国化を正式解消して親JPN同盟国へ移行</strong>したが、大蔵省が戦前の鉄道・港湾インフラ投資の財産権清算を盾に交渉し、運営権返還の対価として<strong>「鉄道会社の株式」「釜山軍港の恒久使用権」、そして「済州島の正式帰属」</strong>をきっちり確保した。当時の大蔵省主計官は回顧録に<em>「赤字の統治コストは綺麗に手放し、配当と軍港と海峡の鍵だけを受け取る――これぞ財政的勝利である」</em>と記している）。（※青島に同盟国極東駐留軍が存在したからこそChapter 2でクラウス准将の反攻作戦が成立し、同時にウラル以東の資源を得ながらも喉元と海洋出口を押さえられ続けた人民帝国が超兵器開発へ走った歴史的必然ともなった）。アメリカ占領を経なかったため、150年間途切れぬ<strong>「中欧（ドイツ）文化×幕末連邦諸邦」</strong>の独自社会がそのまま現代へ到達した。</li>
           </ul>
           ${this.renderWorldMapsHtml()}
           ${this.renderMinaseNote('防衛大の戦史講義で必ず習うやつですね。「長岡のガトリング陣地で正面を止めて、側面から切り込み隊で叩く」って……よく考えたら、私たちの部隊がやってる「前衛で足止めして側面・後方（FLANK/BACK）から叩く戦術」とそっくりじゃないですか！？')}
@@ -797,38 +797,46 @@ window.TacticalGame.ArchiveModal = class ArchiveModal {
             </tbody>
           </table>
 
-          <h4>⚔️ おまけ：3世界線 軍事力スコア（陸・海・空内訳）＆ 防衛費対GDP比 比較（100点満点基準）</h4>
+          <h4>⚔️ おまけ：3世界線 4大指標『名目 vs 実態』完全比較（軍事［陸海空］・経済・生活水準・政府負債）</h4>
           <table class="arc-table">
             <thead>
               <tr>
-                <th style="width:15%;">世界線</th>
-                <th style="width:14%;">総合（公式/実戦）</th>
-                <th style="width:18%;">陸・海・空 内訳</th>
-                <th style="width:17%;">防衛費（対GDP比）</th>
-                <th style="width:36%;">軍事アナリスト寸評</th>
+                <th style="width:13%;">指標</th>
+                <th style="width:29%;">⛩ ERE（東方律令皇国）</th>
+                <th style="width:29%;">⚙ JPN（日本立憲連邦）</th>
+                <th style="width:29%;">🕊 CIC（独立市民連邦）</th>
               </tr>
             </thead>
             <tbody>
               <tr>
-                <th>⛩ ERE<br><small>（東方律令皇国）</small></th>
-                <td>公式 <strong>64.0</strong><br><small>外洋 35<br>本土 <strong>95+</strong></small></td>
-                <td>陸：<strong>62</strong> <small>(本土96)</small><br>海：<strong>66</strong> <small>(沿岸95)</small><br>空：<strong>64</strong> <small>(分散86)</small></td>
-                <td><strong>算出不能</strong><br><small>IMF推計 0.8〜1.0%<br>（雑徭込 実質2.5〜3.0%）</small></td>
-                <td>外洋投射力ゼロのため公式スコアは中堅扱いだが、本土防衛戦では潜水艦60隻・重PC 150隻・数百万の対熊郷土軍・完全自給自足で<strong>「算出不能（Do Not Invade）」</strong>のバグ値へ跳ね上がる。</td>
+                <th>⚔️ 軍事力<br><small>(陸・海・空)</small></th>
+                <td><strong>名目：64.0</strong> <small>(陸62/海66/空64)</small><br><strong>実態：外洋 35 ／ 本土 95+</strong><br><small>本土防衛時は潜60隻・重PC150隻・数百万の対熊郷土軍で「算出不能（Do Not Invade）」</small></td>
+                <td><strong>名目：83.0</strong> <small>(陸88/海82/空79)</small><br><strong>実態：80〜85</strong><br><small>5正面要衝と常備45万人の正統派ハードパワー。ただし更新遅れと縦割り通信ラグあり</small></td>
+                <td><strong>名目：79.0</strong> <small>(陸74/海84［空母］/空79)</small><br><strong>実態：42.0</strong> <small>(閻魔帳戦区のみ75)</small><br><small>空母込みカタログは立派だが、燃料節約令・誤報・広報直電で実戦は大暴落</small></td>
               </tr>
               <tr>
-                <th>⚙ JPN<br><small>（日本立憲連邦）</small></th>
-                <td>公式 <strong>83.0</strong><br><small>実戦 <strong>80〜85</strong></small></td>
-                <td>陸：<strong>88</strong> <small>(正面最強)</small><br>海：<strong>82</strong> <small>(FFM60+潜35)</small><br>空：<strong>79</strong> <small>(更新遅れ減点)</small></td>
-                <td><strong>3.5〜4.5%</strong><br><small>（有事は戦時国債で増）</small></td>
-                <td>5正面要衝と常備40〜45万人を税金と国債で正直に維持する陸軍主軸の正統派ハードパワー大国。大蔵省が吐血しながら大型空母却下・設計書承認制・老朽機延命で支えている。</td>
+                <th>🛡️ 防衛費<br><small>(対GDP比)</small></th>
+                <td><strong>名目：算出不能</strong> <small>(IMF推計 0.8〜1.0%)</small><br><strong>実態：実質 2.5〜3.0%</strong><br><small>国庫支出は極小だが、無償の『里の雑徭』と『おこころざし』で国民が時間と労力で現物払い</small></td>
+                <td><strong>名目・実態：3.5〜4.5%</strong><br><small>（有事は戦時国債でさらに膨張）</small><br><small>3世界線で最も正直かつ重すぎる軍費。大蔵省が吐血しながら大型空母却下・設計書承認制で抑制</small></td>
+                <td><strong>名目：1.2〜1.8%</strong> <small>(選挙毎に乱高下)</small><br><strong>実態：実質 2.5%超</strong><br><small>現場の燃料・弾薬を削りつつ、空母等の利権調達は別会計へ付け替え</small></td>
               </tr>
               <tr>
-                <th>🕊 CIC<br><small>（独立市民連邦）</small></th>
-                <td>公式 <strong>79.0</strong><br><small>実戦 <strong>42.0</strong><br>(閻魔帳戦区75)</small></td>
-                <td>陸：<strong>74</strong> <small>(実戦46)</small><br>海：<strong>84</strong> <small>(実戦38・空母)</small><br>空：<strong>79</strong> <small>(実戦42)</small></td>
-                <td><strong>1.2〜1.8%</strong><br><small>（別会計の利権調達込<br>実質 2.5%超）</small></td>
-                <td>SNS映えと多国籍企業利権でピカピカの空母を揃えてカタログ海軍は最強だが、選挙のたびに現場の燃料・弾薬を削減。実戦では誤報・広報直電・燃料不足で半壊する見掛け倒し軍隊。</td>
+                <th>💰 経済力<br><small>(GDP規模)</small></th>
+                <td><strong>名目：算出不能</strong> <small>(IMF推計 世界3〜30位／市場分 55.0)</small><br><strong>実態：78.0</strong><br><small>おこめ券・無償雑徭がGDPに乗らず貧しく見えるが、自給と職人経済の実物国富は超堅実</small></td>
+                <td><strong>名目：84.0</strong> <small>(約8兆ドル級)</small><br><strong>実態：82.0（実体経済3国トップ）</strong><br><small>本土重工業＋台湾半導体＋北樺太資源。水増しなしの真面目な実体経済大国</small></td>
+                <td><strong>名目：91.0（約11.5兆ドル・3国トップ）</strong><br><strong>実態：54.0</strong> <small>(国内実体経済)</small><br><small>極東タックスヘイブンで多国籍企業の帳簿利益が集積し名目だけ世界2位級だが国内中産層は空洞化</small></td>
+              </tr>
+              <tr>
+                <th>🏡 国民生活<br>水準</th>
+                <td><strong>名目：60.0</strong> <small>(貨幣所得のみ)</small><br><strong>実態：物質・治安 89.0</strong><br><small>※ただし<strong>「匿名で放っておかれる自由」は 15.0</strong>（徳ハンターと週末巻狩りの静かな息苦しさ）</small></td>
+                <td><strong>名目：83.0</strong> <small>(世界3位)</small><br><strong>実態：80.0</strong><br><small>治安・医療・インフラは最高峰だが、重税・地域格差・日曜閉店法・学閥肩書社会が重荷</small></td>
+                <td><strong>名目：92.0</strong> <small>(平均7.4万ドル・欧米10大指標トップ級)</small><br><strong>実態：上位1% 98 ／ 一般在来層 44</strong><br><small>中央値1.8〜2.2万ドル・実効負担70〜80%・無償病院2年待ち・学級崩壊の極端な二極化</small></td>
+              </tr>
+              <tr>
+                <th>📉 政府負債<br><small>(対GDP比)</small></th>
+                <td><strong>名目：算出不能</strong> <small>(表面約40%)</small><br><strong>実態：実質 0%</strong><br><small>金利0%国債＋債権者が徳のため償還放棄。代わりに国民が雑徭で現物払い</small></td>
+                <td><strong>名目・実態：195%</strong> <small>(戦役後 <strong>235%超</strong>)</small><br><small>粉飾なしの正直な借金（主要国ワースト1位）。国内貯蓄と重工業信用で円建て消化中</small></td>
+                <td><strong>名目：95%</strong> <small>(タックスヘイブンGDPで分母水増し)</small><br><strong>実態：260%超（破綻ループ）</strong><br><small>国内実体経済ベースでは常時破綻寸前。定期的に「社会の敵」から財産没収＆看板掛け替え</small></td>
               </tr>
             </tbody>
           </table>
