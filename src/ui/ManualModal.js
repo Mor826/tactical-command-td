@@ -116,6 +116,16 @@ window.TacticalGame.ManualModal = class ManualModal {
       </div>
 
       <div class="man-section">
+        <h3>🔤 ミリタリー略語ミニ辞典（初見向け）</h3>
+        <ul class="man-list">
+          <li><strong>C4ISR</strong>：指揮・統制・通信・情報・監視・偵察を統合した現代戦術ネットワークのこと。</li>
+          <li><strong>IFV / MLRS / SAM / AWACS</strong>：IFV＝歩兵戦闘車、MLRS＝多連装ロケット、SAM＝地対空ミサイル、AWACS＝早期警戒管制機。</li>
+          <li><strong>CIWS / ATGM / FCS</strong>：CIWS＝本陣近接防御機銃、ATGM＝対戦車ミサイル、FCS＝射撃管制装置。</li>
+          <li><strong>TX / CD / CAP / CR / NO-FLY</strong>：TX＝通信送信中、CD＝航空機再出撃待ち時間、CAP＝陸軍編成コスト上限、CR＝作戦資金、NO-FLY＝暴風による航空機出撃不可警報。</li>
+        </ul>
+      </div>
+
+      <div class="man-section">
         <h3>💡 攻略のコツ ＆ Chapter 2 ギミック</h3>
         <ul>
           <li><strong>ショートカットキー</strong>：<code>Space</code>=戦術ポーズ ／ <code>1〜9</code>=陸軍部隊選択 ／ <code>Q</code>=選択部隊スキル発動 ／ <code>A,S,D</code>=航空スロット ／ <code>X</code>=速度切替(1x/2x)・<code>Shift+X</code>=0.5xスロー ／ <code>R</code>=偵察数値表示切替 ／ <code>Esc</code>=キャンセル・モーダル閉じ。</li>

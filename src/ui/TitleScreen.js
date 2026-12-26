@@ -86,7 +86,7 @@ window.TacticalGame.TitleScreen = class TitleScreen {
       : '';
     this.elPanel.innerHTML = `
       <div class="title-hero">
-        <div class="title-eyebrow">WORLDLINE-B [JPN] // C4ISR REAL-TIME TACTICAL DEFENSE</div>
+        <div class="title-eyebrow" title="C4ISR：指揮・統制・通信・情報・監視・偵察を統合した現代戦術システム">WORLDLINE-B [JPN] // C4ISR REAL-TIME TACTICAL DEFENSE</div>
         <h1 class="title-logo">TACTICAL COMMAND</h1>
         <p class="title-tagline">偵察・通信ラグ・兵站・指揮官育成が交錯する現代戦術タワーディフェンス <span style="opacity:0.75;font-size:11px;">（単体完結でプレイ可能）</span></p>
         ${topRank ? `<div class="title-hi-score">HI-SCORE &nbsp; <span>${Number(topRank.score || 0).toLocaleString()}</span> &nbsp; <small>BY ${this.escapeHtml(topRank.callsign)} [${this.escapeHtml(topRank.difficulty)}]</small></div>` : ''}
@@ -124,7 +124,7 @@ window.TacticalGame.TitleScreen = class TitleScreen {
 
       ${mvBadgeHtml}
       <div class="title-footer-meta">
-        <span><strong>TACTICAL COMMAND</strong> v1.5.1 <small style="color:#38bdf8;">[JPN]</small></span>
+        <span><strong>TACTICAL COMMAND</strong> v1.5.2 <small style="color:#38bdf8;">[JPN]</small></span>
         <button class="ctrl-btn" id="btn-title-portrait-mode" style="padding:2px 10px;font-size:11px;" title="指揮官ポートレートを『美麗イラスト』と『高密度ベクターSVG』で切り替えます">${window.TacticalGame.getPortraitMode && window.TacticalGame.getPortraitMode() === 'svg' ? '🔷 顔グラ: ベクターSVG' : '🖼️ 顔グラ: イラスト'}</button>
         <button class="ctrl-btn" id="btn-title-opening" style="padding:2px 10px;font-size:11px;">🎬 OPENING</button>
         ${hasCh1Cleared ? '<button class="ctrl-btn" id="btn-title-ch1-interlude" style="padding:2px 10px;font-size:11px;">🎬 CH.1幕間</button>' : ''}

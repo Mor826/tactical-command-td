@@ -1042,7 +1042,7 @@ window.TacticalGame.IntermissionUI = class IntermissionUI {
               <span class="tt-upg-cap">改造上限 Lv.${maxUpg}</span>
             </div>
             <div class="tt-node-name">${def.icon} ${def.name}</div>
-            <div class="tt-node-spec">${branch.domain === 'army' ? `コスト:${def.cost} / HP:${def.maxHp} / 火力:${def.attack}` : `CD:${def.cooldown}s / 火力:${def.attack}`}</div>
+            <div class="tt-node-spec" title="${branch.domain === 'army' ? '戦場への配備コスト・最大耐久・攻撃力' : 'CD（クールダウン）：再出撃までの補給待ち時間'}">${branch.domain === 'army' ? `コスト:${def.cost} / HP:${def.maxHp} / 火力:${def.attack}` : `CD:${def.cooldown}s / 火力:${def.attack}`}</div>
             <div class="tt-node-desc">${def.roleDesc}</div>
             ${actionHtml}
           </div>
@@ -1266,8 +1266,8 @@ window.TacticalGame.IntermissionUI = class IntermissionUI {
       <div class="im-section">
         <div class="im-section-title">
           <span>
-            陸軍部隊編成（枠: ${activeArmyCount} / 12 ｜ 編成コスト:
-            <strong style="color:${isOverCap ? '#ef4444' : '#22c55e'}">${armyCostTotal} / ${armyCostCap} CAP</strong>）
+            陸軍部隊編成（枠: ${activeArmyCount} / 12 ｜ <span title="CAP（キャパシティ）：出撃編成に組み込める陸軍部隊コストの合計上限。本部強化で拡張可能">編成コスト</span>:
+            <strong style="color:${isOverCap ? '#ef4444' : '#22c55e'}" title="CAP上限を超えると出撃できません">${armyCostTotal} / ${armyCostCap} CAP</strong>）
           </span>
           <span class="im-hint">${isOverCap ? '⚠ CAP超過中！編成を外すか本部強化でCAPを拡張してください' : '軽量部隊を多く並べるか、精鋭部隊を少数組むか自由に編成できます'}</span>
         </div>

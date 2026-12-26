@@ -28,7 +28,7 @@
     if (archiveLoading) return;
     archiveLoading = true;
     const sc = document.createElement('script');
-    sc.src = 'src/ui/ArchiveModal.js?v=20261226v151';
+    sc.src = 'src/ui/ArchiveModal.js?v=20261226v152';
     sc.onload = () => {
       archiveLoading = false;
       showNow();
