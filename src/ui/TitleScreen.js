@@ -77,21 +77,25 @@ window.TacticalGame.TitleScreen = class TitleScreen {
     const archiveState = this.campaign.getArchiveUnlockState();
     const archiveUnlocked = archiveState.normalCleared || isDebug;
     const archiveHard = archiveState.hardCleared || isDebug;
-    const mvBadgeHtml = (window.TacticalGame.ArchiveModal && window.TacticalGame.ArchiveModal.renderMultiverseBadgeHtml)
-      ? window.TacticalGame.ArchiveModal.renderMultiverseBadgeHtml()
+    const hasCh1Cleared = isDebug || archiveUnlocked || window.TacticalGame.SAVE_SLOTS.some((slotId) => {
+      const d = this.campaign.peekSlot(slotId);
+      return Boolean(d && ((d.clearedStageIds || []).includes('stage_09') || d.campaignCleared));
+    });
+    const mvBadgeHtml = (window.TacticalGame.CampaignState && window.TacticalGame.CampaignState.renderMultiverseBadgeHtml)
+      ? window.TacticalGame.CampaignState.renderMultiverseBadgeHtml()
       : '';
     this.elPanel.innerHTML = `
       <div class="title-hero">
         <div class="title-eyebrow">WORLDLINE-B [JPN] // C4ISR REAL-TIME TACTICAL DEFENSE</div>
         <h1 class="title-logo">TACTICAL COMMAND</h1>
-        <p class="title-tagline">偵察・通信ラグ・兵站・指揮官育成が交錯する現代戦術タワーディフェンス</p>
+        <p class="title-tagline">偵察・通信ラグ・兵站・指揮官育成が交錯する現代戦術タワーディフェンス <span style="opacity:0.75;font-size:11px;">（単体完結でプレイ可能）</span></p>
         ${topRank ? `<div class="title-hi-score">HI-SCORE &nbsp; <span>${Number(topRank.score || 0).toLocaleString()}</span> &nbsp; <small>BY ${this.escapeHtml(topRank.callsign)} [${this.escapeHtml(topRank.difficulty)}]</small></div>` : ''}
       </div>
 
       <div class="title-menu-buttons">
         <button class="title-menu-btn accent" id="btn-title-quick">
           <span class="tm-icon">⚡</span>
-          <span class="tm-text"><strong>${hasSave ? 'CONTINUE（続きから即再開）' : 'QUICK START（1クリック即プレイ）'}</strong><small>${hasSave ? '直近のセーブデータからすぐに作戦司令部へ戻る' : 'スロット自動選択で即座に Stage 1 へ出撃！（OPスキップ）'}</small></span>
+          <span class="tm-text"><strong>${hasSave ? 'CONTINUE（続きから即再開）' : 'QUICK START（かんたん開始）'}</strong><small>${hasSave ? '直近のセーブデータからすぐに作戦司令部へ戻る' : '難易度（NORMAL / 入門CASUAL）＆OP有無を選んで即スタート！'}</small></span>
         </button>
         <button class="title-menu-btn primary" id="btn-title-new">
           <span class="tm-icon">▶</span>
@@ -120,15 +124,24 @@ window.TacticalGame.TitleScreen = class TitleScreen {
 
       ${mvBadgeHtml}
       <div class="title-footer-meta">
-        <span><strong>TACTICAL COMMAND</strong> v1.2.2 <small style="color:#38bdf8;">[JPN]</small></span>
+        <span><strong>TACTICAL COMMAND</strong> v1.5.0 <small style="color:#38bdf8;">[JPN]</small></span>
+        <button class="ctrl-btn" id="btn-title-portrait-mode" style="padding:2px 10px;font-size:11px;" title="指揮官ポートレートを『美麗イラスト』と『高密度ベクターSVG』で切り替えます">${window.TacticalGame.getPortraitMode && window.TacticalGame.getPortraitMode() === 'svg' ? '🔷 顔グラ: ベクターSVG' : '🖼️ 顔グラ: イラスト'}</button>
         <button class="ctrl-btn" id="btn-title-opening" style="padding:2px 10px;font-size:11px;">🎬 OPENING</button>
-        <button class="ctrl-btn" id="btn-title-ch1-interlude" style="padding:2px 10px;font-size:11px;">🎬 CH.1幕間</button>
+        ${hasCh1Cleared ? '<button class="ctrl-btn" id="btn-title-ch1-interlude" style="padding:2px 10px;font-size:11px;">🎬 CH.1幕間</button>' : ''}
         <a class="ctrl-btn" id="link-sister-taisei-title" href="https://mor826.github.io/taisei_ringi/" target="_blank" rel="noopener noreferrer" style="padding:2px 10px;font-size:11px;text-decoration:none;border-color:#991b1b;color:#fca5a5;" title="150年前（1840年）の分岐点を描く姉妹作『大政稟議』へ">📜 1840年分岐前：大政稟議</a>
         <a class="ctrl-btn" id="link-sister-cic-title" href="https://mor826.github.io/tactical-command-cic/" target="_blank" rel="noopener noreferrer" style="padding:2px 10px;font-size:11px;text-decoration:none;border-color:#0ea5e9;color:#7dd3fc;" title="別世界線（分岐C・独立市民連邦）を描く姉妹作『TACTICAL COMMAND: CIC』へ">📡 別世界線 [CIC]：CIC司令室</a>
         <span>推奨環境：PCブラウザ（1280×720以上・音が出ます）</span>
         <span>セーブはブラウザ内ローカル保存（LOAD画面でJSONバックアップ可）</span>
       </div>
     `;
+
+    const btnPortraitMode = document.getElementById('btn-title-portrait-mode');
+    if (btnPortraitMode) {
+      btnPortraitMode.onclick = () => {
+        if (window.TacticalGame.togglePortraitMode) window.TacticalGame.togglePortraitMode();
+        this.renderMain();
+      };
+    }
 
     const linkTaisei = document.getElementById('link-sister-taisei-title');
     if (linkTaisei) linkTaisei.onclick = () => window.TacticalGame.Online && window.TacticalGame.Online.trackEvent('worldline_link_click', { target: 'taisei_ringi', source: 'title' });
@@ -158,10 +171,47 @@ window.TacticalGame.TitleScreen = class TitleScreen {
             return;
           }
         }
-        // 初回：camp_1 を自動作成して即 Stage 1 へ！
-        this.campaign.startNewCampaign('camp_1', 'NORMAL');
-        this.hide();
-        this.callbacks.onEnterGame('stage');
+        // 初回：難易度（NORMAL / 入門CASUAL）＆OP有無を選べるミニ確認オーバーレイを表示
+        const existingPop = document.getElementById('quick-start-mini-modal');
+        if (existingPop) existingPop.remove();
+        const pop = document.createElement('div');
+        pop.id = 'quick-start-mini-modal';
+        pop.style.cssText = 'position:fixed;inset:0;z-index:1500;background:rgba(2,6,23,0.78);display:flex;align-items:center;justify-content:center;padding:16px;';
+        pop.innerHTML = `
+          <div style="width:min(460px,94vw);background:#0f172a;border:2px solid #38bdf8;border-radius:12px;padding:18px 20px;box-shadow:0 16px 40px rgba(0,0,0,0.75);color:#f8fafc;">
+            <div style="font-size:15px;font-weight:800;color:#38bdf8;margin-bottom:8px;">⚡ QUICK START — 開始設定</div>
+            <div style="font-size:12px;color:#cbd5e1;margin-bottom:10px;">遊び方に合わせて難易度を選んでください（スロット1に自動保存されます）。</div>
+            <div style="display:flex;gap:8px;margin-bottom:12px;">
+              <label style="flex:1;display:flex;align-items:center;gap:6px;background:rgba(56,189,248,0.12);border:1px solid #38bdf8;border-radius:6px;padding:8px;cursor:pointer;font-size:12px;">
+                <input type="radio" name="qs-diff" value="NORMAL" checked />
+                <span><strong style="color:#38bdf8;">NORMAL</strong><br><small style="color:#cbd5e1;">標準の戦術バランス</small></span>
+              </label>
+              <label style="flex:1;display:flex;align-items:center;gap:6px;background:rgba(74,222,128,0.12);border:1px solid #4ade80;border-radius:6px;padding:8px;cursor:pointer;font-size:12px;">
+                <input type="radio" name="qs-diff" value="CASUAL" />
+                <span><strong style="color:#4ade80;">CASUAL</strong><br><small style="color:#cbd5e1;">入門・敵弱め＆稼ぎ自由</small></span>
+              </label>
+            </div>
+            <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:#e2e8f0;margin-bottom:14px;cursor:pointer;">
+              <input type="checkbox" id="qs-play-op" checked />
+              <span>🎬 オープニング導入（全4枚・約20秒）を再生してから出撃する</span>
+            </label>
+            <div style="display:flex;gap:8px;justify-content:flex-end;">
+              <button class="ctrl-btn" id="btn-qs-cancel">キャンセル</button>
+              <button class="ctrl-btn accent large" id="btn-qs-go">▶ 作戦開始！</button>
+            </div>
+          </div>
+        `;
+        document.body.appendChild(pop);
+        document.getElementById('btn-qs-cancel').onclick = () => pop.remove();
+        document.getElementById('btn-qs-go').onclick = () => {
+          const diffRadio = pop.querySelector('input[name="qs-diff"]:checked');
+          const chosenDiff = diffRadio ? diffRadio.value : 'NORMAL';
+          const playOp = Boolean(document.getElementById('qs-play-op') && document.getElementById('qs-play-op').checked);
+          pop.remove();
+          this.campaign.startNewCampaign('camp_1', chosenDiff);
+          this.hide();
+          this.callbacks.onEnterGame(playOp ? 'opening' : 'stage');
+        };
       };
     }
 
@@ -243,6 +293,17 @@ window.TacticalGame.TitleScreen = class TitleScreen {
             <li>全ステージ制圧で<strong>総合スコア算出＆アーケードランキング登録</strong></li>
             <li>クリアデータから<strong>強くてニューゲーム（HARD / VERY HARD）</strong>解放</li>
           </ul>
+          <div class="slot-pick-label" style="margin-bottom:6px;">初期難易度を選択：</div>
+          <div style="display:flex;gap:8px;margin-bottom:10px;">
+            <label style="flex:1;display:flex;align-items:center;gap:6px;background:rgba(56,189,248,0.12);border:1px solid #38bdf8;border-radius:6px;padding:6px 8px;cursor:pointer;font-size:12px;">
+              <input type="radio" name="new-camp-diff" value="NORMAL" checked />
+              <span><strong style="color:#38bdf8;">NORMAL</strong><br><small style="color:#cbd5e1;">標準（×1.0）</small></span>
+            </label>
+            <label style="flex:1;display:flex;align-items:center;gap:6px;background:rgba(74,222,128,0.10);border:1px solid #4ade80;border-radius:6px;padding:6px 8px;cursor:pointer;font-size:12px;">
+              <input type="radio" name="new-camp-diff" value="CASUAL" />
+              <span><strong style="color:#4ade80;">CASUAL</strong><br><small style="color:#cbd5e1;">入門・稼ぎ自由（×0.8）</small></span>
+            </label>
+          </div>
           <div class="slot-pick-label">保存先スロットを選んで開始（上書き注意）：</div>
           <div class="slot-pick-list">${campSlotCards}</div>
         </div>
@@ -279,7 +340,9 @@ window.TacticalGame.TitleScreen = class TitleScreen {
             return;
           }
         }
-        this.campaign.startNewCampaign(slotId, 'NORMAL');
+        const diffRadio = this.elPanel.querySelector('input[name="new-camp-diff"]:checked');
+        const chosenDiff = diffRadio ? diffRadio.value : 'NORMAL';
+        this.campaign.startNewCampaign(slotId, chosenDiff);
         this.hide();
         this.callbacks.onEnterGame('opening');
       };
@@ -766,7 +829,9 @@ window.TacticalGame.TitleScreen = class TitleScreen {
             this.rankingTab = 'ONLINE';
           }
         }
-        if (window.TacticalGame.ArchiveModal && window.TacticalGame.ArchiveModal.markTdRanked) {
+        if (window.TacticalGame.CampaignState && window.TacticalGame.CampaignState.markTdRanked) {
+          window.TacticalGame.CampaignState.markTdRanked();
+        } else if (window.TacticalGame.ArchiveModal && window.TacticalGame.ArchiveModal.markTdRanked) {
           window.TacticalGame.ArchiveModal.markTdRanked();
         }
         if (online) {

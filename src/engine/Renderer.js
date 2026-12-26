@@ -7,9 +7,11 @@ window.TacticalGame.Renderer = class Renderer {
     this.ctx = canvas.getContext('2d');
     this.engine = engine;
     this.animTime = 0;
+    this.reduceMotion = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     // ステージのグリッドサイズに合わせてCanvas解像度を動的調整
     this.canvas.width = engine.cols * engine.tileSize;
     this.canvas.height = engine.rows * engine.tileSize;
+    this.terrainCache = null;
   }
 
   render(uiState, dt) {
@@ -19,6 +21,13 @@ window.TacticalGame.Renderer = class Renderer {
     const ts = eng.tileSize;
 
     ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+
+    // 画面シェイク適用（prefers-reduced-motion時は無効化）
+    const shakeAmt = (!this.reduceMotion && eng.screenShake > 0.1) ? eng.screenShake : 0;
+    ctx.save();
+    if (shakeAmt > 0) {
+      ctx.translate((Math.random() - 0.5) * shakeAmt * 2, (Math.random() - 0.5) * shakeAmt * 2);
+    }
 
     // 1. 地形タイル描画
     this.drawTerrain(ctx, eng, ts);
@@ -136,6 +145,9 @@ window.TacticalGame.Renderer = class Renderer {
     // 10. ホバー＆配置/空爆プレビュー
     this.drawCursorPreview(ctx, eng, ts, uiState);
 
+    // 画面シェイク変換の終了（UIバナーやボスHPバーはブレさせない）
+    ctx.restore();
+
     // 10.5 環境エフェクト（夜間フィルター／暴風雨の雨粒演出）
     if (eng.environment === 'NIGHT') {
       ctx.save();
@@ -172,12 +184,47 @@ window.TacticalGame.Renderer = class Renderer {
       }
     }
 
-    // 10.8 巨大超兵器BOSS専用HPバー（画面上部中央）
+    // 上部オーバーレイの縦積み（ポーズバー → 緊急バナー → ボスHPバー の順で重なりを物理的に防止）
+    let topOffset = 0;
+
+    // 11. 戦術ポーズ表示
+    if (eng.paused && !eng.gameOver) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(245, 158, 11, 0.14)';
+      ctx.fillRect(0, topOffset, this.canvas.width, 32);
+      ctx.fillStyle = '#fbbf24';
+      ctx.font = 'bold 13px Consolas, Meiryo, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('⏸ TACTICAL PAUSE — ポーズ中（配置・移動指示・航空支援コマンド受付中）', this.canvas.width / 2, topOffset + 21);
+      ctx.restore();
+      topOffset += 34;
+    }
+
+    // 11.5 緊急通信バナー（支援物資＆敵ヘリ警告など）
+    if (eng.bannerTimer > 0 && eng.bannerText && !eng.gameOver) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(220, 38, 38, 0.88)';
+      ctx.fillRect(0, topOffset, this.canvas.width, 34);
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, topOffset + 34);
+      ctx.lineTo(this.canvas.width, topOffset + 34);
+      ctx.stroke();
+      ctx.fillStyle = '#fefce8';
+      ctx.font = 'bold 13px Consolas, Meiryo, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(eng.bannerText, this.canvas.width / 2, topOffset + 22);
+      ctx.restore();
+      topOffset += 38;
+    }
+
+    // 12. 巨大超兵器BOSS専用HPバー（画面上部中央・必ず重ならない位置へ配置）
     const activeBoss = eng.enemies.find((e) => e.def.isBoss && e.hp > 0);
     if (activeBoss && !eng.gameOver) {
       const barW = 420;
       const barX = (this.canvas.width - barW) / 2;
-      const barY = eng.bannerTimer > 0 ? 40 : 10;
+      const barY = topOffset + 8;
       const ratio = Math.max(0, activeBoss.hp / activeBoss.maxHp);
       ctx.save();
       ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
@@ -198,102 +245,191 @@ window.TacticalGame.Renderer = class Renderer {
       ctx.fillRect(barX, barY + 18, barW * ratio, 10);
       ctx.restore();
     }
-
-    // 11. 緊急通信バナー（支援物資＆敵ヘリ警告など）
-    if (eng.bannerTimer > 0 && eng.bannerText && !eng.gameOver) {
-      ctx.save();
-      const yPos = eng.paused ? 34 : 0;
-      ctx.fillStyle = 'rgba(220, 38, 38, 0.88)';
-      ctx.fillRect(0, yPos, this.canvas.width, 34);
-      ctx.strokeStyle = '#fbbf24';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(0, yPos + 34);
-      ctx.lineTo(this.canvas.width, yPos + 34);
-      ctx.stroke();
-      ctx.fillStyle = '#fefce8';
-      ctx.font = 'bold 13px Consolas, Meiryo, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(eng.bannerText, this.canvas.width / 2, yPos + 22);
-      ctx.restore();
-    }
-
-    // 12. 戦術ポーズ表示
-    if (eng.paused && !eng.gameOver) {
-      ctx.save();
-      ctx.fillStyle = 'rgba(245, 158, 11, 0.14)';
-      ctx.fillRect(0, 0, this.canvas.width, 32);
-      ctx.fillStyle = '#fbbf24';
-      ctx.font = 'bold 13px Consolas, Meiryo, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('⏸ TACTICAL PAUSE — ポーズ中（配置・移動指示・航空支援コマンド受付中）', this.canvas.width / 2, 21);
-      ctx.restore();
-    }
   }
 
-  drawTerrain(ctx, eng, ts) {
+  // 地形レイヤーをオフスクリーンCanvasへ1回だけ焼き込んで高速＆高精細に描画
+  buildTerrainCache(eng, ts) {
+    const off = document.createElement('canvas');
+    off.width = eng.cols * ts;
+    off.height = eng.rows * ts;
+    const ctx = off.getContext('2d');
+
+    const tileHash = (r, c, salt) => {
+      const n = Math.sin(r * 127.1 + c * 311.7 + salt * 74.7) * 43758.5453;
+      return n - Math.floor(n);
+    };
+
     for (let r = 0; r < eng.rows; r++) {
       for (let c = 0; c < eng.cols; c++) {
         const t = eng.grid[r][c];
         const x = c * ts;
         const y = r * ts;
+        const s = ts / 60;
 
+        // ベース塗り＋わずかな明暗揺らぎで単調なベタ塗りを解消
         ctx.fillStyle = t.color;
         ctx.fillRect(x, y, ts, ts);
+        const shade = tileHash(r, c, 1);
+        if (shade > 0.55) {
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.025)';
+          ctx.fillRect(x, y, ts, ts);
+        } else if (shade < 0.35) {
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.04)';
+          ctx.fillRect(x, y, ts, ts);
+        }
 
-        // 地形ごとのディテール装飾
-        if (t.id === 'ROAD') {
+        if (t.id === 'PLAIN') {
+          // 軍事地形図風の微細テクスチャ（草地・起伏のドット）
+          ctx.fillStyle = 'rgba(148, 163, 184, 0.07)';
+          for (let k = 0; k < 4; k++) {
+            const dx = tileHash(r, c, k + 2) * (ts - 8) + 4;
+            const dy = tileHash(r, c, k + 9) * (ts - 8) + 4;
+            ctx.fillRect(x + dx, y + dy, 2, 1.5);
+          }
+        } else if (t.id === 'ROAD') {
+          const isRoadLike = (rr, cc) => {
+            if (rr < 0 || rr >= eng.rows || cc < 0 || cc >= eng.cols) return false;
+            const nid = eng.grid[rr][cc].id;
+            return nid === 'ROAD' || nid === 'HQ' || nid === 'SPAWN';
+          };
+          const up = isRoadLike(r - 1, c);
+          const dn = isRoadLike(r + 1, c);
+          const lt = isRoadLike(r, c - 1);
+          const rt = isRoadLike(r, c + 1);
+          const pad = Math.round(ts * 0.14);
+          // 路肩の暗い縁取り
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.42)';
+          ctx.fillRect(x + pad - 2, y + pad - 2, ts - pad * 2 + 4, ts - pad * 2 + 4);
+          if (up) ctx.fillRect(x + pad - 2, y, ts - pad * 2 + 4, pad);
+          if (dn) ctx.fillRect(x + pad - 2, y + ts - pad, ts - pad * 2 + 4, pad);
+          if (lt) ctx.fillRect(x, y + pad - 2, pad, ts - pad * 2 + 4);
+          if (rt) ctx.fillRect(x + ts - pad, y + pad - 2, pad, ts - pad * 2 + 4);
+
           ctx.fillStyle = t.accent;
-          ctx.fillRect(x + 6, y + 6, ts - 12, ts - 12);
-          ctx.strokeStyle = 'rgba(226, 232, 240, 0.25)';
+          ctx.fillRect(x + pad, y + pad, ts - pad * 2, ts - pad * 2);
+          if (up) ctx.fillRect(x + pad, y, ts - pad * 2, pad);
+          if (dn) ctx.fillRect(x + pad, y + ts - pad, ts - pad * 2, pad);
+          if (lt) ctx.fillRect(x, y + pad, pad, ts - pad * 2);
+          if (rt) ctx.fillRect(x + ts - pad, y + pad, pad, ts - pad * 2);
+
+          ctx.strokeStyle = 'rgba(226, 232, 240, 0.30)';
+          ctx.lineWidth = 1.4;
           ctx.setLineDash([5, 5]);
+          const cxT = x + ts / 2;
+          const cyT = y + ts / 2;
           ctx.beginPath();
-          ctx.moveTo(x, y + ts / 2);
-          ctx.lineTo(x + ts, y + ts / 2);
+          if (lt || rt || (!up && !dn)) {
+            ctx.moveTo(lt ? x : cxT, cyT);
+            ctx.lineTo(rt ? x + ts : cxT, cyT);
+          }
+          if (up || dn) {
+            ctx.moveTo(cxT, up ? y : cyT);
+            ctx.lineTo(cxT, dn ? y + ts : cyT);
+          }
           ctx.stroke();
           ctx.setLineDash([]);
         } else if (t.id === 'FOREST') {
-          const s = ts / 60;
-          ctx.fillStyle = t.accent;
-          const pts = [[16, 20], [40, 18], [28, 38], [44, 42], [16, 44]];
-          pts.forEach(([ox, oy]) => {
+          // 樹冠の落ち影＋2トーン重なり描画で立体的な森を表現
+          const pts = [[14, 18, 8.5], [38, 16, 9], [26, 33, 10], [45, 40, 8.5], [15, 43, 8]];
+          ctx.fillStyle = 'rgba(5, 18, 12, 0.45)';
+          pts.forEach(([ox, oy, rad]) => {
             ctx.beginPath();
-            ctx.arc(x + ox * s, y + oy * s, 7 * s, 0, Math.PI * 2);
+            ctx.arc(x + (ox + 3) * s, y + (oy + 4) * s, rad * s, 0, Math.PI * 2);
+            ctx.fill();
+          });
+          pts.forEach(([ox, oy, rad]) => {
+            ctx.fillStyle = t.accent;
+            ctx.beginPath();
+            ctx.arc(x + ox * s, y + oy * s, rad * s, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = 'rgba(74, 222, 128, 0.16)';
+            ctx.beginPath();
+            ctx.arc(x + (ox - 2) * s, y + (oy - 2) * s, rad * 0.55 * s, 0, Math.PI * 2);
             ctx.fill();
           });
         } else if (t.id === 'BEACH') {
-          // 砂浜の波打ち際・砂紋ディテール
-          ctx.fillStyle = 'rgba(255, 243, 205, 0.14)';
+          ctx.fillStyle = 'rgba(255, 243, 205, 0.16)';
           ctx.fillRect(x + 2, y + ts * 0.25, ts - 4, 2);
           ctx.fillRect(x + 4, y + ts * 0.65, ts - 8, 2);
-          ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
-          ctx.fillRect(x, y + 2, 3, ts - 4);
+          ctx.fillStyle = 'rgba(186, 230, 253, 0.24)';
+          ctx.fillRect(x, y + 2, 4, ts - 4);
         } else if (t.id === 'CITY') {
-          const s = ts / 60;
-          ctx.fillStyle = t.accent;
-          ctx.fillRect(x + 8 * s, y + 8 * s, 18 * s, 22 * s);
-          ctx.fillRect(x + 32 * s, y + 10 * s, 20 * s, 16 * s);
-          ctx.fillRect(x + 12 * s, y + 36 * s, 36 * s, 16 * s);
-          ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
-          ctx.strokeRect(x + 8 * s, y + 8 * s, 18 * s, 22 * s);
-          ctx.strokeRect(x + 32 * s, y + 10 * s, 20 * s, 16 * s);
+          // 建物のドロップシャドウ＋明暗屋根＋屋上ディテール
+          const bldgs = [
+            [7, 7, 18, 22],
+            [31, 9, 21, 17],
+            [11, 35, 38, 17],
+          ];
+          bldgs.forEach(([bx, by, bw, bh]) => {
+            ctx.fillStyle = 'rgba(2, 6, 18, 0.45)';
+            ctx.fillRect(x + (bx + 3) * s, y + (by + 3) * s, bw * s, bh * s);
+            ctx.fillStyle = t.accent;
+            ctx.fillRect(x + bx * s, y + by * s, bw * s, bh * s);
+            ctx.fillStyle = 'rgba(226, 232, 240, 0.12)';
+            ctx.fillRect(x + bx * s, y + by * s, bw * s, 3 * s);
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(x + bx * s, y + by * s, bw * s, bh * s);
+          });
         } else if (t.id === 'MOUNTAIN') {
-          ctx.fillStyle = t.accent;
+          // プロイセン軍事地形図風の等高線ベース＋明暗2面稜線シェーディング
+          ctx.strokeStyle = 'rgba(180, 155, 125, 0.22)';
+          ctx.lineWidth = 1;
           ctx.beginPath();
-          ctx.moveTo(x + ts / 2, y + 10);
-          ctx.lineTo(x + ts - 8, y + ts - 10);
-          ctx.lineTo(x + 8, y + ts - 10);
+          ctx.ellipse(x + ts / 2, y + ts * 0.62, ts * 0.44, ts * 0.28, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          // 左（明面）
+          ctx.fillStyle = '#6b5b4b';
+          ctx.beginPath();
+          ctx.moveTo(x + ts / 2, y + 7 * s);
+          ctx.lineTo(x + ts / 2, y + ts - 8 * s);
+          ctx.lineTo(x + 7 * s, y + ts - 8 * s);
           ctx.closePath();
           ctx.fill();
-          ctx.strokeStyle = '#786655';
+          // 右（暗面）
+          ctx.fillStyle = '#3f342a';
+          ctx.beginPath();
+          ctx.moveTo(x + ts / 2, y + 7 * s);
+          ctx.lineTo(x + ts - 7 * s, y + ts - 8 * s);
+          ctx.lineTo(x + ts / 2, y + ts - 8 * s);
+          ctx.closePath();
+          ctx.fill();
+          // 山頂ハイライト＆稜線
+          ctx.fillStyle = 'rgba(226, 232, 240, 0.25)';
+          ctx.beginPath();
+          ctx.moveTo(x + ts / 2, y + 7 * s);
+          ctx.lineTo(x + ts / 2 + 5 * s, y + 19 * s);
+          ctx.lineTo(x + ts / 2 - 5 * s, y + 19 * s);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(214, 195, 175, 0.35)';
+          ctx.beginPath();
+          ctx.moveTo(x + 7 * s, y + ts - 8 * s);
+          ctx.lineTo(x + ts / 2, y + 7 * s);
+          ctx.lineTo(x + ts - 7 * s, y + ts - 8 * s);
           ctx.stroke();
         } else if (t.id === 'RIVER') {
-          ctx.strokeStyle = 'rgba(56, 189, 248, 0.25)';
-          ctx.lineWidth = 1.5;
+          // 河川の4方向オートタイル接続＋岸辺縁取り＋水面ハイライト
+          const isRiver = (rr, cc) => rr >= 0 && rr < eng.rows && cc >= 0 && cc < eng.cols && eng.grid[rr][cc].id === 'RIVER';
+          const up = isRiver(r - 1, c);
+          const dn = isRiver(r + 1, c);
+          const lt = isRiver(r, c - 1);
+          const rt = isRiver(r, c + 1);
+          // 岸辺の暗い縁（接続していない辺のみ）
+          ctx.fillStyle = 'rgba(12, 34, 56, 0.65)';
+          if (!up) ctx.fillRect(x, y, ts, 4);
+          if (!dn) ctx.fillRect(x, y + ts - 4, ts, 4);
+          if (!lt) ctx.fillRect(x, y, 4, ts);
+          if (!rt) ctx.fillRect(x + ts - 4, y, 4, ts);
+          // 中央の深い水流グラデーション風
+          ctx.fillStyle = 'rgba(14, 165, 233, 0.14)';
+          ctx.fillRect(x + (lt ? 0 : 6), y + (up ? 0 : 6), ts - (lt ? 0 : 6) - (rt ? 0 : 6), ts - (up ? 0 : 6) - (dn ? 0 : 6));
+          ctx.strokeStyle = 'rgba(125, 211, 252, 0.32)';
+          ctx.lineWidth = 1.4;
           for (let wy = 14; wy < ts; wy += 16) {
             ctx.beginPath();
-            ctx.moveTo(x + 8, y + wy);
-            ctx.quadraticCurveTo(x + ts / 2, y + wy - 4, x + ts - 8, y + wy);
+            ctx.moveTo(x + 6, y + wy);
+            ctx.quadraticCurveTo(x + ts / 2, y + wy - 4, x + ts - 6, y + wy);
             ctx.stroke();
           }
           ctx.lineWidth = 1;
@@ -322,11 +458,19 @@ window.TacticalGame.Renderer = class Renderer {
           ctx.fillText('IN', x + ts / 2, y + ts / 2 + 4);
         }
 
-        // グリッド枠線
-        ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+        // 控えめな戦術グリッド枠線
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.11)';
         ctx.strokeRect(x, y, ts, ts);
       }
     }
+    return off;
+  }
+
+  drawTerrain(ctx, eng, ts) {
+    if (!this.terrainCache || this.terrainCache.width !== eng.cols * ts || this.terrainCache.height !== eng.rows * ts) {
+      this.terrainCache = this.buildTerrainCache(eng, ts);
+    }
+    ctx.drawImage(this.terrainCache, 0, 0);
   }
 
   drawReconFog(ctx, eng, ts) {
@@ -684,18 +828,23 @@ window.TacticalGame.Renderer = class Renderer {
         ctx.stroke();
       }
 
-      // NATO風タクティカルフレーム（タイルサイズに応じて微調整）
+      // NATO風タクティカルフレーム＋兵科別ベクターシルエット
       const scale = ts / 60;
-      const w = Math.round(36 * scale);
-      const h = Math.round(26 * scale);
-      ctx.fillStyle = '#0c243b';
+      const w = Math.round(38 * scale);
+      const h = Math.round(28 * scale);
+      ctx.fillStyle = 'rgba(12, 36, 59, 0.92)';
       ctx.strokeStyle = isSelected ? '#7dd3fc' : '#38bdf8';
-      ctx.lineWidth = 2;
-      ctx.fillRect(cx - w / 2, cy - h / 2, w, h);
-      ctx.strokeRect(cx - w / 2, cy - h / 2, w, h);
+      ctx.lineWidth = isSelected ? 2.4 : 1.8;
+      ctx.beginPath();
+      ctx.roundRect(cx - w / 2, cy - h / 2, w, h, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      // 兵科シルエットを上部中央に描画
+      this.drawAllySilhouette(ctx, ally, cx, cy - Math.round(3 * scale), scale);
 
       // 正面方向（向き）インジケータ（側面・後方攻撃判定の可視化）
-      const dirDist = Math.round(20 * scale);
+      const dirDist = Math.round(21 * scale);
       const fx = cx + Math.cos(ally.angle || 0) * dirDist;
       const fy = cy + Math.sin(ally.angle || 0) * dirDist;
       ctx.save();
@@ -710,11 +859,11 @@ window.TacticalGame.Renderer = class Renderer {
       ctx.fill();
       ctx.restore();
 
-      // 兵科シンボルテキスト
-      ctx.fillStyle = '#f8fafc';
-      ctx.font = `bold ${Math.max(8, Math.round(10 * scale))}px Consolas, sans-serif`;
+      // 兵科シンボルテキスト（フレーム下部へコンパクト配置）
+      ctx.fillStyle = '#e0f2fe';
+      ctx.font = `bold ${Math.max(7.5, Math.round(8.5 * scale))}px Consolas, sans-serif`;
       ctx.textAlign = 'center';
-      ctx.fillText(ally.def.symbol, cx, cy + Math.round(3.5 * scale));
+      ctx.fillText(ally.def.symbol, cx, cy + Math.round(11 * scale));
 
       // 指揮官レベルバッジ（右上）
       ctx.fillStyle = '#7e22ce';
@@ -779,6 +928,100 @@ window.TacticalGame.Renderer = class Renderer {
 
       ctx.restore();
     }
+  }
+
+  // 味方陸軍の兵科別ベクターシルエット描画
+  drawAllySilhouette(ctx, ally, cx, cy, scale) {
+    const id = ally.def.id;
+    const base = ally.def.baseClass || id;
+    const s = scale;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.fillStyle = '#7dd3fc';
+    ctx.strokeStyle = '#bae6fd';
+    ctx.lineWidth = 1.2;
+
+    if (ally.def.category === 'infantry') {
+      // 歩兵分隊（3人ヘルメット＋肩シルエット）
+      [-6.5, 0, 6.5].forEach((ox, i) => {
+        const oy = i === 1 ? -1.5 : 0.5;
+        ctx.beginPath();
+        ctx.arc(ox * s, (oy - 3.2) * s, 2.2 * s, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.roundRect((ox - 2.3) * s, (oy - 0.5) * s, 4.6 * s, 4.2 * s, 1.5);
+        ctx.fill();
+      });
+    } else if (base === 'tank' || id === 'type61_tank' || id === 'mbt_mk2' || id === 'type16_mcv') {
+      // 主力戦車／機動戦闘車（履帯車体＋旋回砲塔＋砲身）
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(-9 * s, -4.5 * s, 18 * s, 9 * s);
+      ctx.fillStyle = '#0284c7';
+      ctx.fillRect(-10 * s, -5.5 * s, 20 * s, 2 * s);
+      ctx.fillRect(-10 * s, 3.5 * s, 20 * s, 2 * s);
+      ctx.rotate(ally.angle || 0);
+      ctx.fillStyle = '#bae6fd';
+      ctx.beginPath();
+      ctx.roundRect(-4.5 * s, -3.2 * s, 8.5 * s, 6.4 * s, 2);
+      ctx.fill();
+      ctx.fillRect(3.5 * s, -1 * s, 9.5 * s, 2 * s);
+    } else if (base === 'artillery' || id === 'fh70_howitzer' || id === 'mlrs') {
+      // 自走砲／MLRS（車体＋長砲身 or ロケットポッド）
+      ctx.fillStyle = '#fbbf24';
+      ctx.fillRect(-8.5 * s, -3.5 * s, 15 * s, 7.5 * s);
+      ctx.strokeStyle = '#fef08a';
+      ctx.lineWidth = id === 'mlrs' ? 3 * s : 2 * s;
+      ctx.beginPath();
+      ctx.moveTo(-2 * s, -1 * s);
+      ctx.lineTo(10.5 * s, -5.5 * s);
+      ctx.stroke();
+    } else if (base === 'aa_vehicle' || id === 'sam_system') {
+      // 対空自走砲／SAM（車体＋仰角連装砲/ミサイル＋レーダー）
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(-8 * s, -2 * s, 16 * s, 6 * s);
+      ctx.strokeStyle = '#e0f2fe';
+      ctx.lineWidth = 1.6 * s;
+      ctx.beginPath();
+      ctx.moveTo(-1 * s, -2 * s);
+      ctx.lineTo(7 * s, -7.5 * s);
+      ctx.moveTo(2 * s, -2 * s);
+      ctx.lineTo(10 * s, -6.5 * s);
+      ctx.stroke();
+    } else if (base === 'radar' || id === 'c4isr_hq_veh') {
+      // レーダー車／C4ISR（車体＋回転パラボラ）
+      ctx.fillStyle = '#4ade80';
+      ctx.fillRect(-7.5 * s, -1 * s, 15 * s, 5.5 * s);
+      ctx.strokeStyle = '#bbf7d0';
+      ctx.lineWidth = 1.8 * s;
+      ctx.beginPath();
+      ctx.arc(0, -4.5 * s, 4.5 * s, Math.PI * 1.1, Math.PI * 1.9);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(0, -1 * s);
+      ctx.lineTo(0, -5 * s);
+      ctx.stroke();
+    } else if (base === 'supply' || id === 'type90_arv' || id === 'integrated_logi' || id === 'recruit_support') {
+      // 補給・整備車両（車体＋十字マーク）
+      ctx.fillStyle = '#facc15';
+      ctx.fillRect(-8 * s, -3.5 * s, 16 * s, 7.5 * s);
+      ctx.fillStyle = '#0c243b';
+      ctx.fillRect(-1.4 * s, -2.5 * s, 2.8 * s, 5.5 * s);
+      ctx.fillRect(-3.2 * s, -0.8 * s, 6.4 * s, 2.2 * s);
+    } else {
+      // IFV／装甲偵察車
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.moveTo(-9 * s, 4 * s);
+      ctx.lineTo(-7 * s, -3.5 * s);
+      ctx.lineTo(7 * s, -3.5 * s);
+      ctx.lineTo(9.5 * s, 1 * s);
+      ctx.lineTo(8 * s, 4 * s);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#e0f2fe';
+      ctx.fillRect(2 * s, -5 * s, 8 * s, 1.8 * s);
+    }
+    ctx.restore();
   }
 
   // 同盟国NPC友軍ユニット（エメラルドグリーン枠＋同盟軍バッジ＋HPバー）
@@ -950,43 +1193,99 @@ window.TacticalGame.Renderer = class Renderer {
       ctx.lineWidth = 1.6;
 
       if (enemy.def.isBoss) {
-        // 鋼鉄の咆哮風：超巨大多砲塔陸上戦艦「アイアン・リヴァイアサン」
-        const bw = 54;
-        const bh = 38;
-        ctx.fillStyle = '#450a0a';
-        ctx.strokeStyle = '#fbbf24';
-        ctx.lineWidth = 2.5;
-        ctx.fillRect(cx - bw / 2, cy - bh / 2, bw, bh);
-        ctx.strokeRect(cx - bw / 2, cy - bh / 2, bw, bh);
-
-        // 履帯（キャタピラ）
-        ctx.fillStyle = '#1c1917';
-        ctx.fillRect(cx - bw / 2 - 2, cy - bh / 2 - 4, bw + 4, 6);
-        ctx.fillRect(cx - bw / 2 - 2, cy + bh / 2 - 2, bw + 4, 6);
-
-        // 主砲身（左向き）＆複数砲塔
-        ctx.fillStyle = '#7f1d1d';
-        ctx.fillRect(cx - bw / 2 - 14, cy - 6, 18, 4);
-        ctx.fillRect(cx - bw / 2 - 14, cy + 2, 18, 4);
-
-        // 脈動する赤いエネルギーコア
+        // 鋼鉄の咆哮風：超巨大多砲塔陸上戦艦「アイアン・リヴァイアサン」（試作型／Mk.II描き分け）
+        const isMk2 = enemy.typeId === 'enemy_superweapon_mk2';
+        const bw = isMk2 ? 64 : 58;
+        const bh = isMk2 ? 42 : 38;
         const glow = 0.6 + Math.sin(this.animTime * 7) * 0.35;
-        ctx.fillStyle = `rgba(239, 68, 68, ${glow.toFixed(2)})`;
+
+        // 巨大船体の落ち影
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+        ctx.fillRect(cx - bw / 2 + 4, cy - bh / 2 + 6, bw, bh);
+
+        // Mk.II 専用：青白い電子戦オーラリング
+        if (isMk2) {
+          ctx.strokeStyle = `rgba(56, 189, 248, ${(glow * 0.55).toFixed(2)})`;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(cx, cy, bw * 0.68, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        // 双胴の超大型履帯（キャタピラ＋転輪ディテール）
+        ctx.fillStyle = '#18181b';
+        ctx.fillRect(cx - bw / 2 - 3, cy - bh / 2 - 5, bw + 6, 8);
+        ctx.fillRect(cx - bw / 2 - 3, cy + bh / 2 - 3, bw + 6, 8);
+        ctx.fillStyle = '#52525b';
+        for (let wx = -bw / 2; wx <= bw / 2 - 6; wx += 9) {
+          ctx.fillRect(cx + wx, cy - bh / 2 - 3, 5, 4);
+          ctx.fillRect(cx + wx, cy + bh / 2 - 1, 5, 4);
+        }
+
+        // 傾斜装甲の多面体メイン船体
+        ctx.fillStyle = isMk2 ? '#1e1b2e' : '#450a0a';
+        ctx.strokeStyle = isMk2 ? '#38bdf8' : '#fbbf24';
+        ctx.lineWidth = 2.2;
         ctx.beginPath();
-        ctx.arc(cx + 4, cy, 8, 0, Math.PI * 2);
+        ctx.moveTo(cx - bw / 2 - 5, cy - bh * 0.32);
+        ctx.lineTo(cx - bw * 0.25, cy - bh / 2);
+        ctx.lineTo(cx + bw / 2, cy - bh / 2);
+        ctx.lineTo(cx + bw / 2 + 4, cy - bh * 0.3);
+        ctx.lineTo(cx + bw / 2 + 4, cy + bh * 0.3);
+        ctx.lineTo(cx + bw / 2, cy + bh / 2);
+        ctx.lineTo(cx - bw * 0.25, cy + bh / 2);
+        ctx.lineTo(cx - bw / 2 - 5, cy + bh * 0.32);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // 甲板の装甲パネル線＆後部排熱ダクト
+        ctx.strokeStyle = isMk2 ? 'rgba(56, 189, 248, 0.35)' : 'rgba(251, 191, 36, 0.3)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(cx - bw * 0.32, cy - bh * 0.36, bw * 0.64, bh * 0.72);
+        ctx.fillStyle = isMk2 ? `rgba(56, 189, 248, ${glow.toFixed(2)})` : `rgba(249, 115, 22, ${glow.toFixed(2)})`;
+        ctx.fillRect(cx + bw / 2 - 2, cy - 8, 5, 5);
+        ctx.fillRect(cx + bw / 2 - 2, cy + 3, 5, 5);
+
+        // 前部・後部の大型多砲塔（3連装主砲身＋砲塔基部）
+        const turretColor = isMk2 ? '#312e81' : '#7f1d1d';
+        const barrelColor = isMk2 ? '#93c5fd' : '#fca5a5';
+        ctx.fillStyle = turretColor;
+        ctx.strokeStyle = isMk2 ? '#7dd3fc' : '#fde047';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.roundRect(cx - 16, cy - 11, 20, 22, 4);
+        ctx.fill();
+        ctx.stroke();
+        // 3連装主砲身（左向き）
+        ctx.fillStyle = barrelColor;
+        ctx.fillRect(cx - bw / 2 - 16, cy - 7, 24, 3);
+        ctx.fillRect(cx - bw / 2 - 18, cy - 1.5, 26, 3);
+        ctx.fillRect(cx - bw / 2 - 16, cy + 4, 24, 3);
+        // 副砲塔（後部）
+        ctx.fillStyle = turretColor;
+        ctx.beginPath();
+        ctx.arc(cx + 12, cy, 8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // 脈動するコアリアクター
+        ctx.fillStyle = isMk2 ? `rgba(56, 189, 248, ${glow.toFixed(2)})` : `rgba(239, 68, 68, ${glow.toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(cx + 12, cy, 4.5, 0, Math.PI * 2);
         ctx.fill();
 
-        ctx.fillStyle = '#fef08a';
+        ctx.fillStyle = isMk2 ? '#7dd3fc' : '#fef08a';
         ctx.font = 'bold 9px Consolas, sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText('LEVIATHAN', cx, cy - bh / 2 - 7);
+        ctx.fillText(isMk2 ? 'LEVIATHAN Mk.II' : 'LEVIATHAN', cx, cy - bh / 2 - 8);
 
         // ボス足元HPバー
         const bHp = Math.max(0, enemy.hp / enemy.maxHp);
         ctx.fillStyle = '#09101c';
-        ctx.fillRect(cx - 28, cy + bh / 2 + 6, 56, 6);
-        ctx.fillStyle = '#ef4444';
-        ctx.fillRect(cx - 28, cy + bh / 2 + 6, 56 * bHp, 6);
+        ctx.fillRect(cx - 32, cy + bh / 2 + 7, 64, 6);
+        ctx.fillStyle = isMk2 ? '#38bdf8' : '#ef4444';
+        ctx.fillRect(cx - 32, cy + bh / 2 + 7, 64 * bHp, 6);
         ctx.restore();
         continue;
       } else if (enemy.def.isObjective) {
@@ -1014,23 +1313,93 @@ window.TacticalGame.Renderer = class Renderer {
         ctx.restore();
         continue;
       } else if (enemy.def.domain === 'air') {
-        // 敵航空ユニット（逆三角＋ローター表現）
+        // 敵攻撃ヘリ（ガンシップ胴体＋高速回転ローター）
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.fillStyle = enemy.def.color;
+        ctx.strokeStyle = '#fef2f2';
+        ctx.lineWidth = 1.4;
         ctx.beginPath();
-        ctx.moveTo(cx, cy - size);
-        ctx.lineTo(cx + size, cy + size * 0.7);
-        ctx.lineTo(cx - size, cy + size * 0.7);
-        ctx.closePath();
+        ctx.ellipse(0, 0, size * 0.9, size * 0.45, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
+        // テールブーム
+        ctx.beginPath();
+        ctx.moveTo(size * 0.7, 0);
+        ctx.lineTo(size * 1.35, -3);
+        ctx.lineTo(size * 1.35, 3);
+        ctx.closePath();
+        ctx.fill();
+        // 回転メインローター
+        ctx.rotate(this.animTime * 18 + enemy.id);
+        ctx.strokeStyle = 'rgba(254, 226, 226, 0.85)';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(-size * 1.15, 0);
+        ctx.lineTo(size * 1.15, 0);
+        ctx.moveTo(0, -size * 1.15);
+        ctx.lineTo(0, size * 1.15);
+        ctx.stroke();
+        ctx.restore();
       } else {
-        ctx.beginPath();
-        ctx.moveTo(cx, cy - size);
-        ctx.lineTo(cx + size + 3, cy);
-        ctx.lineTo(cx, cy + size);
-        ctx.lineTo(cx - size - 3, cy);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
+        // 敵陸軍の兵科別ベクターシルエット（戦車・歩兵・自走砲・ジャマー/SAM・IFV）
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.fillStyle = enemy.def.color;
+        ctx.strokeStyle = '#fef2f2';
+        ctx.lineWidth = 1.5;
+
+        if (enemy.def.isDecoy) {
+          ctx.setLineDash([4, 3]);
+          ctx.beginPath();
+          ctx.arc(0, 0, size * 0.9, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.setLineDash([]);
+        } else if (enemy.typeId === 'enemy_tank' || enemy.typeId === 'enemy_old_tank') {
+          ctx.beginPath();
+          ctx.roundRect(-size * 0.95, -size * 0.65, size * 1.9, size * 1.3, 3);
+          ctx.fill();
+          ctx.stroke();
+          ctx.rotate(enemy.angle || Math.PI);
+          ctx.fillStyle = '#fecaca';
+          ctx.beginPath();
+          ctx.arc(0, 0, size * 0.4, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillRect(size * 0.2, -1.6, size * 0.95, 3.2);
+        } else if (enemy.typeId === 'enemy_infantry' || enemy.typeId === 'enemy_militia' || enemy.typeId === 'enemy_stealth') {
+          if (enemy.typeId === 'enemy_stealth') ctx.setLineDash([3, 2]);
+          ctx.beginPath();
+          ctx.moveTo(0, -size * 0.9);
+          ctx.lineTo(size * 0.95, size * 0.75);
+          ctx.lineTo(-size * 0.95, size * 0.75);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          ctx.setLineDash([]);
+        } else if (enemy.typeId === 'enemy_spg') {
+          ctx.fillRect(-size * 0.9, -size * 0.6, size * 1.8, size * 1.2);
+          ctx.strokeRect(-size * 0.9, -size * 0.6, size * 1.8, size * 1.2);
+          ctx.strokeStyle = '#fde047';
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          ctx.moveTo(2, 0);
+          ctx.lineTo(-size * 1.25, -size * 0.55);
+          ctx.stroke();
+        } else {
+          // IFV・テクニカル・ジャマー・SAM（六角装甲シルエット）
+          ctx.beginPath();
+          ctx.moveTo(-size, 0);
+          ctx.lineTo(-size * 0.55, -size * 0.75);
+          ctx.lineTo(size * 0.65, -size * 0.75);
+          ctx.lineTo(size, 0);
+          ctx.lineTo(size * 0.65, size * 0.75);
+          ctx.lineTo(-size * 0.55, size * 0.75);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        }
+        ctx.restore();
 
         // 敵陸軍の正面方向（向き）矢印（側面・後方回り込みの目安）
         const ex = cx + Math.cos(enemy.angle || Math.PI) * (size + 6);
@@ -1048,17 +1417,23 @@ window.TacticalGame.Renderer = class Renderer {
         ctx.restore();
       }
 
-      ctx.fillStyle = '#ffffff';
+      // 敵シンボルラベル（シルエット本体と重ねず下部ダークピルへ分離表示）
+      const symText = isPartial ? '?' : enemy.def.symbol.replace('E-', '');
       ctx.font = 'bold 8px Consolas, sans-serif';
+      const tw = Math.max(18, ctx.measureText(symText).width + 6);
+      const pillY = cy + size + 1;
+      ctx.fillStyle = 'rgba(9, 16, 28, 0.85)';
+      ctx.fillRect(cx - tw / 2, pillY, tw, 10);
+      ctx.fillStyle = isPartial ? '#fde047' : '#f8fafc';
       ctx.textAlign = 'center';
-      ctx.fillText(isPartial ? '?' : enemy.def.symbol.replace('E-', ''), cx, cy + 3);
+      ctx.fillText(symText, cx, pillY + 8);
 
-      // HPバー
+      // HPバー（ラベルの下にすっきり配置）
       const hpRatio = Math.max(0, enemy.hp / enemy.maxHp);
       ctx.fillStyle = '#09101c';
-      ctx.fillRect(cx - 16, cy + size + 3, 32, 4);
+      ctx.fillRect(cx - 16, pillY + 11, 32, 4);
       ctx.fillStyle = '#ef4444';
-      ctx.fillRect(cx - 16, cy + size + 3, 32 * hpRatio, 4);
+      ctx.fillRect(cx - 16, pillY + 11, 32 * hpRatio, 4);
 
       ctx.restore();
     }
@@ -1138,7 +1513,17 @@ window.TacticalGame.Renderer = class Renderer {
         ctx.arc(p.x * ts, p.y * ts, 3.5, 0, Math.PI * 2);
         ctx.fill();
 
-        // 高く飛ぶ砲弾本体
+        // 高く飛ぶ砲弾本体＋炎の軌跡テール
+        const prevProg = Math.max(0, progress - 0.08);
+        const prevX = (p.startX + (p.tx - p.startX) * prevProg) * ts;
+        const prevY = (p.startY + (p.ty - p.startY) * prevProg) * ts - Math.sin(prevProg * Math.PI) * 34;
+        ctx.strokeStyle = 'rgba(251, 146, 60, 0.55)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(prevX, prevY);
+        ctx.lineTo(p.x * ts, p.y * ts - arcY);
+        ctx.stroke();
+
         ctx.fillStyle = p.color;
         ctx.beginPath();
         ctx.arc(p.x * ts, p.y * ts - arcY, 4.6, 0, Math.PI * 2);
@@ -1147,9 +1532,31 @@ window.TacticalGame.Renderer = class Renderer {
         ctx.lineWidth = 1;
         ctx.stroke();
       } else {
-        ctx.fillStyle = p.color;
+        // 曳光弾（トレーサー）ライン描画：進行方向へ尾を引く発光軌跡
+        const ang = Math.atan2(p.ty - p.y, p.tx - p.x);
+        const isHeavy = Boolean(p.splashRadius) || p.speed <= 12;
+        const tailLen = isHeavy ? 18 : 13;
+        const px = p.x * ts;
+        const py = p.y * ts;
+        const txTail = px - Math.cos(ang) * tailLen;
+        const tyTail = py - Math.sin(ang) * tailLen;
+
+        const grad = ctx.createLinearGradient(txTail, tyTail, px, py);
+        grad.addColorStop(0, 'rgba(255, 255, 255, 0)');
+        grad.addColorStop(0.55, p.color || '#fde047');
+        grad.addColorStop(1, '#ffffff');
+
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = isHeavy ? 3.2 : 2.1;
+        ctx.lineCap = 'round';
         ctx.beginPath();
-        ctx.arc(p.x * ts, p.y * ts, 2.8, 0, Math.PI * 2);
+        ctx.moveTo(txTail, tyTail);
+        ctx.lineTo(px, py);
+        ctx.stroke();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(px, py, isHeavy ? 2.2 : 1.6, 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.restore();
@@ -1168,12 +1575,47 @@ window.TacticalGame.Renderer = class Renderer {
         ctx.fill();
       } else if (fx.type === 'explosion') {
         const expand = 1 - alpha * 0.5;
+        const r = fx.radius * ts * expand * 0.65;
         ctx.fillStyle = fx.color;
         ctx.beginPath();
-        ctx.arc(fx.x * ts, fx.y * ts, fx.radius * ts * expand * 0.6, 0, Math.PI * 2);
+        ctx.arc(fx.x * ts, fx.y * ts, r, 0, Math.PI * 2);
         ctx.fill();
+        // 内側の白熱コアフラッシュ
+        ctx.fillStyle = '#fef9c3';
+        ctx.beginPath();
+        ctx.arc(fx.x * ts, fx.y * ts, r * 0.45 * alpha, 0, Math.PI * 2);
+        ctx.fill();
+        // 外側衝撃波リング
         ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 1.5;
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.arc(fx.x * ts, fx.y * ts, r * 1.15, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (fx.type === 'spark') {
+        ctx.strokeStyle = fx.color;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(fx.x * ts, fx.y * ts);
+        ctx.lineTo((fx.x - fx.vx * 0.045) * ts, (fx.y - fx.vy * 0.045) * ts);
+        ctx.stroke();
+      } else if (fx.type === 'smoke') {
+        ctx.globalAlpha = alpha * 0.35;
+        ctx.fillStyle = '#1e293b';
+        ctx.beginPath();
+        ctx.arc(fx.x * ts, fx.y * ts, fx.radius * ts, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (fx.type === 'skill_ring') {
+        const prog = 1 - alpha;
+        const r = (0.3 + prog * fx.radius) * ts;
+        ctx.strokeStyle = fx.color;
+        ctx.lineWidth = 3 * alpha + 1;
+        ctx.beginPath();
+        ctx.arc(fx.x * ts, fx.y * ts, r, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.strokeStyle = '#fef08a';
+        ctx.lineWidth = 1.5 * alpha;
+        ctx.beginPath();
+        ctx.arc(fx.x * ts, fx.y * ts, r * 0.72, 0, Math.PI * 2);
         ctx.stroke();
       } else if (fx.type === 'text') {
         ctx.fillStyle = fx.color;

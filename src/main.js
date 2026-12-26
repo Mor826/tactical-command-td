@@ -7,8 +7,38 @@
   const campaign = new window.TacticalGame.CampaignState();
   const soundFx = new window.TacticalGame.SoundFX();
   const manualModal = new window.TacticalGame.ManualModal();
-  const archiveModal = new window.TacticalGame.ArchiveModal();
+  let archiveModal = null;
+  let archiveLoading = false;
   const storyScene = new window.TacticalGame.StoryScene();
+
+  // 114KBのクリア特典アーカイブは白書を開く瞬間だけ動的ロード（初回起動の軽量化）
+  function openArchiveLazy() {
+    const showNow = () => {
+      if (!archiveModal && window.TacticalGame.ArchiveModal) {
+        archiveModal = new window.TacticalGame.ArchiveModal();
+      }
+      if (archiveModal) {
+        archiveModal.show(campaign.getArchiveUnlockState());
+      }
+    };
+    if (window.TacticalGame.ArchiveModal) {
+      showNow();
+      return;
+    }
+    if (archiveLoading) return;
+    archiveLoading = true;
+    const sc = document.createElement('script');
+    sc.src = 'src/ui/ArchiveModal.js?v=20261226v150';
+    sc.onload = () => {
+      archiveLoading = false;
+      showNow();
+    };
+    sc.onerror = () => {
+      archiveLoading = false;
+      alert('防衛白書モジュールの読み込みに失敗しました。ページを再読み込みしてお試しください。');
+    };
+    document.body.appendChild(sc);
+  }
   let engine = null;
   let renderer = null;
   let hud = null;
@@ -103,7 +133,7 @@
       manualModal.show('simple');
     },
     onOpenArchive: () => {
-      archiveModal.show(campaign.getArchiveUnlockState());
+      openArchiveLazy();
     },
     onReturnToTitle: (view, highlightRankId) => {
       returnToTitle(view, highlightRankId);
@@ -147,7 +177,14 @@
     uiState.selectedAllyId = null;
     uiState.selectedEnemyId = null;
 
-    engine = new window.TacticalGame.GameEngine(stage, campaign, soundFx, carryOverState || null);
+    // Stage 14→15 の連続突入引き継ぎが保存されていれば、司令部経由やリトライ時も抜け道なく適用する
+    const savedCarry = campaign.data.pendingContinuousCarryOver;
+    const effectiveCarry = carryOverState || (
+      (savedCarry && savedCarry.targetStageId === stage.id && !campaign.data.clearedStageIds.includes(stage.id))
+        ? savedCarry
+        : null
+    );
+    engine = new window.TacticalGame.GameEngine(stage, campaign, soundFx, effectiveCarry || null);
     renderer = new window.TacticalGame.Renderer(canvas, engine);
     hud = new window.TacticalGame.HUD(engine, uiState, {
       onTogglePause: () => {
@@ -196,6 +233,31 @@
           });
           return;
         }
+        // その他各ステージの初回クリア時：干され感・縦割り稟議・幕府傍流の流れを描く1枚ミニ幕間を再生！
+        if (
+          engine &&
+          engine.victory &&
+          campaign.data &&
+          campaign.data.gameMode === 'campaign' &&
+          storyScene.hasStageInterlude &&
+          storyScene.hasStageInterlude(engine.stage.id)
+        ) {
+          if (!Array.isArray(campaign.data.seenInterludes)) campaign.data.seenInterludes = [];
+          if (!campaign.data.seenInterludes.includes(engine.stage.id)) {
+            campaign.data.seenInterludes.push(engine.stage.id);
+            campaign.save();
+            inIntermission = true;
+            document.getElementById('result-overlay').classList.add('hidden');
+            if (!soundFx.bgmMuted) {
+              soundFx.stopBgm();
+              soundFx.startBgm('BRIEFING');
+            }
+            storyScene.playStageInterlude(engine.stage.id, () => {
+              openIntermission('roster');
+            });
+            return;
+          }
+        }
         openIntermission('roster');
       },
       onOpenCampaignClear: () => {
@@ -216,9 +278,11 @@
         if (!engine || !engine.stage.nextContinuousStageId) return;
         const nextIdx = window.TacticalGame.STAGES.findIndex((s) => s.id === engine.stage.nextContinuousStageId);
         if (nextIdx === -1) return;
-        // 前半戦の残存本陣HP・生存展開中ユニットの状態を引き継いで後半戦へ連続突入！
+        // 前半戦の残存本陣HP・生存展開中ユニット・配備済み空軍スロットを引き継いで後半戦へ連続突入！
         const carryOver = {
+          targetStageId: engine.stage.nextContinuousStageId,
           hqHp: engine.hqHp,
+          deployedAirIds: (engine.airSlots || []).filter((s) => s.state !== 'UNDEPLOYED').map((s) => s.instanceId),
           allies: engine.allies.filter((a) => a.hp > 0).map((a) => ({
             rosterInstanceId: a.rosterInstanceId,
             col: a.col,
@@ -231,6 +295,7 @@
         };
         soundFx.stopBgm();
         campaign.data.currentStageIndex = nextIdx;
+        campaign.data.pendingContinuousCarryOver = carryOver;
         campaign.save();
         initGame(nextIdx, carryOver);
       },
@@ -238,10 +303,13 @@
         engine.startMission();
         soundFx.stopBgm();
         soundFx.playChargeBugle();
-        // 進軍ラッパが鳴り終えるタイミングで戦闘BGMを開始
+        // 進軍ラッパが鳴り終えるタイミングで戦況に応じたBGM（準備→通常/夜間）を開始
         setTimeout(() => {
           if (engine && engine.missionStarted && !engine.gameOver && !inIntermission) {
-            soundFx.startBgm('NORMAL');
+            const initMode = engine.currentWaveIndex < 0
+              ? 'PREP'
+              : ((engine.environment === 'NIGHT' || engine.environment === 'STORM') ? 'NIGHT_STEALTH' : 'NORMAL');
+            soundFx.startBgm(initMode);
           }
         }, 950);
         hud.update();
@@ -474,7 +542,7 @@
     const archiveEl = document.getElementById('archive-modal');
     if (archiveEl && !archiveEl.classList.contains('hidden')) {
       if (e.code === 'Escape') {
-        if (typeof archiveModal !== 'undefined' && archiveModal.hide) archiveModal.hide();
+        if (archiveModal && archiveModal.hide) archiveModal.hide();
         else archiveEl.classList.add('hidden');
       }
       return;
@@ -506,6 +574,7 @@
       }
       hud.update();
     } else if (/^Digit([1-9])$/.test(e.code)) {
+      if (!engine.missionStarted || engine.gameOver) return;
       const idx = Number(e.code.replace('Digit', '')) - 1;
       const entry = engine.armyRoster[idx];
       if (entry) {
@@ -520,17 +589,21 @@
         }
       }
     } else if (e.code === 'KeyQ') {
+      if (!engine.missionStarted || engine.gameOver) return;
       const ally = engine.allies.find((a) => a.id === uiState.selectedAllyId);
       if (ally) {
         engine.activateUnitSkill(ally);
         hud.update();
       }
     } else if (e.code === 'KeyA' || e.code === 'KeyS' || e.code === 'KeyD') {
+      if (!engine.missionStarted || engine.gameOver) return;
       const airIdx = e.code === 'KeyA' ? 0 : (e.code === 'KeyS' ? 1 : 2);
       const slot = engine.airSlots[airIdx];
       if (slot) {
         if (slot.state === 'UNDEPLOYED') {
           engine.deployAirSlot(airIdx);
+        } else if (engine.isNoFlyActive) {
+          engine.addLog('alert', '⛈ 暴風警報(NO-FLY)発令中のため、航空機は出撃できません！');
         } else if (slot.state === 'READY') {
           if (uiState.mode === 'AIR_TARGET' && uiState.selectedAirSlot === airIdx) {
             resetUiMode();
@@ -569,12 +642,22 @@
       hudAccum += dt;
       if (hudAccum >= 0.16) {
         hudAccum = 0;
-        // 超兵器BOSS出現時は自動でBOSS BGMへ切替、作戦終了でBGM停止
+        // 戦況・イベント連動BGM自動切替（準備PREP / 通常NORMAL / 夜間暴風NIGHT_STEALTH / 最終Wave・空爆警報・本陣危機CLIMAX / 超兵器BOSS）
         if (engine.gameOver) {
           soundFx.stopBgm();
         } else if (engine.missionStarted) {
           const hasBoss = engine.enemies.some((e) => e.def.isBoss && e.hp > 0);
-          soundFx.setBgmMode(hasBoss ? 'BOSS' : 'NORMAL');
+          const isLastWave = Boolean(engine.stage && engine.stage.waves && engine.currentWaveIndex >= engine.stage.waves.length - 1);
+          const hasAirWarning = Boolean(engine.enemyAirstrikes && engine.enemyAirstrikes.some((s) => s.phase === 'WARNING'));
+          const isCrisis = engine.hqHp <= engine.hqMaxHp * 0.5;
+          const isPrep = engine.currentWaveIndex < 0;
+          const isNightOrStorm = engine.environment === 'NIGHT' || engine.environment === 'STORM';
+          let desiredBgm = 'NORMAL';
+          if (hasBoss) desiredBgm = 'BOSS';
+          else if (isLastWave || hasAirWarning || isCrisis) desiredBgm = 'CLIMAX';
+          else if (isPrep) desiredBgm = 'PREP';
+          else if (isNightOrStorm) desiredBgm = 'NIGHT_STEALTH';
+          soundFx.setBgmMode(desiredBgm);
         }
         hud.update();
       }

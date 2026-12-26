@@ -4,7 +4,7 @@ window.TacticalGame = window.TacticalGame || {};
 window.TacticalGame.STAGES = [
   {
     id: 'stage_01',
-    name: 'OPERATION 01: 前線防衛ライン',
+    name: 'OPERATION 01: 蝦夷北部・後方訓練基地防衛線',
     cols: 16,
     rows: 10,
     tileSize: 60,
@@ -128,7 +128,7 @@ window.TacticalGame.STAGES = [
   // ===== ステージ2：広域20x12マップ＋展開ゾーン制限（本陣手前のみ配置可 → 自力機動で前線展開！） =====
   {
     id: 'stage_02',
-    name: 'OPERATION 02: 広域河川市街防衛戦',
+    name: 'OPERATION 02: 天塩川下流・広域河川市街防衛戦',
     cols: 20,
     rows: 12,
     tileSize: 48,
@@ -139,7 +139,7 @@ window.TacticalGame.STAGES = [
     briefing: '【広域20×12・展開制限あり】本陣手前の青枠内のみ配置可能。南北の街道が広く離れているため、散開配置と高台からの砲撃・歩兵の待ち伏せが鍵。',
     dialogue: [
       { cmdId: 'cmd_tachibana', text: 'ここからは本陣手前で展開してから自力で前線へ進出する。街道と機動力を使うわよ！' },
-      { cmdId: 'cmd_amamiya', text: '戦場が広いです。補給課は移動・展開に時間がかかるので早めの配置をお願いします！' },
+      { cmdId: 'cmd_amamiya', text: '戦場が広いです。補給隊は移動・展開に時間がかかるので早めの配置をお願いします！' },
     ],
     unlockReward: {
       commanders: ['cmd_kuroda', 'cmd_takami', 'cmd_saeki'],
@@ -219,7 +219,7 @@ window.TacticalGame.STAGES = [
   // ===== ステージ3：広域20x12 山岳要塞・総力防衛戦 =====
   {
     id: 'stage_03',
-    name: 'OPERATION 03: 山岳要塞・総力防衛戦',
+    name: 'OPERATION 03: 北見山地・山岳要塞防衛戦',
     cols: 20,
     rows: 12,
     tileSize: 48,
@@ -227,7 +227,7 @@ window.TacticalGame.STAGES = [
     hqMaxHp: 100,
     deployMaxCol: 4, // 左端〜列4のみ初期配置可能！
     clearBonus: 900,
-    briefing: '【最終防衛戦・広域20×12・展開制限あり】北峠・中央渓谷・南迂回線の3正面総攻撃。敵電子戦ジャマー車や敵自走砲にも警戒せよ！',
+    briefing: '【山岳要塞戦・広域20×12・展開制限あり】北峠・中央渓谷・南迂回線の3正面総攻撃。敵電子戦ジャマー車や敵自走砲にも警戒せよ！',
     dialogue: [
       { cmdId: 'cmd_goda', text: '敵に電子戦ジャマー車と自走砲の影あり。側面・後方へ回り込んで装甲の薄い場所を叩け！' },
       { cmdId: 'cmd_hayami', text: '敵砲兵を放置すると危険です。偵察機で位置を特定し、先制砲撃か爆撃で潰しましょう。' },
@@ -235,7 +235,7 @@ window.TacticalGame.STAGES = [
     unlockReward: {
       commanders: ['cmd_himuro', 'cmd_kiryu'],
       units: [],
-      message: '🎖️ 精鋭合流！ 氷室(重戦車)・桐生(兵站整備)の2名が着任しました！ Tier 3 設計書で主力兵器を開発しましょう！',
+      message: '🎖️ 精鋭合流！ 氷室(重戦車)・桐生(兵站整備)の2名が着任しました！ 次の激戦に備えて部隊を強化しましょう！',
     },
     layout: [
       'A..M..M..M..F..M...S',
@@ -311,7 +311,7 @@ window.TacticalGame.STAGES = [
   // ===== ステージ4：夜間強襲・段階コスト・航空機配備・上下サイド増援 =====
   {
     id: 'stage_04',
-    name: 'OPERATION 04: 夜間強襲・側面奇襲戦',
+    name: 'OPERATION 04: 宗谷海峡・夜間強襲迎撃戦',
     cols: 20,
     rows: 12,
     tileSize: 48,
@@ -366,6 +366,13 @@ window.TacticalGame.STAGES = [
         event: {
           bannerText: '⚠ 側面奇襲警報！ マップ北端(上サイド)の森林より敵増援部隊が出現！',
           logAlert: '⚠ 緊急警報！ マップ北側サイドから敵奇襲部隊が侵入！ 迎撃部隊を回してください！',
+          cutIn: {
+            badge: '📡 ENEMY INTERCEPT — 大陸人民連邦・極東方面軍司令官 陳 鉄山 上将',
+            commanderId: 'enemy_gen_chen',
+            unitLabel: '陳 鉄山 上将（敵極東総司令官）',
+            message: '「……ほう、日本立憲連邦の正規軍を退けた後に残ったのが、後方警備の傍流部隊か。だが闇と電子妨害の前では同じこと。北翼から食い破れ！」',
+            hint: '💡 マップ北側（上端）から側面奇襲が発生します！ レーダー車や歩兵で視界を広げ、遊撃部隊を北側へ回して迎撃しましょう。',
+          },
         },
         groups: [
           { type: 'enemy_ifv', count: 3, interval: 3.5, spawnIndex: 0, delay: 0 },
@@ -418,7 +425,7 @@ window.TacticalGame.STAGES = [
   // ===== ステージ5：暴風雨・航空厳戒制約・四面防衛戦 =====
   {
     id: 'stage_05',
-    name: 'OPERATION 05: 暴風雨・四面防衛戦',
+    name: 'OPERATION 05: 宗谷・樺太沿岸 暴風雨四面防衛戦',
     cols: 20,
     rows: 12,
     tileSize: 48,
@@ -526,7 +533,7 @@ window.TacticalGame.STAGES = [
   // ===== ステージ6：機動防御・方面転換戦（Waveごとに攻撃方面が南東⇔北東⇔中央へ劇的に転換！） =====
   {
     id: 'stage_06',
-    name: 'OPERATION 06: 機動防御・方面転換戦',
+    name: 'OPERATION 06: 石狩回廊・機動防御 方面転換戦',
     cols: 20,
     rows: 12,
     tileSize: 48,
@@ -638,7 +645,7 @@ window.TacticalGame.STAGES = [
   // ===== ステージ7：孤立友軍・民間人救出作戦（移動強制ミッション！） =====
   {
     id: 'stage_07',
-    name: 'OPERATION 07: 孤立友軍・民間人救出作戦',
+    name: 'OPERATION 07: 留萌・宗谷撤退路 孤立友軍救出作戦',
     cols: 20,
     rows: 12,
     tileSize: 48,
@@ -795,7 +802,7 @@ window.TacticalGame.STAGES = [
   // ===== ステージ8：敵陣奥の重要施設破壊作戦（攻勢ミッション！） =====
   {
     id: 'stage_08',
-    name: 'OPERATION 08: 敵司令塔・補給拠点破壊作戦',
+    name: 'OPERATION 08: 南樺太・大泊橋頭堡 敵前線拠点破壊作戦',
     cols: 20,
     rows: 12,
     tileSize: 48,
@@ -880,7 +887,7 @@ window.TacticalGame.STAGES = [
   // ===== ステージ9（最終決戦）：鋼鉄の咆哮風 超兵器ボス「アイアン・リヴァイアサン」迎撃戦 =====
   {
     id: 'stage_09',
-    name: 'FINAL OPERATION: 超兵器「リヴァイアサン」迎撃戦',
+    name: 'FINAL OPERATION (CH.1): 旭川外郭・超兵器「リヴァイアサン」迎撃戦',
     cols: 20,
     rows: 12,
     tileSize: 48,
@@ -892,11 +899,11 @@ window.TacticalGame.STAGES = [
     initialCost: 50,
     costRegenPerSec: 2.0,
     clearBonus: 5000,
-    briefing: '【Chapter 1 最終決戦・試作超兵器迎撃】敵が建造中・未完成の超巨大陸上戦艦「アイアン・リヴァイアサン（試作機）」を無理やり戦線へ投入！ 未完成ゆえ装甲や火器管制に隙がある今こそ撃破の好機。南北から包囲し Chapter 1 を決着させよ！',
+    briefing: '【Chapter 1 最終決戦・試作超兵器迎撃】大陸人民連邦が蝦夷本土の防壁突破を狙い、間宮・宗谷海峡を強行渡海させるため重装甲板を削った「アイアン・リヴァイアサン（軽量・渡海試作型）」を戦線へ投入！ 渡海仕様ゆえ装甲と火器管制に隙がある今こそ撃破の好機。南北から包囲し Chapter 1 を決着させよ！',
     dialogue: [
-      { cmdId: 'cmd_goda', text: 'こいつが敵の極秘兵器「アイアン・リヴァイアサン」か…！ だがよく見ろ、装甲板が未完成で無理やり動かしているぞ！' },
-      { cmdId: 'cmd_kurosawa', text: '完全体になる前にここで仕留める！ 南北の街道から側面・後方へ回り込み、全軍の総力で撃破するぞ！' },
-      { cmdId: 'cmd_kisaragi', text: '航空隊も全機発進準備完了！ これを倒せば敵本土への反攻作戦（Chapter 2）が始まる！' },
+      { cmdId: 'cmd_goda', text: 'こいつが大陸人民連邦の極秘兵器「アイアン・リヴァイアサン」か…！ だが橘の極秘情報通り、海峡を渡るために装甲を削った軽量・渡海仕様だ！ 俺たちの砲弾でもぶち抜けるぞ！' },
+      { cmdId: 'cmd_kurosawa', text: '完全体になる前にここで仕留める！ 俺たちの蝦夷・北方本土を抜かせるわけにはいかない。南北の街道から包囲撃破するぞ！' },
+      { cmdId: 'cmd_kisaragi', text: '連邦空軍も全機発進準備完了！ これを倒せば大陸本土への反攻作戦（Chapter 2）が始まる！' },
     ],
     flankSpawns: [
       { col: 10, row: 0, label: '北側面護衛' },
@@ -943,7 +950,14 @@ window.TacticalGame.STAGES = [
           bonusCost: 40,
           bannerText: '🚨 警報！ 巨大陸上超兵器「アイアン・リヴァイアサン」中央大通りへ出現！ 本陣到達で即陥落！ 全軍で包囲撃破せよ！',
           logAlert: '🚨 BOSS出現！ 超兵器「アイアン・リヴァイアサン」(HP 3600 / 超重装甲) が進撃開始！ 側面・後方から集中攻撃せよ！',
-          logSupply: '📦 連合軍総司令部より最終決戦予算認可！ 出撃コスト上限 +40！',
+          logSupply: '📦 日本立憲連邦・統合幕僚監部より最終決戦予算認可！ 出撃コスト上限 +40！',
+          cutIn: {
+            badge: '📡 ENEMY INTERCEPT — 大陸人民連邦・極東方面軍司令官 陳 鉄山 上将',
+            commanderId: 'enemy_gen_chen',
+            unitLabel: '陳 鉄山 上将 ／ 試作超兵器「リヴァイアサン」出撃！',
+            message: '「我々は半世紀以上、内陸に閉じ込められ続けた。旅順も青島も、列強の租借地ごと焼き払い、外洋への道を切り開く――試作陸上戦艦『リヴァイアサン』、前進せよ！」',
+            hint: '💡 超兵器は巨体ゆえ常時視認可能です。正面から撃ち合わず、南北の街道から側面(FLANK!)・後方(BACK!)へ回り込んで集中砲火を浴びせましょう！',
+          },
         },
         groups: [
           { type: 'enemy_superweapon', count: 1, interval: 1.0, spawnIndex: 1, delay: 0.5 },
@@ -974,7 +988,7 @@ window.TacticalGame.STAGES = [
     id: 'stage_10',
     chapter: 2,
     requiresCleared: ['stage_09'],
-    name: 'CH.2 OPERATION 10: つづら折り山岳要塞・空挺奇襲戦',
+    name: 'CH.2 OPERATION 10: 山海関南麓・山岳要塞突破戦',
     cols: 20,
     rows: 12,
     tileSize: 48,
@@ -1093,7 +1107,7 @@ window.TacticalGame.STAGES = [
     destroyTargets: [
       { col: 17, row: 9, name: '敵港湾司令部 [撃破で即勝利]', symbol: 'CMD', maxHp: 750, spawnInterval: 22, spawnType: 'enemy_ifv' },
     ],
-    name: 'CH.2 ROUTE 11A: 夜間強襲上陸・山岳潜入作戦',
+    name: 'CH.2 ROUTE 11A: 渤海沿岸・夜間強襲上陸＆山岳潜入作戦',
     cols: 20,
     rows: 12,
     tileSize: 48,
@@ -1104,7 +1118,7 @@ window.TacticalGame.STAGES = [
     progressiveCost: true,
     initialCost: 52,
     costRegenPerSec: 2.0,
-    clearBonus: 6000,
+    clearBonus: 4600,
     briefing: '【分岐ルートA・強襲上陸＆電撃勝利マップ】左岸は砂浜の橋頭堡、中央〜南側は険しい山岳地帯！ 戦車・自走砲は出撃不可（FH70牽引砲・補給隊・歩兵系は山岳通行可）。北側街道をIFVで支えつつ、南の山岳から歩兵中心に強行突破し、右奥[17,9]の「敵港湾司令部」を撃破すれば全Waveを待たずに即座に電撃勝利できます！',
     dialogue: [
       { cmdId: 'cmd_kurosawa', text: '砂浜に橋頭堡を確保した！ 南の山岳を歩兵・補給隊・FH70牽引砲で強行突破し、右奥の「敵港湾司令部」を叩き潰せば敵は総崩れになるぞ！' },
@@ -1184,7 +1198,7 @@ window.TacticalGame.STAGES = [
     branchGroup: 'ch2_branch_1',
     branchChoice: 'B',
     requiresCleared: ['stage_10'],
-    name: 'CH.2 ROUTE 11B: 鉄壁要塞線・正面機甲突破戦',
+    name: 'CH.2 ROUTE 11B: 黄河下流・鉄壁要塞線 正面機甲突破戦',
     cols: 20,
     rows: 12,
     tileSize: 48,
@@ -1195,7 +1209,7 @@ window.TacticalGame.STAGES = [
     progressiveCost: true,
     initialCost: 54,
     costRegenPerSec: 2.1,
-    clearBonus: 6200,
+    clearBonus: 4400,
     briefing: '【分岐ルートB・正面ガチンコ機甲戦】出撃制限なし。代わりに敵の重戦車師団・自走砲陣地・防空網が厚く、敵の戦術航空爆撃が繰り返し降り注ぐ苛烈な正面突破戦！ 制圧すれば「10式戦車」と「MLRS」の極秘設計書を獲得！',
     dialogue: [
       { cmdId: 'cmd_goda', text: '正面から敵の鉄壁要塞線を叩き潰す！ 重戦車と自走砲の総力戦だ、一歩も退くな！' },
@@ -1206,18 +1220,18 @@ window.TacticalGame.STAGES = [
       { col: 13, row: 11, label: '南要塞増援' },
     ],
     layout: [
-      'A..M..F..C..M..F...S',
-      'A..RRRRRRRRRRRRRRRRR',
-      '...R..C..M..C..M...R',
-      '..FR..R..C..F..C..RR',
-      '..CR..RRRRRRRRRRRR.C',
+      'A..M..F..W..C..M...S',
+      'A..RRRRR.W..RRRRRRRR',
+      '...R..CRRRRRR..C...R',
+      '..FR..C..W..F..C..RR',
+      '..CR..F..W..C..M...C',
       'H.RRRRRRRRRRRRRRRRRS',
       'H.RRRRRRRRRRRRRRRRRR',
-      '..CR..RRRRRRRRRRRR.C',
-      '..FR..R..C..F..C..RR',
-      '...R..C..M..C..M...R',
-      'A..RRRRRRRRRRRRRRRRS',
-      'A..M..F..C..M..F....',
+      '..CR..F..W..C..M...C',
+      '..FR..C..W..F..C..RR',
+      '...R..CRRRRRR..C...R',
+      'A..RRRRR.W..RRRRRRRS',
+      'A..M..F..W..C..M....',
     ],
     waves: [
       {
@@ -1276,7 +1290,7 @@ window.TacticalGame.STAGES = [
     id: 'stage_12',
     chapter: 2,
     requiresAnyCleared: ['stage_11a', 'stage_11b'],
-    name: 'CH.2 OPERATION 12: 同盟国軍 緊急救援作戦',
+    name: 'CH.2 OPERATION 12: 青島西郊・北ドイツ連邦軍 緊急救援作戦',
     cols: 20,
     rows: 12,
     tileSize: 48,
@@ -1287,11 +1301,11 @@ window.TacticalGame.STAGES = [
     progressiveCost: true,
     initialCost: 56,
     costRegenPerSec: 2.15,
-    clearBonus: 6500,
-    briefing: '【同盟国救援・NPC友軍共闘戦】同盟国軍が敵大軍の包囲を受け、中央防衛線で孤軍奮闘中！ すでに消耗している同盟国4部隊（緑枠）へ急行して敵を押し返せ！ 生き残った同盟軍の数だけ最終決戦前半（Stage 14）に援軍が駆けつけ、クリア後に老将軍「クラウス准将」が加入します！',
+    clearBonus: 3800,
+    briefing: '【同盟国救援・NPC友軍共闘戦】150年来の盟友・北ドイツ連邦の極東派遣軍が、青島方面から押し寄せた大陸人民連邦の大軍に包囲され、中央防衛線で孤軍奮闘中！ 消耗している同盟国4部隊（緑枠）へ急行して包囲を打ち破れ！ 生存数だけ Stage 14 に援軍参戦し、クリア後に老将「クラウス准将」が加入！',
     dialogue: [
-      { cmdId: 'cmd_kraus', text: 'こちら同盟国第1防衛軍、クラウス准将だ！ 150年来の盟友よ、敵の大軍に押され限界が近い…だが陣地は一歩も渡さん！' },
-      { cmdId: 'cmd_kurosawa', text: '持ちこたえてください、将軍！ 今すぐ我が軍が割って入って包囲を打ち破ります！ 補給隊も前線へ急行させろ！' },
+      { cmdId: 'cmd_kraus', text: 'こちら北ドイツ連邦・極東第1防衛軍、クラウス准将だ！ 150年来の盟友・日本立憲連邦よ、大陸軍の大攻勢で限界が近い…だが陣地は一歩も渡さん！' },
+      { cmdId: 'cmd_kurosawa', text: '持ちこたえてください、将軍！ 今すぐ我が連邦軍が割って入って包囲を打ち破ります！ 補給隊も前線へ急行させろ！' },
     ],
     // 初期配置されている劣勢・散開孤立した同盟国NPC部隊（緑枠・自律迎撃・規格違いで味方修理効率25%・Wave進行で後退転進！）
     alliedNpcUnits: [
@@ -1305,18 +1319,18 @@ window.TacticalGame.STAGES = [
       { col: 12, row: 11, label: '南包囲軍' },
     ],
     layout: [
-      'A..M..F..C..F..M...S',
-      'A..RRRRRRRRRRRRRRRRR',
-      '...R..F..C..F..C...R',
-      '..FR..R..C..F..C..FF',
+      'A..MM.F..M..F..MM..S',
+      'A..RRRRR.M.RRRRRRRRR',
+      '...R..FRRRRR..C.F..R',
+      '..FR..C..F..C..M..FF',
       '..CR..RRRRRRRRRRRR.C',
       'H.RRRRRRRRRRRRRRRRRS',
       'H.RRRRRRRRRRRRRRRRRR',
       '..CR..RRRRRRRRRRRR.C',
-      '..FR..R..C..F..C..FF',
-      '...R..F..C..F..C...R',
-      'A..RRRRRRRRRRRRRRRRS',
-      'A..M..F..C..F..M....',
+      '..FR..C..F..C..M..FF',
+      '...R..FRRRRR..C.F..R',
+      'A..RRRRR.M.RRRRRRRRS',
+      'A..MM.F..M..F..MM...',
     ],
     waves: [
       {
@@ -1413,7 +1427,7 @@ window.TacticalGame.STAGES = [
       { col: 17, row: 2, name: '敵北部航空管制塔', symbol: 'ATC', maxHp: 850, spawnInterval: 20, spawnType: 'enemy_heli', hiddenUntilWave: 2 },
       { col: 17, row: 9, name: '敵南部航空管制塔', symbol: 'ATC', maxHp: 850, spawnInterval: 22, spawnType: 'enemy_sam', hiddenUntilWave: 2 },
     ],
-    name: 'CH.2 ROUTE 13A: 敵航空管制網・制空権奪取戦',
+    name: 'CH.2 ROUTE 13A: 山東内陸・敵航空管制網 制空権奪取戦',
     cols: 20,
     rows: 12,
     tileSize: 48,
@@ -1424,7 +1438,7 @@ window.TacticalGame.STAGES = [
     progressiveCost: true,
     initialCost: 58,
     costRegenPerSec: 2.2,
-    clearBonus: 7000,
+    clearBonus: 4200,
     briefing: '【分岐ルートA・制空権奪取＆最終戦航空支援弱体化】敵ヘリ大編隊と防空網が待ち受ける航空要塞！ 2基の航空管制塔を破壊し制空権を奪えば、最終決戦（Stage 14/15）の敵航空爆撃威力が40%低下＆「F-35A / F-X / AWACS」「03式中SAM」設計書を獲得！',
     dialogue: [
       { cmdId: 'cmd_kisaragi', text: '敵の航空管制網を叩き潰して制空権を完全に奪い取る！ ここで勝てば最終決戦の敵空爆を大幅に削げるぞ！' },
@@ -1435,18 +1449,18 @@ window.TacticalGame.STAGES = [
       { col: 11, row: 11, label: '南防空増援' },
     ],
     layout: [
-      'A..M..F..C..F..M...S',
+      'A..M..F..W..M..RR..S',
       'A..RRRRRRRRRRRRRRRRR',
-      '...R..F..C..F..C.R.R',
-      '..FR..R..M..C..M.R.F',
+      '...R..M..W..F..RRRRR',
+      '..FR..R..W..M..R.R.F',
       '..CR..RRRRRRRRRRRR.C',
       'H.RRRRRRRRRRRRRRRRRS',
       'H.RRRRRRRRRRRRRRRRRR',
       '..CR..RRRRRRRRRRRR.C',
-      '..FR..R..M..C..M.R.F',
-      '...R..F..C..F..C.R.R',
+      '..FR..R..W..M..R.R.F',
+      '...R..M..W..F..RRRRR',
       'A..RRRRRRRRRRRRRRRRS',
-      'A..M..F..C..F..M....',
+      'A..M..F..W..M..RR...',
     ],
     waves: [
       {
@@ -1499,7 +1513,7 @@ window.TacticalGame.STAGES = [
     destroyTargets: [
       { col: 17, row: 5, name: '敵電子戦中枢コア', symbol: 'EW-HQ', maxHp: 1100, spawnInterval: 18, spawnType: 'enemy_stealth' },
     ],
-    name: 'CH.2 ROUTE 13B: 電子戦中枢・敵C4ISR破壊作戦',
+    name: 'CH.2 ROUTE 13B: 華北夜間・電子戦中枢 破壊作戦',
     cols: 20,
     rows: 12,
     tileSize: 48,
@@ -1510,7 +1524,7 @@ window.TacticalGame.STAGES = [
     progressiveCost: true,
     initialCost: 58,
     costRegenPerSec: 2.2,
-    clearBonus: 7200,
+    clearBonus: 4300,
     briefing: '【分岐ルートB・夜間電子戦＆最終戦ジャミング無力化】敵電子戦ジャマーと隠密ステルス部隊が跋扈する暗闇要塞！ 右奥の「敵電子戦中枢コア」を破壊すれば、最終決戦（Stage 15）で敵電子戦妨害を完全無力化＆自軍通信ラグ-20%＋「C4ISR統合支援」設計書を獲得！',
     dialogue: [
       { cmdId: 'cmd_minase', text: '強烈なジャミング反応です！ 敵の電子戦中枢を潰せば、最終決戦で味方全軍の通信と索敵が劇的に有利になります！' },
@@ -1521,18 +1535,18 @@ window.TacticalGame.STAGES = [
       { col: 10, row: 11, label: '南隠密奇襲' },
     ],
     layout: [
-      'A..F..C..M..F..C...S',
-      'A..RRRRRRRRRRRRRRRRR',
-      '...R..C..F..C..F...R',
-      '..FR..R..M..F..M..FR',
-      '..CR..RRRRRRRRRRRR.C',
+      'A..F..CC.M..FF.C...S',
+      'A..RRRR.CC..RRRRRRRR',
+      '...R..RRRRRRR..F.C.R',
+      '..FR..C..F..C..M..FR',
+      '..CR..F.CRRRRRRRRR.C',
       'H.RRRRRRRRRRRRRRRRRS',
       'H.RRRRRRRRRRRRRRRRRR',
-      '..CR..RRRRRRRRRRRR.C',
-      '..FR..R..M..F..M..FR',
-      '...R..C..F..C..F...R',
-      'A..RRRRRRRRRRRRRRRRS',
-      'A..F..C..M..F..C....',
+      '..CR..F.CRRRRRRRRR.C',
+      '..FR..C..F..C..M..FR',
+      '...R..RRRRRRR..F.C.R',
+      'A..RRRR.CC..RRRRRRRS',
+      'A..F..CC.M..FF.C....',
     ],
     waves: [
       {
@@ -1581,7 +1595,7 @@ window.TacticalGame.STAGES = [
     requiresAnyCleared: ['stage_13a', 'stage_13b'],
     isFinalPart1: true,
     nextContinuousStageId: 'stage_15',
-    name: 'FINAL CH.2-1 (STAGE 14): 敵首都外郭突破戦【前半】',
+    name: 'FINAL CH.2-1 (STAGE 14): 大陸首都外郭・外堀要塞突破戦【前半】',
     cols: 20,
     rows: 12,
     tileSize: 48,
@@ -1592,7 +1606,7 @@ window.TacticalGame.STAGES = [
     progressiveCost: true,
     initialCost: 65,
     costRegenPerSec: 2.3,
-    clearBonus: 7500,
+    clearBonus: 4600,
     briefing: '【最終決戦・前半戦 → 後半戦へ連続突入！】同盟国軍は超兵器との激戦で戦力の大半を失いながらも、敵の超兵器生産工場の破壊に成功した！ 残る最後の超兵器を仕留めるため、敵首都外郭防衛線を突破せよ！ Stage 12 で生き残った同盟国部隊が援軍（緑枠）として参戦。クリア後は司令部へ寄らず、残り本陣HPと生存部隊のまま後半戦へ連続突入します！',
     dialogue: [
       { cmdId: 'cmd_kraus', text: '我が同盟国軍は戦力の大半を失ったが、超兵器生産工場の破壊には成功した！ 残る最後の1機を貴官らに託すため、生き残り全員で外郭をこじ開けるぞ！' },
@@ -1610,18 +1624,18 @@ window.TacticalGame.STAGES = [
       { col: 12, row: 11, label: '南首都防衛隊' },
     ],
     layout: [
-      'A..M..C..F..C..M...S',
+      'A..M..CC.F..W..C...S',
       'A..RRRRRRRRRRRRRRRRR',
-      '...R..C..M..C..F...R',
-      '..FR..R..C..F..C..RR',
-      '..CR..RRRRRRRRRRRR.C',
+      '...R..C..C..W..F...R',
+      '..FR..R..C..W..C..RR',
+      '..CR..RRRRR.W.RRRR.C',
       'H.RRRRRRRRRRRRRRRRRS',
       'H.RRRRRRRRRRRRRRRRRR',
-      '..CR..RRRRRRRRRRRR.C',
-      '..FR..R..C..F..C..RR',
-      '...R..C..M..C..F...R',
+      '..CR..RRRRR.W.RRRR.C',
+      '..FR..R..C..W..C..RR',
+      '...R..C..C..W..F...R',
       'A..RRRRRRRRRRRRRRRRS',
-      'A..M..C..F..C..M....',
+      'A..M..CC.F..W..C....',
     ],
     waves: [
       {
@@ -1667,7 +1681,7 @@ window.TacticalGame.STAGES = [
     requiresCleared: ['stage_14'],
     isFinalBossStage: true,
     instantWinOnBossDestroyed: true, // 完成型超兵器Mk.II撃破時点で残存Waveを待たず即クリア！
-    name: 'FINAL CH.2-2 (STAGE 15): 完全体超兵器「リヴァイアサン Mk.II」【後半】',
+    name: 'FINAL CH.2-2 (STAGE 15): 大陸首都中央・完全体「リヴァイアサン Mk.II」【後半】',
     cols: 20,
     rows: 12,
     tileSize: 48,
@@ -1678,12 +1692,12 @@ window.TacticalGame.STAGES = [
     progressiveCost: true,
     initialCost: 75,
     costRegenPerSec: 2.5,
-    clearBonus: 10000,
-    briefing: '【キャンペーン最終決戦・後半戦】同盟国が生産工場を破壊したことで、目の前に現れた完全体「アイアン・リヴァイアサン Mk.II」（HP 7400・マルチターゲット・ステルス＆デコイ・本陣奇襲）が敵最後の超兵器となった！ 自軍全戦力を結集し、この戦争に終止符を打て！',
+    clearBonus: 6000,
+    briefing: '【キャンペーン最終決戦・後半戦】北ドイツ連邦軍が大陸内陸の生産工場を破壊したことで、目の前に現れた完全体「アイアン・リヴァイアサン Mk.II」（HP 7400・マルチターゲット・ステルス＆デコイ・本陣奇襲）が大陸人民連邦最後の超兵器となった！ 日本立憲連邦の全戦力を結集し、この戦役に終止符を打て！',
     dialogue: [
-      { cmdId: 'cmd_kraus', text: '生産工場はすでに灰となった…こいつが敵に残された最後の超兵器だ！ 同盟軍の無念を晴らすためにも、貴官らの精鋭部隊で完全に仕留めるのだ！' },
-      { cmdId: 'cmd_goda', text: 'これが完成型の「リヴァイアサン Mk.II」か…！ こいつさえ倒せば戦争は終わる。全軍、包囲陣形で総攻撃だ！' },
-      { cmdId: 'cmd_kisaragi', text: '空軍全機、最終出撃準備完了！ 最後の超兵器を叩き落として全員で帰還するぞ！' },
+      { cmdId: 'cmd_kraus', text: '大陸内陸の生産工場はすでに灰となった…こいつが大陸人民連邦に残された最後の超兵器だ！ 北ドイツ連邦軍の無念を晴らすためにも、貴官らの精鋭で完全に仕留めるのだ！' },
+      { cmdId: 'cmd_goda', text: 'これが完成型の「リヴァイアサン Mk.II」か…！ こいつさえ倒せば戦役は終わる。全軍、包囲陣形で総攻撃だ！' },
+      { cmdId: 'cmd_kisaragi', text: '連邦空軍全機、最終出撃準備完了！ 最後の超兵器を叩き落として全員で帰還するぞ！' },
     ],
     flankSpawns: [
       { col: 11, row: 0, label: '北親衛隊' },
@@ -1692,18 +1706,18 @@ window.TacticalGame.STAGES = [
       { col: 3,  row: 9, label: '本陣南奇襲' },
     ],
     layout: [
-      'A..M..M..C..M..M...S',
+      'A..M..MM.C..W..M...S',
       'A..RRRRRRRRRRRRRRRRR',
-      '...R..C..F..C..F...R',
+      '...R..C..F..W..C...R',
       '..FR..R..M..C..M..FF',
-      '..CR..RRRRRRRRRRRR.C',
+      '..CR..RRRRR.C.RRRR.C',
       'H.RRRRRRRRRRRRRRRRRS',
       'H.RRRRRRRRRRRRRRRRRR',
-      '..CR..RRRRRRRRRRRR.C',
+      '..CR..RRRRR.C.RRRR.C',
       '..FR..R..M..C..M..FF',
-      '...R..C..F..C..F...R',
+      '...R..C..F..W..C...R',
       'A..RRRRRRRRRRRRRRRRS',
-      'A..M..M..C..M..M....',
+      'A..M..MM.C..W..M....',
     ],
     waves: [
       {
@@ -1712,6 +1726,13 @@ window.TacticalGame.STAGES = [
         event: {
           bannerText: '🚨 最終決戦！ 完全体超兵器「アイアン・リヴァイアサン Mk.II」(HP 7400) 出現！ 本陣到達で即陥落！',
           logAlert: '🚨 真BOSS降臨！ 「アイアン・リヴァイアサン Mk.II」が進撃開始！ HP66%/33%でフェーズ移行＆超広域主砲爆撃に警戒せよ！',
+          cutIn: {
+            badge: '📡 ENEMY INTERCEPT — 大陸人民連邦・極東方面軍司令官 陳 鉄山 上将',
+            commanderId: 'enemy_gen_chen',
+            unitLabel: '陳 鉄山 上将 ／ 完全体「リヴァイアサン Mk.II」降臨！',
+            message: '「工場を焼かれても関係ない……満洲の傀儡も日独の防壁もここで終わる！ ユーラシア内陸の全工業力を注いだ完全体『リヴァイアサン Mk.II』、最終突破を開始する！」',
+            hint: '💡 Mk.IIは高ステルス＋ジャミング持ちです。E-767 AWACSや水瀬・真壁の「広域電子スキャン」で捕捉を維持し、HP66%/33%のフェーズ移行奇襲に備えましょう！',
+          },
         },
         groups: [
           { type: 'enemy_superweapon_mk2', count: 1, interval: 1.0, spawnIndex: 1, delay: 1.0 },

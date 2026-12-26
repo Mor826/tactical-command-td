@@ -98,7 +98,7 @@ window.TacticalGame.HUD = class HUD {
         <div>出撃コスト: <strong>${this.engine.progressiveCost ? `初期 ${Math.floor(this.engine.availableCost)} → 時間経過で最大 ${this.engine.maxCost}` : `最初から最大 ${this.engine.maxCost}`}</strong></div>
         <div>空軍運用: <strong>${this.engine.progressiveCost ? '航空基地へコスト消費して配備後に使用可' : '初期配備済み（即時出撃可）'}</strong></div>
         <div>初期配置範囲: <strong>${st.deployMaxCol !== null && st.deployMaxCol !== undefined ? `本陣手前（列0〜${st.deployMaxCol}の青枠内）のみ` : 'マップ全域に配置可'}</strong></div>
-        ${st.bannedUnitClasses && st.bannedUnitClasses.length > 0 ? '<div style="color:#f87171">⚓ 重量制限：戦車系・火砲系ユニットは出撃不可（軽装・IFV・空軍で攻略せよ）</div>' : ''}
+        ${st.bannedUnitClasses && st.bannedUnitClasses.length > 0 ? '<div style="color:#f87171">⚓ 重量制限：戦車系・重自走砲は出撃不可（軽装・IFV・空軍・FH70牽引砲のみ出撃可）</div>' : ''}
         ${st.noFlyWaves && st.noFlyWaves.length > 0 ? `<div style="color:#fbbf24">⛈ 暴風飛行禁止予告: Wave ${st.noFlyWaves.join('・')} は強風のため航空機出撃不可(NO-FLY)</div>` : ''}
         ${st.flankSpawns ? '<div style="color:#f87171">⚠ 側面増援警報: 上下サイドからも敵奇襲部隊が出現します（出現まで位置不明）</div>' : ''}
       </div>
@@ -310,7 +310,43 @@ window.TacticalGame.HUD = class HUD {
   }
 
   updateStage1TutorialPopup() {
-    if (!this.elStage1Tut || !this.engine.getStage1TutorialState) return;
+    if (!this.elStage1Tut) return;
+    // Stage 2 開幕ミニガイド（配置制限エリア・ステルス・ジャマーの要点を1パネル案内）
+    if (this.engine.stage && this.engine.stage.id === 'stage_02') {
+      if (!this.engine.missionStarted || this.engine.gameOver || this._stage2HintDismissed) {
+        if (!this.elStage1Tut.classList.contains('hidden')) {
+          this.elStage1Tut.classList.add('hidden');
+          this.lastTutKey = '';
+        }
+        return;
+      }
+      if (this.lastTutKey !== 'STAGE2_HINT') {
+        this.lastTutKey = 'STAGE2_HINT';
+        this.elStage1Tut.innerHTML = `
+          <div class="tut-head">
+            <span class="tut-badge">📘 STAGE 2 戦術ミニガイド</span>
+            <button class="tut-close" id="btn-tut-close" title="ガイドを閉じる">✕ 了解</button>
+          </div>
+          <div class="tut-title">ここから本格戦術ルールが解禁されます！</div>
+          <div class="tut-desc">
+            ① <strong>水色点線（展開エリア境界）</strong>：初期配置は境界の左側のみ。配置後に右クリックで前線へ進軍させましょう。<br>
+            ② <strong>隠密ステルス敵</strong>：索敵レベルが低いと攻撃できません。<strong>82式レーダー車・歩兵・偵察機</strong>で視界を確保しましょう！<br>
+            ③ <strong>戦術ポーズ (Space)</strong> をこまめに使い、落ち着いて移動・スキル指示を出すのが勝利のコツです。
+          </div>
+        `;
+        this.elStage1Tut.classList.remove('hidden');
+        const btnClose = document.getElementById('btn-tut-close');
+        if (btnClose) {
+          btnClose.onclick = () => {
+            this._stage2HintDismissed = true;
+            this.elStage1Tut.classList.add('hidden');
+          };
+        }
+      }
+      return;
+    }
+
+    if (!this.engine.getStage1TutorialState) return;
     const tut = this.engine.getStage1TutorialState();
     if (!tut.visible) {
       if (!this.elStage1Tut.classList.contains('hidden')) {
@@ -496,7 +532,8 @@ window.TacticalGame.HUD = class HUD {
         barEl.style.background = '#f59e0b';
       } else if (slot.state === 'COOLDOWN') {
         statusEl.textContent = `補給 ${Math.ceil(slot.cooldownRemaining)}s`;
-        const pct = Math.max(0, Math.min(100, (1 - slot.cooldownRemaining / (def.cooldown * 1.6)) * 100));
+        const totalCd = slot.cooldownTotal || def.cooldown;
+        const pct = Math.max(0, Math.min(100, (1 - slot.cooldownRemaining / totalCd) * 100));
         barEl.style.width = `${pct}%`;
         barEl.style.background = '#94a3b8';
       }
@@ -549,7 +586,7 @@ window.TacticalGame.HUD = class HUD {
     const fieldUpgCost = eng.getFieldUpgradeCost(ally);
     const canFieldUpg = fieldUpgCost !== null && (eng.usedCost + fieldUpgCost <= Math.floor(eng.availableCost));
     const starsStr = ally.fieldRank > 0 ? ` <span style="color:#fbbf24">${'★'.repeat(ally.fieldRank)}</span>` : '';
-    const refundCost = ally.investedCost || ally.def.cost;
+    const refundCost = ally.investedCost !== undefined ? ally.investedCost : ally.def.cost;
     const extras = eng.getCommanderExtras(cmd.id);
     const activeSk = extras ? window.TacticalGame.ACTIVE_SKILLS[extras.activeSkillId] : null;
     const canUseSkill = Boolean(activeSk && ally.skillCooldown <= 0);

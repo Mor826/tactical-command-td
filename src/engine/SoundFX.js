@@ -15,18 +15,62 @@ window.TacticalGame.SoundFX = class SoundFX {
       }
     } catch (e) { /* 無視 */ }
     this.lastPlayed = {};
+    this.noiseBufferCache = {};
+    this.bgmBus = null;
     this.bgmTimer = null;
+    this.bgmNextTime = 0;
     this.bgmStep = 0;
-    this.bgmMode = 'NORMAL'; // NORMAL | BOSS | BRIEFING
+    this.bgmMode = 'NORMAL'; // NORMAL | PREP | NIGHT_STEALTH | CLIMAX | BOSS | BRIEFING
   }
 
   getOutputNode(ctx) {
     if (!this.masterGain || this.masterGain.context !== ctx) {
       this.masterGain = ctx.createGain();
       this.masterGain.gain.setValueAtTime(this.volume, ctx.currentTime);
-      this.masterGain.connect(ctx.destination);
+      // 同時発音時の音割れ・音圧暴れを抑えるダイナミクスコンプレッサー
+      const comp = ctx.createDynamicsCompressor();
+      comp.threshold.setValueAtTime(-16, ctx.currentTime);
+      comp.knee.setValueAtTime(18, ctx.currentTime);
+      comp.ratio.setValueAtTime(4, ctx.currentTime);
+      comp.attack.setValueAtTime(0.005, ctx.currentTime);
+      comp.release.setValueAtTime(0.15, ctx.currentTime);
+      this.masterGain.connect(comp);
+      comp.connect(ctx.destination);
     }
     return this.masterGain;
+  }
+
+  // BGM専用エフェクトバス（耳に刺さる高域を丸めるローパス＋薄い空間ディレイ残響＋SEより控えめな音量バランス）
+  getBgmOutputNode(ctx) {
+    const master = this.getOutputNode(ctx);
+    if (!this.bgmBus || this.bgmBus.context !== ctx) {
+      const input = ctx.createGain();
+      input.gain.setValueAtTime(0.72, ctx.currentTime);
+
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(2500, ctx.currentTime);
+      lp.Q.setValueAtTime(0.6, ctx.currentTime);
+
+      // 薄いディレイ残響（ドライ音＋広がりのあるウェット音）
+      const delay = ctx.createDelay(0.6);
+      delay.delayTime.setValueAtTime(0.28, ctx.currentTime);
+      const fb = ctx.createGain();
+      fb.gain.setValueAtTime(0.22, ctx.currentTime);
+      const wet = ctx.createGain();
+      wet.gain.setValueAtTime(0.20, ctx.currentTime);
+
+      input.connect(lp);
+      lp.connect(master);
+      lp.connect(delay);
+      delay.connect(fb);
+      fb.connect(delay);
+      delay.connect(wet);
+      wet.connect(master);
+
+      this.bgmBus = input;
+    }
+    return this.bgmBus;
   }
 
   setVolume(vol) {
@@ -53,165 +97,298 @@ window.TacticalGame.SoundFX = class SoundFX {
     return this.ctx;
   }
 
-  // 戦術シミュレーション風マルチトラックBGMの開始（ドラム＋ベース＋リードメロディ）
+  // 戦況連動・6モード対応 64ステップBGM（Aメロ→Bメロ＋持続コードパッド＋薄ディレイで聴き疲れ軽減）
   startBgm(mode) {
     if (mode) this.bgmMode = mode;
     if (this.bgmMuted) return;
     this.ensureBgmContext();
     if (this.bgmTimer) return;
 
-    // 32ステップ（8分音符ベース）の戦術テーマ（Am - F - G - Em 進行）
-    const bassNormal = [
-      110, 110, 0, 110, 110, 0, 130.8, 110,
-      87.3, 87.3, 0, 87.3, 87.3, 0, 110, 87.3,
-      98.0, 98.0, 0, 98.0, 98.0, 0, 123.5, 98.0,
-      82.4, 82.4, 0, 82.4, 98.0, 0, 123.5, 98.0,
-    ];
-    const leadNormal = [
-      440, 0, 523.3, 587.3, 659.3, 0, 587.3, 523.3,
-      440, 0, 349.2, 440, 523.3, 0, 440, 0,
-      392.0, 0, 493.9, 587.3, 659.3, 0, 784.0, 659.3,
-      587.3, 0, 523.3, 493.9, 440, 0, 0, 0,
-    ];
+    // 64ステップ楽曲ライブラリ（Aメロ32＋Bメロ/展開32＋8ステップごとのパッド和音）
+    const SONGS = {
+      NORMAL: {
+        stepSec: 0.215,
+        bass: [
+          // Aメロ: Am - F - G - Em
+          110, 0, 110, 0, 110, 0, 130.8, 0,   87.3, 0, 87.3, 0, 87.3, 0, 110, 0,
+          98.0, 0, 98.0, 0, 98.0, 0, 123.5, 0, 82.4, 0, 82.4, 0, 98.0, 0, 110, 0,
+          // Bメロ: F - G - Am - E7（解放感＋小休止ブレイク）
+          87.3, 0, 87.3, 110, 87.3, 0, 110, 0, 98.0, 0, 98.0, 123.5, 98.0, 0, 123.5, 0,
+          110, 0, 130.8, 0, 110, 0, 98.0, 0,   82.4, 0, 0, 0, 98.0, 0, 0, 0,
+        ],
+        lead: [
+          440, 0, 523.3, 0, 587.3, 0, 523.3, 0,  440, 0, 349.2, 0, 440, 0, 0, 0,
+          392.0, 0, 493.9, 0, 587.3, 0, 659.3, 0, 587.3, 0, 523.3, 0, 440, 0, 0, 0,
+          349.2, 0, 440, 523.3, 659.3, 0, 587.3, 0, 392.0, 0, 493.9, 587.3, 784.0, 0, 659.3, 0,
+          523.3, 0, 0, 0, 493.9, 0, 0, 0,        440, 0, 0, 0, 0, 0, 0, 0,
+        ],
+        pads: [[220, 329.6], [174.6, 261.6], [196, 293.7], [164.8, 246.9], [174.6, 261.6], [196, 293.7], [220, 329.6], [164.8, 246.9]],
+        leadType: 'triangle',
+        drums: 'march',
+      },
+      PREP: {
+        stepSec: 0.275,
+        bass: [
+          110, 0, 0, 0, 0, 0, 110, 0,   98.0, 0, 0, 0, 0, 0, 0, 0,
+          87.3, 0, 0, 0, 0, 0, 87.3, 0, 82.4, 0, 0, 0, 0, 0, 0, 0,
+          110, 0, 0, 0, 0, 0, 130.8, 0, 98.0, 0, 0, 0, 0, 0, 0, 0,
+          87.3, 0, 0, 0, 98.0, 0, 0, 0, 110, 0, 0, 0, 0, 0, 0, 0,
+        ],
+        lead: [
+          659.3, 0, 0, 0, 0, 0, 0, 0,   0, 0, 0, 0, 587.3, 0, 0, 0,
+          523.3, 0, 0, 0, 0, 0, 0, 0,   0, 0, 0, 0, 493.9, 0, 0, 0,
+          659.3, 0, 0, 0, 784.0, 0, 0, 0, 0, 0, 0, 0, 587.3, 0, 0, 0,
+          523.3, 0, 0, 0, 0, 0, 0, 0,   440, 0, 0, 0, 0, 0, 0, 0,
+        ],
+        pads: [[110, 220], [98, 196], [87.3, 174.6], [82.4, 164.8], [110, 220], [98, 196], [87.3, 174.6], [110, 220]],
+        leadType: 'sine',
+        drums: 'minimal',
+      },
+      NIGHT_STEALTH: {
+        stepSec: 0.23,
+        bass: [
+          // Cm - Ab - Bb - Gm（クールな夜間電子戦シンセウェーブ）
+          65.4, 0, 65.4, 0, 77.8, 0, 65.4, 0,  51.9, 0, 51.9, 0, 65.4, 0, 51.9, 0,
+          58.3, 0, 58.3, 0, 65.4, 0, 58.3, 0,  49.0, 0, 49.0, 0, 58.3, 0, 0, 0,
+          65.4, 0, 77.8, 0, 98.0, 0, 77.8, 0,  51.9, 0, 65.4, 0, 77.8, 0, 65.4, 0,
+          58.3, 0, 65.4, 0, 77.8, 0, 58.3, 0,  49.0, 0, 0, 0, 58.3, 0, 0, 0,
+        ],
+        lead: [
+          392.0, 0, 0, 466.2, 523.3, 0, 0, 0,  311.1, 0, 0, 392.0, 466.2, 0, 0, 0,
+          349.2, 0, 0, 392.0, 466.2, 0, 392.0, 0, 293.7, 0, 0, 0, 0, 0, 0, 0,
+          523.3, 0, 466.2, 0, 392.0, 0, 311.1, 0, 415.3, 0, 392.0, 0, 311.1, 0, 0, 0,
+          466.2, 0, 392.0, 0, 349.2, 0, 0, 0,  392.0, 0, 0, 0, 0, 0, 0, 0,
+        ],
+        pads: [[130.8, 196], [103.8, 155.6], [116.5, 174.6], [98, 146.8], [130.8, 196], [103.8, 155.6], [116.5, 174.6], [98, 146.8]],
+        leadType: 'sine',
+        drums: 'stealth',
+      },
+      CLIMAX: {
+        stepSec: 0.175,
+        bass: [
+          // Dm - Bb - C - A7 → Gm - A7 - Dm - F（最終Wave・反撃の高揚感！）
+          73.4, 73.4, 0, 73.4, 87.3, 0, 110, 0,   58.3, 58.3, 0, 58.3, 73.4, 0, 87.3, 0,
+          65.4, 65.4, 0, 65.4, 82.4, 0, 98.0, 0,  55.0, 55.0, 0, 65.4, 73.4, 0, 82.4, 0,
+          98.0, 98.0, 0, 98.0, 116.5, 0, 98.0, 0, 110, 110, 0, 110, 130.8, 0, 110, 0,
+          73.4, 73.4, 87.3, 110, 146.8, 0, 110, 0, 87.3, 0, 98.0, 0, 110, 0, 0, 0,
+        ],
+        lead: [
+          587.3, 0, 659.3, 698.5, 880, 0, 698.5, 0, 587.3, 0, 523.3, 587.3, 698.5, 0, 0, 0,
+          523.3, 0, 587.3, 659.3, 784.0, 0, 659.3, 0, 554.4, 0, 659.3, 0, 880, 0, 0, 0,
+          784.0, 0, 698.5, 659.3, 587.3, 0, 698.5, 0, 880, 0, 784.0, 698.5, 659.3, 0, 554.4, 0,
+          587.3, 0, 698.5, 0, 880, 0, 1046.5, 0, 880, 0, 0, 0, 0, 0, 0, 0,
+        ],
+        pads: [[146.8, 220], [116.5, 174.6], [130.8, 196], [110, 164.8], [196, 293.7], [220, 329.6], [146.8, 220], [174.6, 261.6]],
+        leadType: 'triangle',
+        drums: 'intense',
+      },
+      BOSS: {
+        stepSec: 0.165,
+        bass: [
+          73.4, 73.4, 87.3, 73.4, 73.4, 73.4, 110, 98,   73.4, 73.4, 87.3, 73.4, 65.4, 65.4, 82.4, 98,
+          73.4, 73.4, 87.3, 73.4, 73.4, 73.4, 110, 130.8, 116.5, 116.5, 110, 98, 87.3, 82.4, 73.4, 0,
+          58.3, 58.3, 73.4, 58.3, 58.3, 58.3, 87.3, 73.4, 65.4, 65.4, 82.4, 65.4, 65.4, 65.4, 98.0, 82.4,
+          73.4, 73.4, 87.3, 110, 116.5, 110, 98.0, 87.3,  82.4, 82.4, 73.4, 0, 65.4, 0, 73.4, 0,
+        ],
+        lead: [
+          587.3, 0, 622.3, 587.3, 523.3, 0, 440, 0,    587.3, 0, 698.5, 659.3, 587.3, 0, 523.3, 0,
+          880, 0, 784, 698.5, 659.3, 0, 587.3, 659.3,  698.5, 0, 659.3, 587.3, 523.3, 587.3, 0, 0,
+          466.2, 0, 523.3, 587.3, 698.5, 0, 587.3, 0,  523.3, 0, 587.3, 659.3, 784.0, 0, 659.3, 0,
+          880, 0, 932.3, 880, 784.0, 0, 698.5, 0,      659.3, 0, 587.3, 0, 0, 0, 0, 0,
+        ],
+        pads: [[146.8, 220], [130.8, 196], [146.8, 220], [116.5, 174.6], [116.5, 174.6], [130.8, 196], [146.8, 220], [164.8, 220]],
+        leadType: 'sawtooth',
+        drums: 'intense',
+      },
+      BRIEFING: {
+        stepSec: 0.285,
+        bass: [
+          82.4, 0, 0, 0, 82.4, 0, 98.0, 0,  65.4, 0, 0, 0, 65.4, 0, 73.4, 0,
+          73.4, 0, 0, 0, 73.4, 0, 82.4, 0,  61.7, 0, 0, 0, 73.4, 0, 0, 0,
+          65.4, 0, 0, 0, 65.4, 0, 73.4, 0,  98.0, 0, 0, 0, 98.0, 0, 82.4, 0,
+          110, 0, 0, 0, 98.0, 0, 0, 0,      82.4, 0, 0, 0, 0, 0, 0, 0,
+        ],
+        lead: [
+          329.6, 0, 392.0, 0, 493.9, 0, 0, 0, 261.6, 0, 329.6, 0, 392.0, 0, 0, 0,
+          293.7, 0, 370.0, 0, 440.0, 0, 0, 0, 392.0, 0, 329.6, 0, 293.7, 0, 0, 0,
+          261.6, 0, 329.6, 0, 392.0, 0, 493.9, 0, 392.0, 0, 329.6, 0, 293.7, 0, 0, 0,
+          329.6, 0, 0, 0, 293.7, 0, 0, 0,     246.9, 0, 0, 0, 0, 0, 0, 0,
+        ],
+        pads: [[164.8, 246.9], [130.8, 196], [146.8, 220], [123.5, 185], [130.8, 196], [196, 246.9], [220, 261.6], [164.8, 246.9]],
+        leadType: 'sine',
+        drums: 'minimal',
+      },
+    };
 
-    // 超兵器BOSS戦用の緊迫した重厚リフ（Dm進行）
-    const bassBoss = [
-      73.4, 73.4, 87.3, 73.4, 73.4, 73.4, 110, 98,
-      73.4, 73.4, 87.3, 73.4, 65.4, 65.4, 82.4, 98,
-      73.4, 73.4, 87.3, 73.4, 73.4, 73.4, 110, 130.8,
-      116.5, 116.5, 110, 98, 87.3, 82.4, 73.4, 0,
-    ];
-    const leadBoss = [
-      587.3, 0, 622.3, 587.3, 523.3, 0, 440, 0,
-      587.3, 0, 698.5, 659.3, 587.3, 0, 523.3, 0,
-      880, 0, 784, 698.5, 659.3, 0, 587.3, 659.3,
-      698.5, 0, 659.3, 587.3, 523.3, 587.3, 0, 0,
-    ];
+    const songInit = SONGS[this.bgmMode] || SONGS.NORMAL;
+    const stepSec = songInit.stepSec;
+    const ctxInit = this.ensureBgmContext();
+    this.bgmNextTime = ctxInit ? ctxInit.currentTime + 0.04 : 0;
 
-    // 司令部・ブリーフィング用の落ち着いた戦術シンセ（Em - C - D - Bm 進行）
-    const bassBriefing = [
-      82.4, 0, 0, 0, 82.4, 0, 98.0, 0,
-      65.4, 0, 0, 0, 65.4, 0, 73.4, 0,
-      73.4, 0, 0, 0, 73.4, 0, 82.4, 0,
-      61.7, 0, 0, 0, 73.4, 0, 0, 0,
-    ];
-    const leadBriefing = [
-      329.6, 0, 392.0, 0, 493.9, 0, 0, 0,
-      261.6, 0, 329.6, 0, 392.0, 0, 0, 0,
-      293.7, 0, 370.0, 0, 440.0, 0, 0, 0,
-      392.0, 0, 329.6, 0, 293.7, 0, 0, 0,
-    ];
+    const scheduleStep = (ctx, out, time) => {
+      const song = SONGS[this.bgmMode] || SONGS.NORMAL;
+      const step = this.bgmStep % 64;
+      const isMinimal = song.drums === 'minimal';
+      const isIntense = song.drums === 'intense';
+      const isStealth = song.drums === 'stealth';
 
-    const tickMs = this.bgmMode === 'BOSS' ? 165 : (this.bgmMode === 'BRIEFING' ? 285 : 210);
-    this.bgmTimer = setInterval(() => {
-      if (this.bgmMuted) return;
-      const ctx = this.ensureBgmContext();
-      if (!ctx) return;
-      const out = this.getOutputNode(ctx);
-      const now = ctx.currentTime;
-      const step = this.bgmStep % 32;
-      const isBoss = this.bgmMode === 'BOSS';
-      const isBrief = this.bgmMode === 'BRIEFING';
+      // 0. 持続コードパッド（8ステップごとに温かい2音和音を鳴らし、空間の厚みと聴きやすさを付与）
+      if (step % 8 === 0 && song.pads) {
+        const chord = song.pads[Math.floor(step / 8) % song.pads.length];
+        const padDur = song.stepSec * 7.8;
+        chord.forEach((freq) => {
+          const pOsc = ctx.createOscillator();
+          const pGain = ctx.createGain();
+          pOsc.type = 'sine';
+          pOsc.frequency.setValueAtTime(freq, time);
+          pGain.gain.setValueAtTime(0.001, time);
+          pGain.gain.linearRampToValueAtTime(isMinimal ? 0.028 : 0.022, time + 0.25);
+          pGain.gain.exponentialRampToValueAtTime(0.001, time + padDur);
+          pOsc.connect(pGain);
+          pGain.connect(out);
+          pOsc.start(time);
+          pOsc.stop(time + padDur + 0.04);
+        });
+      }
 
-      const bassSeq = isBoss ? bassBoss : (isBrief ? bassBriefing : bassNormal);
-      const leadSeq = isBoss ? leadBoss : (isBrief ? leadBriefing : leadNormal);
-
-      // 1. キックドラム（4拍子マーチ、ブリーフィングは控えめ）
-      if ((!isBrief && (step % 4 === 0 || (isBoss && step % 8 === 6))) || (isBrief && step % 8 === 0)) {
+      // 1. キックドラム
+      if ((!isMinimal && (step % 4 === 0 || (isIntense && step % 8 === 6))) || (isMinimal && step % 8 === 0)) {
         const kOsc = ctx.createOscillator();
         const kGain = ctx.createGain();
         kOsc.type = 'sine';
-        kOsc.frequency.setValueAtTime(isBrief ? 88 : 115, now);
-        kOsc.frequency.exponentialRampToValueAtTime(34, now + 0.11);
-        kGain.gain.setValueAtTime(isBrief ? 0.055 : 0.11, now);
-        kGain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+        kOsc.frequency.setValueAtTime(isMinimal ? 82 : (isStealth ? 95 : 112), time);
+        kOsc.frequency.exponentialRampToValueAtTime(34, time + 0.11);
+        kGain.gain.setValueAtTime(isMinimal ? 0.045 : (isIntense ? 0.10 : 0.085), time);
+        kGain.gain.exponentialRampToValueAtTime(0.001, time + 0.13);
         kOsc.connect(kGain);
         kGain.connect(out);
-        kOsc.start(now);
-        kOsc.stop(now + 0.14);
+        kOsc.start(time);
+        kOsc.stop(time + 0.14);
       }
 
-      // 2. スネア＆ハイハット（ブリーフィング時は静かなハイハットのみ）
-      if (!isBrief && step % 4 === 2) {
+      // 2. スネア＆ハイハット（キャッシュ済みノイズバッファ再利用）
+      if (!isMinimal && !isStealth && step % 4 === 2) {
         const sn = ctx.createBufferSource();
         sn.buffer = this.createNoiseBuffer(ctx, 0.08);
         const sf = ctx.createBiquadFilter();
-        sf.type = 'highpass';
-        sf.frequency.setValueAtTime(1200, now);
+        sf.type = 'bandpass';
+        sf.frequency.setValueAtTime(1600, time);
         const sg = ctx.createGain();
-        sg.gain.setValueAtTime(0.055, now);
-        sg.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+        sg.gain.setValueAtTime(isIntense ? 0.05 : 0.04, time);
+        sg.gain.exponentialRampToValueAtTime(0.001, time + 0.08);
         sn.connect(sf);
         sf.connect(sg);
         sg.connect(out);
-        sn.start(now);
-      } else if (step % 2 === 1 && (!isBrief || step % 4 === 3)) {
+        sn.start(time);
+      } else if (step % 2 === 1 && (!isMinimal || step % 4 === 3)) {
         const hh = ctx.createBufferSource();
         hh.buffer = this.createNoiseBuffer(ctx, 0.03);
         const hf = ctx.createBiquadFilter();
         hf.type = 'highpass';
-        hf.frequency.setValueAtTime(5500, now);
+        hf.frequency.setValueAtTime(5800, time);
         const hg = ctx.createGain();
-        hg.gain.setValueAtTime(isBrief ? 0.012 : 0.022, now);
-        hg.gain.exponentialRampToValueAtTime(0.001, now + 0.03);
+        hg.gain.setValueAtTime(isMinimal ? 0.010 : (isStealth ? 0.018 : 0.016), time);
+        hg.gain.exponentialRampToValueAtTime(0.001, time + 0.03);
         hh.connect(hf);
         hf.connect(hg);
         hg.connect(out);
-        hh.start(now);
+        hh.start(time);
       }
 
-      // 3. シンセベース
-      const bFreq = bassSeq[step];
+      // 3. シンセベース（低域中心の丸いフィルタリング）
+      const bFreq = song.bass[step];
       if (bFreq > 0) {
         const bOsc = ctx.createOscillator();
         const bFilter = ctx.createBiquadFilter();
         const bGain = ctx.createGain();
-        bOsc.type = isBrief ? 'triangle' : 'sawtooth';
-        bOsc.frequency.setValueAtTime(bFreq, now);
+        bOsc.type = (isMinimal || isStealth) ? 'triangle' : 'sawtooth';
+        bOsc.frequency.setValueAtTime(bFreq, time);
         bFilter.type = 'lowpass';
-        bFilter.frequency.setValueAtTime(isBoss ? 520 : (isBrief ? 280 : 380), now);
-        bGain.gain.setValueAtTime(isBrief ? 0.055 : 0.068, now);
-        bGain.gain.exponentialRampToValueAtTime(0.001, now + (isBrief ? 0.45 : 0.19));
+        bFilter.frequency.setValueAtTime(isIntense ? 440 : (isMinimal ? 240 : 320), time);
+        bGain.gain.setValueAtTime(isMinimal ? 0.048 : 0.056, time);
+        bGain.gain.exponentialRampToValueAtTime(0.001, time + (isMinimal ? 0.42 : 0.19));
         bOsc.connect(bFilter);
         bFilter.connect(bGain);
         bGain.connect(out);
-        bOsc.start(now);
-        bOsc.stop(now + (isBrief ? 0.48 : 0.20));
+        bOsc.start(time);
+        bOsc.stop(time + (isMinimal ? 0.45 : 0.21));
       }
 
-      // 4. 戦術リードメロディ（ブラス・シンセ風）
-      const lFreq = leadSeq[step];
+      // 4. 戦術リードメロディ（アタックを少し柔らかくして耳への刺さりを防止）
+      const lFreq = song.lead[step];
       if (lFreq > 0) {
         const lOsc = ctx.createOscillator();
         const lFilter = ctx.createBiquadFilter();
         const lGain = ctx.createGain();
-        lOsc.type = isBoss ? 'sawtooth' : (isBrief ? 'sine' : 'triangle');
-        lOsc.frequency.setValueAtTime(lFreq, now);
+        lOsc.type = song.leadType || 'triangle';
+        lOsc.frequency.setValueAtTime(lFreq, time);
         lFilter.type = 'lowpass';
-        lFilter.frequency.setValueAtTime(isBrief ? 1100 : 1600, now);
-        lGain.gain.setValueAtTime(isBoss ? 0.052 : (isBrief ? 0.042 : 0.062), now);
-        lGain.gain.exponentialRampToValueAtTime(0.001, now + (isBrief ? 0.48 : 0.28));
+        lFilter.frequency.setValueAtTime(song.leadType === 'sawtooth' ? 1250 : 1450, time);
+        const peak = song.leadType === 'sawtooth' ? 0.040 : (isMinimal ? 0.036 : 0.048);
+        const dur = isMinimal ? 0.46 : 0.28;
+        lGain.gain.setValueAtTime(0.001, time);
+        lGain.gain.linearRampToValueAtTime(peak, time + 0.02);
+        lGain.gain.exponentialRampToValueAtTime(0.001, time + dur);
         lOsc.connect(lFilter);
         lFilter.connect(lGain);
         lGain.connect(out);
-        lOsc.start(now);
-        lOsc.stop(now + (isBrief ? 0.50 : 0.30));
+        lOsc.start(time);
+        lOsc.stop(time + dur + 0.03);
       }
 
       this.bgmStep += 1;
-    }, tickMs);
+    };
+
+    // Web Audio currentTime ベースのルックアヘッドスケジューリング（タブ復帰時のリズム崩れ防止）
+    this.bgmTimer = setInterval(() => {
+      if (this.bgmMuted) return;
+      const ctx = this.ensureBgmContext();
+      if (!ctx || ctx.state !== 'running') return;
+      const out = this.getBgmOutputNode(ctx);
+      if (this.bgmNextTime < ctx.currentTime - 0.5) {
+        this.bgmNextTime = ctx.currentTime + 0.03;
+      }
+      while (this.bgmNextTime < ctx.currentTime + 0.12) {
+        const curSong = SONGS[this.bgmMode] || SONGS.NORMAL;
+        scheduleStep(ctx, out, this.bgmNextTime);
+        this.bgmNextTime += curSong.stepSec;
+      }
+    }, 30);
   }
 
   setBgmMode(mode) {
     if (this.bgmMode === mode) return;
-    this.bgmMode = mode;
-    if (this.bgmTimer) {
-      this.stopBgm();
-      this.startBgm(mode);
+    if (!this.bgmTimer) {
+      this.bgmMode = mode;
+      return;
+    }
+    // ブツ切りを防ぐため、BGMバスを短くフェードアウト→モード切替→フェードイン
+    const ctx = this.ctx;
+    if (ctx && this.bgmBus && ctx.state === 'running') {
+      const now = ctx.currentTime;
+      const g = this.bgmBus.gain;
+      g.cancelScheduledValues(now);
+      g.setValueAtTime(Math.max(0.001, g.value), now);
+      g.linearRampToValueAtTime(0.05, now + 0.14);
+      clearTimeout(this.bgmSwitchTimer);
+      this.bgmSwitchTimer = setTimeout(() => {
+        this.bgmMode = mode;
+        this.bgmStep = 0;
+        if (this.ctx && this.bgmBus) {
+          const t = this.ctx.currentTime;
+          this.bgmBus.gain.cancelScheduledValues(t);
+          this.bgmBus.gain.setValueAtTime(0.05, t);
+          this.bgmBus.gain.linearRampToValueAtTime(0.72, t + 0.22);
+        }
+      }, 145);
+    } else {
+      this.bgmMode = mode;
+      this.bgmStep = 0;
     }
   }
 
   stopBgm() {
+    clearTimeout(this.bgmSwitchTimer);
     if (this.bgmTimer) {
       clearInterval(this.bgmTimer);
       this.bgmTimer = null;
@@ -253,14 +430,20 @@ window.TacticalGame.SoundFX = class SoundFX {
     return this.muted;
   }
 
-  // ノイズバッファ生成（爆発・砲撃用）
+  // ノイズバッファ生成（キャッシュ再利用でGC負荷を削減）
   createNoiseBuffer(ctx, duration) {
-    const bufferSize = Math.floor(ctx.sampleRate * duration);
+    const key = `${ctx.sampleRate}_${Math.round(duration * 100)}`;
+    if (this.noiseBufferCache && this.noiseBufferCache[key]) {
+      return this.noiseBufferCache[key];
+    }
+    const bufferSize = Math.max(1, Math.floor(ctx.sampleRate * duration));
     const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
     const data = buffer.getChannelData(0);
     for (let i = 0; i < bufferSize; i++) {
       data[i] = Math.random() * 2 - 1;
     }
+    if (!this.noiseBufferCache) this.noiseBufferCache = {};
+    this.noiseBufferCache[key] = buffer;
     return buffer;
   }
 

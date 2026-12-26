@@ -88,7 +88,7 @@ window.TacticalGame.ManualModal = class ManualModal {
         <h3>⚔️ 知っておきたい5つの戦術ルール</h3>
         <ol class="man-list">
           <li><strong>偵察レベル（戦場の霧）</strong>：暗い場所（偵察レベルが低いマス）の敵は見えず、<strong>味方は攻撃できません</strong>。レーダー車・歩兵・偵察機で視界を確保してください。</li>
-          <li><strong>通信タイムラグ＆設備展開</strong>：移動命令には数秒の通信遅延が発生します。またレーダー車・補給課は移動中は機能が停止し、到着後に設備を展開する待ち時間があります。</li>
+          <li><strong>通信タイムラグ＆設備展開</strong>：移動命令には数秒の通信遅延が発生します。またレーダー車・補給隊は移動中は機能が停止し、到着後に設備を展開する待ち時間があります。</li>
           <li><strong>兵器3すくみ相性</strong>：<code>歩兵系 ＞ 戦車系 ＞ 装甲車(IFV)系 ＞ 歩兵系</code> の相性があり、有利なら火力と命中率が上がります。</li>
           <li><strong>部隊の向き（側面・後方ボーナス）</strong>：各ユニットの矢印が正面です。側面（<code>FLANK!</code>）や後方（<code>BACK!</code>）から撃つと大ダメージ＆命中UP！</li>
           <li><strong>階級とコスト戦略</strong>：指揮官の階級が高いほど出撃コストが増えますが、統率ボーナスや<strong>大隊（★★）までの現地増強</strong>、中佐なら<strong>周囲味方を強化する指揮官オーラ</strong>が使えます。</li>
@@ -228,6 +228,7 @@ window.TacticalGame.ManualModal = class ManualModal {
             <tr><th>難易度</th><th>解放条件</th><th>敵HP / 火力 / 速度</th><th>通信ラグ / 展開時間</th><th>総合スコア倍率</th></tr>
           </thead>
           <tbody>
+            <tr><td><strong>CASUAL</strong></td><td>初期（入門）</td><td>75% / 75% / 92%</td><td>×0.85 / ×0.85</td><td><code>×0.80</code> (稼ぎ制限なし)</td></tr>
             <tr><td><strong>NORMAL</strong></td><td>初期</td><td>100% / 100% / 100%</td><td>×1.00 / ×1.00</td><td><code>×1.00</code></td></tr>
             <tr><td><strong>HARD</strong></td><td>強くてニューゲーム</td><td>135% / 125% / 110%</td><td>×1.35 / ×1.35</td><td><code>×1.35</code></td></tr>
             <tr><td><strong>VERY HARD</strong></td><td>強くてニューゲーム</td><td>175% / 150% / 115%</td><td>×1.70 / ×1.65</td><td><code>×1.75</code></td></tr>

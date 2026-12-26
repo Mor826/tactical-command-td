@@ -14,7 +14,7 @@
   <meta name="twitter:description" content="偵察・通信ラグ・兵站・指揮官育成が交錯する現代戦術TD。ビルド不要でブラウザ即プレイ！" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230b1120'/%3E%3Ccircle cx='32' cy='32' r='24' fill='none' stroke='%2338bdf8' stroke-width='2.5' opacity='0.5'/%3E%3Ccircle cx='32' cy='32' r='14' fill='none' stroke='%2338bdf8' stroke-width='2' opacity='0.75'/%3E%3Cline x1='32' y1='8' x2='32' y2='56' stroke='%2338bdf8' stroke-width='1.5' opacity='0.4'/%3E%3Cline x1='8' y1='32' x2='56' y2='32' stroke='%2338bdf8' stroke-width='1.5' opacity='0.4'/%3E%3Cpath d='M32 32 L50 18 A24 24 0 0 1 56 32 Z' fill='%2322c55e' opacity='0.45'/%3E%3Ccircle cx='32' cy='32' r='3.5' fill='%234ade80'/%3E%3Ccircle cx='44' cy='22' r='3' fill='%23f59e0b'/%3E%3C/svg%3E" />
   <title>TACTICAL COMMAND — 現代戦術タワーディフェンス</title>
-  <link rel="stylesheet" href="styles.css?v=20261226v122" />
+  <link rel="stylesheet" href="styles.css?v=20261226v150" />
 </head>
 <body>
   <!-- 狭い画面（スマホ・タブレット縦向き等）向け推奨環境バナー -->
@@ -188,20 +188,18 @@
             <span class="stat-value" id="im-cleared">0 / 15 制圧</span>
           </div>
           <button id="btn-im-campaign-clear" class="ctrl-btn gold hidden">🏆 総合評価</button>
+          <button id="btn-im-portrait-mode" class="ctrl-btn" title="指揮官顔グラフィックを『イラスト』と『高密度SVG』で切替">🖼️ 顔グラ</button>
           <button id="btn-im-title" class="ctrl-btn">🏠 タイトル</button>
           <button id="btn-im-sortie" class="ctrl-btn accent large">▶ 作戦へ出撃</button>
         </div>
       </header>
 
       <nav class="im-tabs">
-        <button class="im-tab-btn active" data-tab="roster">📋 出撃編成（乗り換え）</button>
-        <button class="im-tab-btn" data-tab="commanders">🎖️ 指揮官一覧</button>
-        <button class="im-tab-btn" data-tab="techtree">🧬 兵器開発ツリー</button>
-        <button class="im-tab-btn" data-tab="upgrade">🔧 兵器改造</button>
-        <button class="im-tab-btn" data-tab="items">🎒 装備管理</button>
-        <button class="im-tab-btn" data-tab="hq">🏛️ 本部強化</button>
-        <button class="im-tab-btn" data-tab="shop">🛒 兵器購入・売却</button>
-        <button class="im-tab-btn" data-tab="stages">🗺️ 作戦選択</button>
+        <button class="im-tab-btn active" data-tab="roster" data-group="army">📋 編成・指揮官</button>
+        <button class="im-tab-btn" data-tab="techtree" data-group="develop">🧬 開発・調達</button>
+        <button class="im-tab-btn" data-tab="upgrade" data-group="enhance">🔧 改造・装備</button>
+        <button class="im-tab-btn" data-tab="hq" data-group="hq">🏛️ 本部強化</button>
+        <button class="im-tab-btn" data-tab="stages" data-group="stages">🗺️ 作戦選択</button>
         <div id="im-toast" class="im-toast"></div>
       </nav>
 
@@ -210,7 +208,7 @@
   </div>
 
   <!-- ゲーム内マニュアルモーダル（簡易マニュアル / 詳細数式リファレンス） -->
-  <div id="manual-modal" class="manual-modal hidden">
+  <div id="manual-modal" class="manual-modal hidden" role="dialog" aria-modal="true" aria-label="作戦マニュアル">
     <div class="manual-dialog">
       <div class="manual-header">
         <div class="brand">
@@ -234,15 +232,15 @@
   </div>
 
   <!-- キャンペーン全ステージ制圧 総合得点＆アーケードネームエントリーモーダル -->
-  <div id="campaign-clear-modal" class="manual-modal hidden">
+  <div id="campaign-clear-modal" class="manual-modal hidden" role="dialog" aria-modal="true" aria-label="キャンペーン総合評価">
     <div id="campaign-clear-body" class="campaign-clear-dialog"></div>
   </div>
 
   <!-- オープニング＆エンディング シネマティック演出モーダル -->
-  <div id="story-scene-modal" class="story-scene-modal hidden"></div>
+  <div id="story-scene-modal" class="story-scene-modal hidden" role="dialog" aria-modal="true" aria-label="ストーリー演出"></div>
 
   <!-- クリア後特典資料：日本立憲連邦（JPN）近代防衛白書モーダル -->
-  <div id="archive-modal" class="manual-modal hidden">
+  <div id="archive-modal" class="manual-modal hidden" role="dialog" aria-modal="true" aria-label="日本立憲連邦 近代防衛白書">
     <div class="archive-dialog">
       <div class="archive-header">
         <div class="brand">
@@ -267,25 +265,24 @@
   </div>
 
   <!-- データ定義 -->
-  <script src="src/data/terrains.js?v=20261226v122"></script>
-  <script src="src/data/units.js?v=20261226v122"></script>
-  <script src="src/data/items.js?v=20261226v122"></script>
-  <script src="src/data/portraits.js?v=20261226v122"></script>
-  <script src="src/data/commanders.js?v=20261226v122"></script>
-  <script src="src/data/stages.js?v=20261226v122"></script>
-  <!-- エンジン・描画・UI -->
-  <script src="src/engine/Online.js?v=20261226v122"></script>
-  <script src="src/engine/SoundFX.js?v=20261226v122"></script>
-  <script src="src/engine/Pathfinding.js?v=20261226v122"></script>
-  <script src="src/engine/CampaignState.js?v=20261226v122"></script>
-  <script src="src/engine/GameEngine.js?v=20261226v122"></script>
-  <script src="src/engine/Renderer.js?v=20261226v122"></script>
-  <script src="src/ui/HUD.js?v=20261226v122"></script>
-  <script src="src/ui/IntermissionUI.js?v=20261226v122"></script>
-  <script src="src/ui/ManualModal.js?v=20261226v122"></script>
-  <script src="src/ui/ArchiveModal.js?v=20261226v122"></script>
-  <script src="src/ui/StoryScene.js?v=20261226v122"></script>
-  <script src="src/ui/TitleScreen.js?v=20261226v122"></script>
-  <script src="src/main.js?v=20261226v122"></script>
+  <script src="src/data/terrains.js?v=20261226v150"></script>
+  <script src="src/data/units.js?v=20261226v150"></script>
+  <script src="src/data/items.js?v=20261226v150"></script>
+  <script src="src/data/portraits.js?v=20261226v150"></script>
+  <script src="src/data/commanders.js?v=20261226v150"></script>
+  <script src="src/data/stages.js?v=20261226v150"></script>
+  <!-- エンジン・描画・UI（ArchiveModal.jsはクリア特典表示時に動的ロード） -->
+  <script src="src/engine/Online.js?v=20261226v150"></script>
+  <script src="src/engine/SoundFX.js?v=20261226v150"></script>
+  <script src="src/engine/Pathfinding.js?v=20261226v150"></script>
+  <script src="src/engine/CampaignState.js?v=20261226v150"></script>
+  <script src="src/engine/GameEngine.js?v=20261226v150"></script>
+  <script src="src/engine/Renderer.js?v=20261226v150"></script>
+  <script src="src/ui/HUD.js?v=20261226v150"></script>
+  <script src="src/ui/IntermissionUI.js?v=20261226v150"></script>
+  <script src="src/ui/ManualModal.js?v=20261226v150"></script>
+  <script src="src/ui/StoryScene.js?v=20261226v150"></script>
+  <script src="src/ui/TitleScreen.js?v=20261226v150"></script>
+  <script src="src/main.js?v=20261226v150"></script>
 </body>
 </html>

@@ -6,8 +6,22 @@ window.TacticalGame.HQ_UPGRADE_COSTS = [200, 360, 560, 820, 1150]; // Lv1〜Lv5�
 window.TacticalGame.MAX_UPGRADE_LEVEL = 5;
 window.TacticalGame.BASE_ROSTER_CAP = 160; // 基本の陸軍編成コストCAP
 
-// 難易度定義（強くてニューゲームで HARD / VERY_HARD が解放。ラグ＆展開ディレイも強調！）
+// 難易度定義（CASUAL / NORMAL 選択可、強くてニューゲームで HARD / VERY_HARD が解放！）
 window.TacticalGame.DIFFICULTIES = {
+  CASUAL: {
+    id: 'CASUAL',
+    label: 'CASUAL',
+    desc: '入門・物語重視：敵HP/火力-25% / 通信ラグ・展開-15% / 稼ぎ出撃ペナルティなし（スコア倍率 ×0.80）',
+    scoreMult: 0.80,
+    enemyHpMult: 0.75,
+    enemyAtkMult: 0.75,
+    enemySpeedMult: 0.92,
+    commDelayMult: 0.85,
+    setupTimeMult: 0.85,
+    ambushExtraCount: 0,
+    noSortiePenalty: true,
+    color: '#4ade80',
+  },
   NORMAL: {
     id: 'NORMAL',
     label: 'NORMAL',
@@ -164,6 +178,8 @@ window.TacticalGame.CampaignState = class CampaignState {
       campaignResultRegistered: false, // ランキング登録済みフラグ
       branchChoices: {}, // 分岐ルート選択記録 { ch2_branch_1: 'A', ... }
       alliedSurvivors: 0, // Stage 12 同盟国軍の生存部隊数（Stage 14 前半の援軍数に反映！）
+      tutFlags: {}, // 司令部チュートリアル等の閲覧・完了フラグ永続化
+      pendingContinuousCarryOver: null, // Stage 14→15 連続突入時の引き継ぎ状態保全
       lastSavedAt: new Date().toISOString(),
       storyMode: false,
       unlockedCommanderIds: null, // null=全解放（通常モード）、配列=ストーリー段階解放
@@ -254,9 +270,9 @@ window.TacticalGame.CampaignState = class CampaignState {
     cloned.campaignCleared = false;
     cloned.campaignResultRegistered = false;
     cloned.branchChoices = {};
-    // NG+では全指揮官・全兵科を解放済み状態にして自由な編成で高難度へ挑める
+    // NG+では全指揮官を解放済みとし、1周目で開発・獲得した兵科・設計書を引き継いで高難度＆別ルート設計書回収へ挑める
     cloned.unlockedCommanderIds = null;
-    cloned.unlockedUnitIds = null;
+    cloned.pendingContinuousCarryOver = null;
     cloned.lastSavedAt = new Date().toISOString();
 
     this.activeSlotId = targetSlotId || sourceSlotId;
@@ -389,12 +405,12 @@ window.TacticalGame.CampaignState = class CampaignState {
     Object.values(this.data.hqUpgrades || {}).forEach((lv) => { hqLvSum += lv; });
     const hqGrowthScore = Math.min(12000, hqLvSum * 400);
 
-    // 4. 出撃効率係数（総ステージ数 ÷ 総出撃回数、最大1.0）
+    // 4. 出撃効率係数（総ステージ数 ÷ 総出撃回数、最大1.0。CASUAL難易度は稼ぎ出撃ペナルティなし）
+    const diffCfg = this.getDifficultyConfig();
     const sorties = Math.max(totalStages, this.data.sortieCount || totalStages);
-    const efficiencyMult = totalStages / sorties;
+    const efficiencyMult = diffCfg.noSortiePenalty ? 1.0 : (totalStages / sorties);
 
     // 5. 難易度倍率
-    const diffCfg = this.getDifficultyConfig();
     const diffMult = diffCfg.scoreMult || 1.0;
 
     const baseScore = stageScoreSum + unitGrowthScore + hqGrowthScore;
@@ -1459,5 +1475,73 @@ window.TacticalGame.CampaignState = class CampaignState {
       }
     });
     return state;
+  }
+
+  // ===== 三部作マルチバース連動・ランキング登録特典（ArchiveModal遅延ロード前でも常時利用可能） =====
+  static isDebugPreview() {
+    try {
+      const sp = new URLSearchParams(window.location.search);
+      return sp.get('debug') === '1' || sp.get('multiverse') === 'all';
+    } catch (e) { return false; }
+  }
+
+  static markTdRanked() {
+    try {
+      localStorage.setItem('td_rank_submitted', '1');
+      const key = 'mor826_multiverse_v1';
+      const empty = { taisei: { cleared: false, ritsuryo: false }, td: { cleared: false, hard: false }, cic: { cleared: false, hard: false } };
+      const raw = localStorage.getItem(key);
+      const st = raw ? Object.assign({}, empty, JSON.parse(raw)) : empty;
+      st.td = Object.assign({ cleared: false, hard: false }, st.td, { ranked: true, updatedAt: Date.now() });
+      localStorage.setItem(key, JSON.stringify(st));
+    } catch (e) {}
+  }
+
+  static getMultiverseState() {
+    const empty = { taisei: { cleared: false, ritsuryo: false }, td: { cleared: false, hard: false }, cic: { cleared: false, hard: false } };
+    if (CampaignState.isDebugPreview()) {
+      return {
+        taisei: { cleared: true, ritsuryo: true },
+        td: { cleared: true, hard: true },
+        cic: { cleared: true, hard: true },
+        allCleared: true,
+        debug: true,
+      };
+    }
+    try {
+      const raw = localStorage.getItem('mor826_multiverse_v1');
+      if (!raw) return Object.assign({}, empty, { allCleared: false, debug: false });
+      const p = JSON.parse(raw);
+      const st = {
+        taisei: Object.assign({ cleared: false, ritsuryo: false }, p && p.taisei),
+        td: Object.assign({ cleared: false, hard: false }, p && p.td),
+        cic: Object.assign({ cleared: false, hard: false }, p && p.cic),
+      };
+      return Object.assign({}, st, { allCleared: Boolean(st.taisei.cleared && st.td.cleared && st.cic.cleared), debug: false });
+    } catch (e) {
+      return Object.assign({}, empty, { allCleared: false, debug: false });
+    }
+  }
+
+  static renderMultiverseBadgeHtml() {
+    const mv = CampaignState.getMultiverseState();
+    const pill = (ok, star, label, color) => {
+      const bg = ok ? (star ? 'rgba(234,179,8,0.22)' : 'rgba(56,189,248,0.16)') : 'rgba(30,41,59,0.7)';
+      const bd = ok ? (star ? '#eab308' : color) : '#475569';
+      const tx = ok ? (star ? '#fef08a' : '#e2e8f0') : '#64748b';
+      return `<span style="display:inline-block;padding:2px 8px;border-radius:999px;border:1px solid ${bd};background:${bg};color:${tx};font-size:11px;font-weight:700;">${ok ? (star ? '★' : '✓') : '○'} ${label}</span>`;
+    };
+    const titleTag = mv.allCleared
+      ? `<span style="display:inline-block;padding:2px 9px;border-radius:999px;border:1px solid #f59e0b;background:linear-gradient(90deg,rgba(180,83,9,0.45),rgba(126,34,206,0.45));color:#fef08a;font-size:11px;font-weight:700;">🌌 三世界線・統治OS観測者（全踏破）</span>`
+      : '';
+    return `
+      <div style="display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;margin:10px 0 4px;">
+        <span style="font-size:11px;color:#94a3b8;font-weight:700;">🌐 三部作踏破：</span>
+        ${pill(mv.taisei.cleared, mv.taisei.ritsuryo, '1840分岐 [ERE]', '#f472b6')}
+        ${pill(mv.td.cleared, mv.td.hard, '世界線B [JPN]', '#38bdf8')}
+        ${pill(mv.cic.cleared, mv.cic.hard, '世界線C [CIC]', '#c084fc')}
+        ${titleTag}
+      </div>
+    `;
   }
 };

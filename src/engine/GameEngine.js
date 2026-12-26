@@ -148,6 +148,7 @@ window.TacticalGame.GameEngine = class GameEngine {
     this.enemyAirstrikes = []; // 敵の航空爆撃予告（散開強制イベント）
     this.projectiles = [];
     this.effects = [];
+    this.screenShake = 0;
     this.logs = [];
 
     // ウェーブ制御
@@ -227,6 +228,28 @@ window.TacticalGame.GameEngine = class GameEngine {
     // 最終決戦 前半(Stage 14) → 後半(Stage 15) 連続突入時の引き継ぎ適用！
     if (this.carryOverState) {
       this.hqHp = Math.max(15, Math.min(this.hqMaxHp, this.carryOverState.hqHp));
+      // 引き継ぎ座標が Stage 15 で通行不可（山岳・河川等）になった場合は最寄りの安全な空きマスへ自動退避
+      const findSafeTile = (unitDef, col, row) => {
+        const isInf = unitDef.category === 'infantry' || Boolean(unitDef.canCrossMountain);
+        const canPlace = (c, r) => {
+          if (c < 0 || c >= this.cols || r < 0 || r >= this.rows) return false;
+          const t = this.grid[r][c];
+          if (!t || t.id === 'HQ' || t.id === 'AIRBASE' || t.id === 'SPAWN') return false;
+          if (!(isInf ? t.passableInfantry : t.passableVehicle)) return false;
+          if (this.allies.some((a) => a.col === c && a.row === r)) return false;
+          return true;
+        };
+        if (canPlace(col, row)) return { col, row };
+        for (let rad = 1; rad <= 5; rad++) {
+          for (let dr = -rad; dr <= rad; dr++) {
+            for (let dc = -rad; dc <= rad; dc++) {
+              if (Math.abs(dr) !== rad && Math.abs(dc) !== rad) continue;
+              if (canPlace(col + dc, row + dr)) return { col: col + dc, row: row + dr };
+            }
+          }
+        }
+        return { col: Math.max(1, Math.min(this.cols - 2, col)), row: Math.max(1, Math.min(this.rows - 2, row)) };
+      };
       (this.carryOverState.allies || []).forEach((prev) => {
         const rosterIdx = this.armyRoster.findIndex((r) => r.instanceId === prev.rosterInstanceId);
         if (rosterIdx === -1) return;
@@ -234,10 +257,11 @@ window.TacticalGame.GameEngine = class GameEngine {
         const unitDef = window.TacticalGame.ARMY_UNITS[entry.unitId];
         const cmd = this.commanders[entry.commanderId];
         if (!unitDef || !cmd) return;
+        const safePos = findSafeTile(unitDef, prev.col, prev.row);
         const upgrades = entry.upgrades || { attack: 0, defense: 0, mobility: 0, comm: 0, recon: 0 };
-        const st = this.getUnitStats(unitDef, cmd, prev.col, prev.row, upgrades, prev.fieldRank || 0);
+        const st = this.getUnitStats(unitDef, cmd, safePos.col, safePos.row, upgrades, prev.fieldRank || 0);
         const effCost = this.getEffectiveDeployCost(unitDef, cmd.id);
-        const invCost = prev.investedCost || effCost;
+        const invCost = prev.investedCost !== undefined ? prev.investedCost : effCost;
         this.allies.push({
           id: this.nextEntityId++,
           rosterInstanceId: entry.instanceId,
@@ -248,10 +272,10 @@ window.TacticalGame.GameEngine = class GameEngine {
           fieldRank: prev.fieldRank || 0,
           baseDeployCost: effCost,
           investedCost: invCost,
-          col: prev.col,
-          row: prev.row,
-          x: prev.col + 0.5,
-          y: prev.row + 0.5,
+          col: safePos.col,
+          row: safePos.row,
+          x: safePos.col + 0.5,
+          y: safePos.row + 0.5,
           hp: Math.max(10, Math.min(st.maxHp, prev.hp)),
           maxHp: st.maxHp,
           ammo: st.maxAmmo > 0 ? Math.max(0, Math.min(st.maxAmmo, prev.ammo)) : 0,
@@ -270,6 +294,15 @@ window.TacticalGame.GameEngine = class GameEngine {
         });
         this.usedCost += invCost;
       });
+      // 前半で既に基地配備していた空軍スロットもそのまま READY 状態で引き継ぐ
+      const deployedAirIds = this.carryOverState.deployedAirIds || [];
+      if (deployedAirIds.length > 0 && this.airSlots) {
+        this.airSlots.forEach((slot) => {
+          if (slot.state === 'UNDEPLOYED' && deployedAirIds.includes(slot.instanceId)) {
+            slot.state = 'READY';
+          }
+        });
+      }
       this.availableCost = Math.min(this.maxCost, Math.max(this.availableCost, this.usedCost + 30));
       this.updateReconGrid(1.0);
       this.addLog('levelup', `🔥 最終決戦・後半戦へ連続突入！ 前半の残存本陣耐久(${Math.ceil(this.hqHp)})と生存部隊(${this.allies.length}部隊)を引き継ぎました！`);
@@ -461,6 +494,15 @@ window.TacticalGame.GameEngine = class GameEngine {
 
     if (this.sfx) this.sfx.playSkill();
     const cmd = this.commanders[unit.commanderId];
+    this.effects.push({
+      type: 'skill_ring',
+      x: unit.x,
+      y: unit.y,
+      radius: 2.3,
+      color: '#38bdf8',
+      life: 0.55,
+      maxLife: 0.55,
+    });
     this.spawnFloatingText(unit.x, unit.y - 0.55, `${skill.icon} ${skill.name}!`, '#38bdf8');
     this.addLog('levelup', `${skill.icon} ${cmd.name} がスキル【${skill.name}】を発動！（${skill.desc}）`);
     return true;
@@ -586,9 +628,14 @@ window.TacticalGame.GameEngine = class GameEngine {
     const isRadarUnit = unitDef.id === 'radar' || unitDef.baseClass === 'radar';
     const isArtilleryUnit = unitDef.id === 'artillery' || unitDef.id === 'mlrs' || unitDef.baseClass === 'artillery';
 
+    const itemRecon = item && item.reconBonus ? item.reconBonus : 0;
+    const itemReconRad = item && item.reconRadiusBonus ? item.reconRadiusBonus : 0;
+    const p2Recon = p2 && p2.reconBonus ? p2.reconBonus : 0;
+    const p2ReconRad = p2 && p2.reconRadiusBonus ? p2.reconRadiusBonus : 0;
+
     let rangeMax = unitDef.rangeMax + (unitDef.attack > 0 ? terrain.rangeBonus : 0);
-    if (isSupplyUnit) rangeMax += (upg.attack || 0) * 0.25;
-    if (isRadarUnit) rangeMax += (upg.recon || 0) * 0.25;
+    if (isSupplyUnit) rangeMax += (upg.attack || 0) * 0.25 + rank * 0.3;
+    if (isRadarUnit) rangeMax += (upg.recon || 0) * 0.25 + (commander.skillId === 'tactical_datalink' ? 1.0 : 0) + itemReconRad + p2ReconRad;
     if (commander.skillId === 'air_defense' || commander.skillId === 'integrated_fire') rangeMax += 0.5;
     if (item && item.rangeBonus && unitDef.attack > 0) rangeMax += item.rangeBonus;
     if (rank >= 2 && unitDef.attack > 0) rangeMax += 0.4;
@@ -604,10 +651,6 @@ window.TacticalGame.GameEngine = class GameEngine {
     const canTargetAir = Boolean(unitDef.canTargetAir || (item && item.enableAirTarget));
 
     const radarSpecialRecon = isRadarUnit ? (upg.attack || 0) * 4 : 0;
-    const itemRecon = item && item.reconBonus ? item.reconBonus : 0;
-    const itemReconRad = item && item.reconRadiusBonus ? item.reconRadiusBonus : 0;
-    const p2Recon = p2 && p2.reconBonus ? p2.reconBonus : 0;
-    const p2ReconRad = p2 && p2.reconRadiusBonus ? p2.reconRadiusBonus : 0;
     const ambushRecon = (commander.skillId === 'ambush_master' && inCover) ? 10 : 0;
     const reconPower = unitDef.reconPower + commander.reconBonus + lvBonus * 2 + terrain.reconBonus + (upg.recon || 0) * 6 + radarSpecialRecon + itemRecon + ambushRecon + p2Recon;
     const reconRadius = unitDef.reconRadius + (commander.skillId === 'tactical_datalink' ? 1.0 : 0) + (upg.recon || 0) * 0.25 + itemReconRad + p2ReconRad;
@@ -772,7 +815,8 @@ window.TacticalGame.GameEngine = class GameEngine {
     const cmd = this.commanders[ally.commanderId];
     this.spawnExplosion(ally.x, ally.y, 0.9, '#ef4444');
     this.allyLosses += 1;
-    this.usedCost = Math.max(0, this.usedCost - (ally.investedCost || ally.def.cost));
+    const lostRefund = ally.investedCost !== undefined ? ally.investedCost : ally.def.cost;
+    this.usedCost = Math.max(0, this.usedCost - lostRefund);
     if (ally.rosterInstanceId) {
       this.rosterCooldowns[ally.rosterInstanceId] = Math.max(this.rosterCooldowns[ally.rosterInstanceId] || 0, 35);
       this.savedSkillCooldowns[ally.rosterInstanceId] = Math.max(
@@ -807,7 +851,7 @@ window.TacticalGame.GameEngine = class GameEngine {
     const idx = this.allies.findIndex((u) => u.id === unitId);
     if (idx === -1) return false;
     const unit = this.allies[idx];
-    const refund = unit.investedCost || unit.def.cost;
+    const refund = unit.investedCost !== undefined ? unit.investedCost : unit.def.cost;
     this.usedCost = Math.max(0, this.usedCost - refund);
     if (unit.rosterInstanceId) {
       this.rosterCooldowns[unit.rosterInstanceId] = 25;
@@ -837,8 +881,9 @@ window.TacticalGame.GameEngine = class GameEngine {
       }
       return false;
     });
-    if (occupied) {
-      this.addLog('warn', '移動先マスには他の味方ユニットが存在します。');
+    const npcOccupied = (this.npcAllies || []).some((n) => n.hp > 0 && n.col === targetCol && n.row === targetRow);
+    if (occupied || npcOccupied) {
+      this.addLog('warn', '移動先マスには他の味方・同盟ユニットが存在します。');
       return false;
     }
 
@@ -851,7 +896,8 @@ window.TacticalGame.GameEngine = class GameEngine {
       targetCol,
       targetRow,
       isInfantry,
-      canCrossMtnVehicle
+      canCrossMtnVehicle,
+      unit.def.roughTerrainPenalty || 1.0
     );
 
     if (!path || path.length <= 1) {
@@ -984,7 +1030,12 @@ window.TacticalGame.GameEngine = class GameEngine {
     });
   }
 
-  // 爆発エフェクト
+  // 画面シェイクを発生させる（ボス撃破・空爆着弾などの衝撃演出）
+  triggerScreenShake(intensity) {
+    this.screenShake = Math.max(this.screenShake || 0, Math.min(12, intensity || 0));
+  }
+
+  // 爆発エフェクト（衝撃波＋飛び散る火花パーティクル＋爆煙＋大爆発シェイク）
   spawnExplosion(x, y, radius, color) {
     this.effects.push({
       type: 'explosion',
@@ -995,6 +1046,37 @@ window.TacticalGame.GameEngine = class GameEngine {
       life: 0.45,
       maxLife: 0.45,
     });
+    const sparkCount = Math.min(14, Math.max(5, Math.round(radius * 6)));
+    for (let i = 0; i < sparkCount; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const spd = (0.9 + Math.random() * 1.8) * Math.max(0.65, Math.min(2.0, radius));
+      this.effects.push({
+        type: 'spark',
+        x,
+        y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd,
+        color: i % 2 === 0 ? '#fef08a' : color,
+        life: 0.25 + Math.random() * 0.22,
+        maxLife: 0.47,
+      });
+    }
+    if (radius >= 0.7) {
+      const smokeCount = Math.min(5, Math.max(2, Math.round(radius * 1.8)));
+      for (let i = 0; i < smokeCount; i++) {
+        this.effects.push({
+          type: 'smoke',
+          x: x + (Math.random() - 0.5) * radius * 0.55,
+          y: y + (Math.random() - 0.5) * radius * 0.55,
+          radius: 0.25 + Math.random() * radius * 0.28,
+          life: 0.65 + Math.random() * 0.35,
+          maxLife: 1.0,
+        });
+      }
+    }
+    if (radius >= 1.45) {
+      this.triggerScreenShake(Math.min(10, radius * 3.2));
+    }
   }
 
   // 作戦開始（スタートボタン押下）
@@ -2166,7 +2248,9 @@ window.TacticalGame.GameEngine = class GameEngine {
       targetId: target.id,
       speed: isArtilleryLike ? 7.2 : 14.0,
       damage,
+      baseSplashDamage: stats.attack * (isSalvo ? 1.45 : 1.0) * (target.detectionState === 'PARTIAL' ? 0.78 : 1.0),
       hitChance,
+      guaranteedHit: isFocus,
       critChance,
       splashRadius: ally.def.splashRadius || 0,
       color: isArtilleryLike ? '#f59e0b' : (isAaLike ? '#38bdf8' : '#fef08a'),
@@ -2271,6 +2355,7 @@ window.TacticalGame.GameEngine = class GameEngine {
           }
           slot.state = 'COOLDOWN';
           slot.cooldownRemaining = Math.max(4, plane.def.cooldown * (1 - mobLv * 0.08) * envCdMult);
+          slot.cooldownTotal = slot.cooldownRemaining;
           this.activeAircraft.splice(i, 1);
         } else {
           plane.x += (dx / dist) * step;
@@ -2423,11 +2508,27 @@ window.TacticalGame.GameEngine = class GameEngine {
         enemy.decoyTimer -= dt;
         if (enemy.decoyTimer <= 0) {
           enemy.decoyTimer = 15.0;
-          const dc1 = Math.max(1, Math.min(this.cols - 2, enemy.col - 1));
-          const dr1 = Math.max(1, Math.min(this.rows - 2, enemy.row - 2));
-          const dr2 = Math.max(1, Math.min(this.rows - 2, enemy.row + 2));
-          this.spawnEnemyFromTile('enemy_decoy', dc1, dr1);
-          this.spawnEnemyFromTile('enemy_decoy', dc1, dr2);
+          const findPassableNear = (tc, tr) => {
+            const cc = Math.max(1, Math.min(this.cols - 2, tc));
+            const rr = Math.max(1, Math.min(this.rows - 2, tr));
+            if (this.grid[rr] && this.grid[rr][cc] && this.grid[rr][cc].passableVehicle) return { c: cc, r: rr };
+            for (let rad = 1; rad <= 3; rad++) {
+              for (let dr = -rad; dr <= rad; dr++) {
+                for (let dc = -rad; dc <= rad; dc++) {
+                  const nr = rr + dr;
+                  const nc = cc + dc;
+                  if (nr >= 1 && nr < this.rows - 1 && nc >= 1 && nc < this.cols - 1 && this.grid[nr][nc].passableVehicle) {
+                    return { c: nc, r: nr };
+                  }
+                }
+              }
+            }
+            return { c: enemy.col, r: enemy.row };
+          };
+          const d1 = findPassableNear(enemy.col - 1, enemy.row - 2);
+          const d2 = findPassableNear(enemy.col - 1, enemy.row + 2);
+          this.spawnEnemyFromTile('enemy_decoy', d1.c, d1.r);
+          this.spawnEnemyFromTile('enemy_decoy', d2.c, d2.r);
           this.spawnFloatingText(enemy.x, enemy.y - 0.7, '📡 電子デコイ散布!', '#c084fc');
           this.addLog('warn', '📡 リヴァイアサン Mk.II が周囲へ電子デコイを散布！ 味方の照準が吸い寄せられています！');
         }
@@ -2617,24 +2718,30 @@ window.TacticalGame.GameEngine = class GameEngine {
   resolveProjectileImpact(p) {
     if (p.fromTeam === 'ally') {
       if (p.splashRadius > 0) {
-        if (this.sfx) this.sfx.playExplosion(p.isArtillery);
-        this.spawnExplosion(p.tx, p.ty, p.splashRadius, p.color);
-        const directTarget = p.targetId ? this.enemies.find((e) => e.id === p.targetId && e.hp > 0) : null;
-        // 戦車・SAM・火砲の直撃対象にも向きボーナス(FLANK!/BACK!)と命中判定を適用！
+        let directTarget = p.targetId ? this.enemies.find((e) => e.id === p.targetId && e.hp > 0) : null;
+        // 砲兵の固定着弾弾は、着弾時に敵が爆風圏外へ逃げていれば直撃対象から外す
+        if (p.isArtillery && directTarget && Math.hypot(directTarget.x - p.tx, directTarget.y - p.ty) > p.splashRadius + 0.65) {
+          directTarget = null;
+        }
+        // 戦車・SAM・火砲の直撃対象にも向きボーナス(FLANK!/BACK!)と命中判定を適用（必中集中時は回避バイパス！）
+        let directMissedNonArtillery = false;
         if (directTarget && !(p.isArtillery && directTarget.def.domain === 'air')) {
           const dirBonus = (directTarget.def.domain === 'ground' && p.startX !== undefined)
             ? this.getDirectionalBonus(p.startX, p.startY, directTarget)
             : { dmgMult: 1.0, accMod: 0, critMod: 0, tag: '' };
           const eTerrain = this.grid[directTarget.row][directTarget.col];
           const eEvade = (eTerrain.id === 'CITY' ? 14 : (eTerrain.id === 'FOREST' ? 10 : 0)) + (directTarget.typeId === 'enemy_stealth' ? 14 : 0);
-          const finalHit = Math.max(20, Math.min(100, (p.hitChance || 86) + dirBonus.accMod - eEvade));
-          if (Math.random() * 100 > finalHit) {
+          const finalHit = p.guaranteedHit ? 100 : Math.max(20, Math.min(100, (p.hitChance || 86) + dirBonus.accMod - eEvade));
+          if (!p.guaranteedHit && Math.random() * 100 > finalHit) {
             if (this.sfx) this.sfx.playMiss();
             this.spawnFloatingText(directTarget.x, directTarget.y - 0.3, p.isArtillery ? '至近弾' : 'MISS', '#94a3b8');
-            // 砲兵は外れても直撃対象へ至近弾爆風(55%)、戦車/SAMは直撃ミス時は周囲スプラッシュもなし
-            if (!p.isArtillery) return;
-            const nearDmg = Math.max(4, p.damage * 0.55 - directTarget.def.armor * 0.55);
-            this.applyDamageToEnemy(directTarget, nearDmg, p.sourceCommanderId);
+            // 砲兵は外れても直撃対象へ至近弾爆風(55%)、戦車/SAMは直撃ミス時は爆発・周囲スプラッシュもなし
+            if (!p.isArtillery) {
+              directMissedNonArtillery = true;
+            } else {
+              const nearDmg = Math.max(4, p.damage * 0.55 - directTarget.def.armor * 0.55);
+              this.applyDamageToEnemy(directTarget, nearDmg, p.sourceCommanderId);
+            }
           } else {
             const isCrit = Math.random() * 100 < ((p.critChance || 8) + dirBonus.critMod);
             const dmg = Math.max(5, p.damage * dirBonus.dmgMult * (isCrit ? 1.5 : 1.0) - directTarget.def.armor * 0.55);
@@ -2646,6 +2753,9 @@ window.TacticalGame.GameEngine = class GameEngine {
             this.applyDamageToEnemy(directTarget, dmg, p.sourceCommanderId);
           }
         }
+        if (directMissedNonArtillery) return;
+        if (this.sfx) this.sfx.playExplosion(p.isArtillery);
+        this.spawnExplosion(p.tx, p.ty, p.splashRadius, p.color);
         // 周囲の敵への爆風スプラッシュ（直撃対象は処理済みのため除外・対空不可兵器の爆風は航空機に当たらない）
         for (const enemy of this.enemies) {
           if (enemy.hp <= 0) continue;
@@ -2654,21 +2764,22 @@ window.TacticalGame.GameEngine = class GameEngine {
           const d = Math.hypot(enemy.x - p.tx, enemy.y - p.ty);
           if (d <= p.splashRadius) {
             const falloff = 1 - (d / (p.splashRadius + 0.3)) * 0.50;
-            const dmg = Math.max(4, p.damage * falloff * 0.72 - enemy.def.armor * 0.55);
+            const splashBase = p.baseSplashDamage !== undefined ? p.baseSplashDamage : p.damage;
+            const dmg = Math.max(4, splashBase * falloff * 0.72 - enemy.def.armor * 0.55);
             this.applyDamageToEnemy(enemy, dmg, p.sourceCommanderId);
           }
         }
       } else {
         const enemy = this.enemies.find((e) => e.id === p.targetId);
         if (enemy && enemy.hp > 0) {
-          // 向きによる側面(FLANK!)/後方(BACK!)ボーナス＋地形回避・ステルス・3すくみ相性
+          // 向きによる側面(FLANK!)/後方(BACK!)ボーナス＋地形回避・ステルス・3すくみ相性（必中集中時は回避バイパス！）
           const dirBonus = (enemy.def.domain === 'ground' && p.startX !== undefined)
             ? this.getDirectionalBonus(p.startX, p.startY, enemy)
             : { dmgMult: 1.0, accMod: 0, critMod: 0, tag: '' };
           const eTerrain = this.grid[enemy.row][enemy.col];
           const eEvade = (eTerrain.id === 'CITY' ? 14 : (eTerrain.id === 'FOREST' ? 10 : 0)) + (enemy.typeId === 'enemy_stealth' ? 14 : 0);
-          const finalHit = Math.max(20, Math.min(100, (p.hitChance || 88) + dirBonus.accMod - eEvade));
-          if (Math.random() * 100 > finalHit) {
+          const finalHit = p.guaranteedHit ? 100 : Math.max(20, Math.min(100, (p.hitChance || 88) + dirBonus.accMod - eEvade));
+          if (!p.guaranteedHit && Math.random() * 100 > finalHit) {
             if (this.sfx) this.sfx.playMiss();
             this.spawnFloatingText(enemy.x, enemy.y - 0.3, 'MISS', '#94a3b8');
             return;
@@ -2789,8 +2900,14 @@ window.TacticalGame.GameEngine = class GameEngine {
       speed: Number(((def.speed || 0) * (dc.enemySpeedMult || 1.0)).toFixed(3)),
     };
     const hq = this.hqTiles[Math.floor(Math.random() * this.hqTiles.length)] || { col: 0, row: 5 };
-    const found = window.TacticalGame.Pathfinding.findPath(this.grid, col, row, hq.col, hq.row, def.id === 'enemy_infantry');
-    const path = found ? found.slice(1) : [{ col: hq.col, row: hq.row }];
+    let path;
+    if (def.domain === 'air') {
+      // 航空敵（管制塔から出撃する敵ヘリ等）は地形を無視して本陣へ直線飛行
+      path = [{ col: hq.col, row: hq.row }];
+    } else {
+      const found = window.TacticalGame.Pathfinding.findPath(this.grid, col, row, hq.col, hq.row, def.id === 'enemy_infantry');
+      path = found ? found.slice(1) : [{ col: hq.col, row: hq.row }];
+    }
     // BOSS出現フラグ（Stage 15 のボス撃破即クリア判定用）
     if (scaledDef.isBoss) {
       this.bossSpawned = true;
@@ -2881,10 +2998,23 @@ window.TacticalGame.GameEngine = class GameEngine {
   }
 
   updateEffects(dt) {
+    if (this.screenShake > 0) {
+      this.screenShake = Math.max(0, this.screenShake - dt * 28);
+    }
     for (let i = this.effects.length - 1; i >= 0; i--) {
       const fx = this.effects[i];
       fx.life -= dt;
-      if (fx.type === 'text') fx.y -= 0.55 * dt;
+      if (fx.type === 'text') {
+        fx.y -= 0.55 * dt;
+      } else if (fx.type === 'spark') {
+        fx.x += fx.vx * dt;
+        fx.y += fx.vy * dt;
+        fx.vx *= Math.max(0, 1 - dt * 4.5);
+        fx.vy *= Math.max(0, 1 - dt * 4.5);
+      } else if (fx.type === 'smoke') {
+        fx.y -= 0.18 * dt;
+        fx.radius += 0.28 * dt;
+      }
       if (fx.life <= 0) this.effects.splice(i, 1);
     }
   }

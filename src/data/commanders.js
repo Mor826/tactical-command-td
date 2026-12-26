@@ -147,6 +147,7 @@ window.TacticalGame.COMMANDERS = {
     skillName: '現場即応',
     skillDesc: '通信タイムラグをさらに12%短縮し、森林・市街地での防御+10%。',
     skillId: 'rapid_response',
+    bio: '蝦夷・樺太自治邦の北方警備連隊出身。戊辰戦争で伝習隊・新選組の切り込み隊に加わった家系の叩き上げ歩兵指揮官で、左遷された主人公を真っ先に支える副官格。',
   },
   cmd_tachibana: {
     id: 'cmd_tachibana',
@@ -165,6 +166,7 @@ window.TacticalGame.COMMANDERS = {
     skillName: '電撃機動',
     skillDesc: '移動速度+15%、移動完了直後の5秒間は攻撃速度+20%。',
     skillId: 'blitzkrieg',
+    bio: '連邦陸軍士官学校を首席卒業した機甲戦術の俊英。青島・北ドイツ駐留軍との合同演習で電撃機動戦を修得。',
   },
   cmd_goda: {
     id: 'cmd_goda',
@@ -183,6 +185,7 @@ window.TacticalGame.COMMANDERS = {
     skillName: '重装甲指揮',
     skillDesc: '被ダメージを15%軽減し、敵戦車へのダメージ+20%。',
     skillId: 'heavy_armor',
+    bio: '九州重工業地帯出身の歴戦機甲科。旧式61式戦車の整備から叩き上げた不屈の戦車乗り。',
   },
   cmd_hayami: {
     id: 'cmd_hayami',
@@ -201,6 +204,7 @@ window.TacticalGame.COMMANDERS = {
     skillName: '精密弾道計算',
     skillDesc: '完全捕捉（偵察65以上）の敵に対して火力+25%。',
     skillId: 'precision_fire',
+    bio: '北越・長岡系譜の砲兵観測班出身。旧式FH70から最新MLRSまでミリ単位の着弾修正を誇る弾道計算の鬼。',
   },
   cmd_shindo: {
     id: 'cmd_shindo',
@@ -219,6 +223,7 @@ window.TacticalGame.COMMANDERS = {
     skillName: '防空管制',
     skillDesc: '航空ユニットへのダメージ+25%、射程+0.5。',
     skillId: 'air_defense',
+    bio: '済州島・対馬海峡防空網の管制官出身。低空侵入ヘリを逃さない防空のプロフェッショナル。',
   },
   cmd_minase: {
     id: 'cmd_minase',
@@ -237,6 +242,7 @@ window.TacticalGame.COMMANDERS = {
     skillName: '戦術データリンク',
     skillDesc: '偵察範囲+1.0マス、周囲の味方への通信遅延緩和効果を強化。',
     skillId: 'tactical_datalink',
+    bio: '防衛大学校C4ISR研究部出身の電子戦・暗号解析官。連邦軍の戦術データリンク構想を現場で体現する頭脳派。',
   },
   cmd_amamiya: {
     id: 'cmd_amamiya',
@@ -255,6 +261,7 @@ window.TacticalGame.COMMANDERS = {
     skillName: '野戦整備網',
     skillDesc: '周囲の味方へのHP修理・弾薬補給速度が+40%。',
     skillId: 'field_logistics',
+    bio: '旅順・朝鮮鉄道兵站網の輸送将校出身。前線への弾薬・整備補給を止めない連邦軍の「命綱」。',
   },
   // 空軍配属指揮官
   cmd_kisaragi: {
@@ -274,6 +281,7 @@ window.TacticalGame.COMMANDERS = {
     skillName: '制空の覇者',
     skillDesc: '空軍出撃の通信ラグ短縮＆対空ミサイル火力+25%。',
     skillId: 'air_superiority',
+    bio: '台湾自治邦・那覇防空隊を渡り歩いた生粋の迎撃エース。旧式F-4EJ改でも最新鋭機を落とす腕前を持つ。',
   },
   cmd_kuroda: {
     id: 'cmd_kuroda',
@@ -292,6 +300,7 @@ window.TacticalGame.COMMANDERS = {
     skillName: '絨毯爆撃',
     skillDesc: '爆撃範囲+0.5マス、装甲敵への貫通ダメージ上昇。',
     skillId: 'carpet_bomb',
+    bio: '連邦空軍・対艦/対地支援飛行隊の古参隊長。重爆撃・精密誘導弾幕で敵機甲師団を粉砕する。',
   },
   cmd_sato: {
     id: 'cmd_sato',
@@ -310,6 +319,7 @@ window.TacticalGame.COMMANDERS = {
     skillName: '広域光学解析',
     skillDesc: '偵察機の滞空時間+3秒、ステルス敵を完全暴露。',
     skillId: 'wide_optics',
+    bio: '樺太・沿海州国境の戦略偵察飛行隊出身。雲とジャミングの奥に潜む敵影を暴く「空の目」。',
   },
   // ===== フリーの指揮官（司令部待機・自由編成用） =====
   cmd_takami: {
@@ -329,6 +339,7 @@ window.TacticalGame.COMMANDERS = {
     skillName: '待ち伏せの名手',
     skillDesc: '森林・市街地・山岳にいる間、火力+20%・偵察力+10。',
     skillId: 'ambush_master',
+    bio: '東北山岳レンジャー教導隊出身。森林・市街地でのゲリラ待ち伏せ戦術の第一人者。',
   },
   cmd_himuro: {
     id: 'cmd_himuro',
@@ -347,6 +358,7 @@ window.TacticalGame.COMMANDERS = {
     skillName: '精密照準',
     skillDesc: '攻撃速度+15%、高装甲の敵への火力+12%。',
     skillId: 'precision_aim',
+    bio: '北ドイツ・ハンブルク機甲学校への留学経験を持つ精密射撃の達人。重装甲目標の弱点を正確に撃ち抜く。',
   },
   cmd_saeki: {
     id: 'cmd_saeki',
@@ -365,6 +377,7 @@ window.TacticalGame.COMMANDERS = {
     skillName: '緊急展開部隊',
     skillDesc: '移動速度+15%、通信タイムラグをさらに12%短縮（側面迎撃向き）。',
     skillId: 'rapid_deploy',
+    bio: '首都圏緊急展開旅団出身の若手機動指揮官。通信ラグをものともしない即応遊撃が持ち味。',
   },
   cmd_kiryu: {
     id: 'cmd_kiryu',
@@ -381,8 +394,9 @@ window.TacticalGame.COMMANDERS = {
     accBonus: 4,
     evadeBonus: 9,
     skillName: '前線設営班',
-    skillDesc: 'レーダー車・補給課の設備展開時間を28%短縮し、補給効率+20%。',
+    skillDesc: 'レーダー車・補給隊の設備展開時間を28%短縮し、補給効率+20%。',
     skillId: 'fast_setup',
+    bio: '連邦工兵隊・野戦設営班出身の技術将校。レーダーや補給陣地を驚異的な速さで展開・復旧させる。',
   },
   cmd_yuki: {
     id: 'cmd_yuki',
@@ -401,6 +415,7 @@ window.TacticalGame.COMMANDERS = {
     skillName: '全天候パイロット',
     skillDesc: '夜間・暴風雨による空軍のクールダウン延長ペナルティを半減。',
     skillId: 'all_weather',
+    bio: '蝦夷・宗谷海峡の暴風雨下で訓練を積んだ全天候パイロット。悪天候でも航空支援を途切れさせない。',
   },
   cmd_makabe: {
     id: 'cmd_makabe',
@@ -419,6 +434,7 @@ window.TacticalGame.COMMANDERS = {
     skillName: '統合火力管制',
     skillDesc: '射程+0.5、完全捕捉（偵察65以上）の敵に対して火力+18%。',
     skillId: 'integrated_fire',
+    bio: '連邦統合幕僚監部から前線へ志願した火力管制官。索敵網と砲兵・航空を連動させる統合戦術の要。',
   },
   // ===== 同盟国軍 歴戦の老将軍（Stage 12 救援後に加入する高階級お助けキャラ） =====
   cmd_kraus: {
@@ -440,6 +456,7 @@ window.TacticalGame.COMMANDERS = {
     skillName: '鉄壁の守護神',
     skillDesc: '常時被ダメージ-28%、森林・市街地・山岳ではさらに被ダメージ-15%（初期Lv.10・圧倒的初期能力／低成長）。',
     skillId: 'guardian_bastion',
+    bio: '150年の日独同盟を体現する北ドイツ連邦軍の歴戦老将。青島・極東派遣軍を率いて大陸大軍を食い止めた「鉄壁の守護神」。',
     allySpecial: true, // Stage 12クリアで加入する特別キャラ
   },
 };
