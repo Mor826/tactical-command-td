@@ -124,7 +124,7 @@ window.TacticalGame.TitleScreen = class TitleScreen {
 
       ${mvBadgeHtml}
       <div class="title-footer-meta">
-        <span><strong>TACTICAL COMMAND</strong> v1.5.0 <small style="color:#38bdf8;">[JPN]</small></span>
+        <span><strong>TACTICAL COMMAND</strong> v1.5.1 <small style="color:#38bdf8;">[JPN]</small></span>
         <button class="ctrl-btn" id="btn-title-portrait-mode" style="padding:2px 10px;font-size:11px;" title="指揮官ポートレートを『美麗イラスト』と『高密度ベクターSVG』で切り替えます">${window.TacticalGame.getPortraitMode && window.TacticalGame.getPortraitMode() === 'svg' ? '🔷 顔グラ: ベクターSVG' : '🖼️ 顔グラ: イラスト'}</button>
         <button class="ctrl-btn" id="btn-title-opening" style="padding:2px 10px;font-size:11px;">🎬 OPENING</button>
         ${hasCh1Cleared ? '<button class="ctrl-btn" id="btn-title-ch1-interlude" style="padding:2px 10px;font-size:11px;">🎬 CH.1幕間</button>' : ''}
@@ -202,12 +202,23 @@ window.TacticalGame.TitleScreen = class TitleScreen {
           </div>
         `;
         document.body.appendChild(pop);
-        document.getElementById('btn-qs-cancel').onclick = () => pop.remove();
+        const closeQuickPop = () => {
+          document.removeEventListener('keydown', onQsKey);
+          pop.remove();
+        };
+        const onQsKey = (ev) => {
+          if (ev.key === 'Escape') closeQuickPop();
+        };
+        document.addEventListener('keydown', onQsKey);
+        pop.onclick = (ev) => {
+          if (ev.target === pop) closeQuickPop();
+        };
+        document.getElementById('btn-qs-cancel').onclick = closeQuickPop;
         document.getElementById('btn-qs-go').onclick = () => {
           const diffRadio = pop.querySelector('input[name="qs-diff"]:checked');
           const chosenDiff = diffRadio ? diffRadio.value : 'NORMAL';
           const playOp = Boolean(document.getElementById('qs-play-op') && document.getElementById('qs-play-op').checked);
-          pop.remove();
+          closeQuickPop();
           this.campaign.startNewCampaign('camp_1', chosenDiff);
           this.hide();
           this.callbacks.onEnterGame(playOp ? 'opening' : 'stage');
@@ -562,7 +573,8 @@ window.TacticalGame.TitleScreen = class TitleScreen {
         const medalClass = rankNum === 1 ? 'rank-gold' : (rankNum === 2 ? 'rank-silver' : (rankNum === 3 ? 'rank-bronze' : ''));
         const isHighlight = (!isOnline && this.highlightRankId && r.id === this.highlightRankId) || (isOnline && r.isSelf);
         const diffCfg = window.TacticalGame.DIFFICULTIES[r.difficulty] || window.TacticalGame.DIFFICULTIES.NORMAL;
-        const cycleStr = (r.ngPlusCycle || 1) > 1 ? `NG+${r.ngPlusCycle}` : '1ST';
+        const cycleNum = Number(r.ngPlusCycle) || 1;
+        const cycleStr = cycleNum > 1 ? `NG+${cycleNum}` : '1ST';
         const rankText = rankNum === 1 ? '1ST' : (rankNum === 2 ? '2ND' : (rankNum === 3 ? '3RD' : `${rankNum}TH`));
         const selfTag = isOnline && r.isSelf ? ' <span class="arc-new">YOU</span>' : (!isOnline && isHighlight ? ' <span class="arc-new">NEW!</span>' : '');
         return `
@@ -588,7 +600,7 @@ window.TacticalGame.TitleScreen = class TitleScreen {
 
     const statusNote = isOnlineTab
       ? (this.onlineRankingCache && this.onlineRankingCache.stats
-          ? `🌐 オンライン司令官番付（総登録数: ${this.onlineRankingCache.stats.totalPlays}件）`
+          ? `🌐 オンライン司令官番付（総登録数: ${Number(this.onlineRankingCache.stats.totalPlays) || 0}件）`
           : '🌐 オンライン司令官番付')
       : (onlineEnabled ? '💻 このブラウザ内のローカル記録' : '💻 ローカル記録（※GAS URL設定でオンライン番付に対応）');
 
@@ -846,7 +858,7 @@ window.TacticalGame.TitleScreen = class TitleScreen {
         setTimeout(() => {
           this.elClearModal.classList.add('hidden');
           this.callbacks.onReturnToTitle('RANKING', entry.id);
-        }, 1200);
+        }, 2000);
       };
     }
   }

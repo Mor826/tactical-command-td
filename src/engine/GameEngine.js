@@ -1046,8 +1046,9 @@ window.TacticalGame.GameEngine = class GameEngine {
       life: 0.45,
       maxLife: 0.45,
     });
-    const sparkCount = Math.min(14, Math.max(5, Math.round(radius * 6)));
+    const sparkCount = this.effects.length < 180 ? Math.min(10, Math.max(3, Math.round(radius * 5))) : 0;
     for (let i = 0; i < sparkCount; i++) {
+      if (this.effects.length >= 190) break;
       const ang = Math.random() * Math.PI * 2;
       const spd = (0.9 + Math.random() * 1.8) * Math.max(0.65, Math.min(2.0, radius));
       this.effects.push({
@@ -1061,9 +1062,10 @@ window.TacticalGame.GameEngine = class GameEngine {
         maxLife: 0.47,
       });
     }
-    if (radius >= 0.7) {
-      const smokeCount = Math.min(5, Math.max(2, Math.round(radius * 1.8)));
+    if (radius >= 0.7 && this.effects.length < 180) {
+      const smokeCount = Math.min(4, Math.max(2, Math.round(radius * 1.6)));
       for (let i = 0; i < smokeCount; i++) {
+        if (this.effects.length >= 190) break;
         this.effects.push({
           type: 'smoke',
           x: x + (Math.random() - 0.5) * radius * 0.55,
@@ -2248,7 +2250,7 @@ window.TacticalGame.GameEngine = class GameEngine {
       targetId: target.id,
       speed: isArtilleryLike ? 7.2 : 14.0,
       damage,
-      baseSplashDamage: stats.attack * (isSalvo ? 1.45 : 1.0) * (target.detectionState === 'PARTIAL' ? 0.78 : 1.0),
+      baseSplashDamage: stats.attack * (isSalvo ? 1.45 : 1.0),
       hitChance,
       guaranteedHit: isFocus,
       critChance,
@@ -2757,6 +2759,7 @@ window.TacticalGame.GameEngine = class GameEngine {
         if (this.sfx) this.sfx.playExplosion(p.isArtillery);
         this.spawnExplosion(p.tx, p.ty, p.splashRadius, p.color);
         // 周囲の敵への爆風スプラッシュ（直撃対象は処理済みのため除外・対空不可兵器の爆風は航空機に当たらない）
+        const srcCmd = p.sourceCommanderId ? this.commanders[p.sourceCommanderId] : null;
         for (const enemy of this.enemies) {
           if (enemy.hp <= 0) continue;
           if (directTarget && enemy.id === directTarget.id) continue;
@@ -2764,7 +2767,13 @@ window.TacticalGame.GameEngine = class GameEngine {
           const d = Math.hypot(enemy.x - p.tx, enemy.y - p.ty);
           if (d <= p.splashRadius) {
             const falloff = 1 - (d / (p.splashRadius + 0.3)) * 0.50;
-            const splashBase = p.baseSplashDamage !== undefined ? p.baseSplashDamage : p.damage;
+            let splashBase = p.baseSplashDamage !== undefined ? p.baseSplashDamage : p.damage;
+            if (enemy.detectionState === 'PARTIAL') {
+              splashBase *= 0.78;
+            } else if (enemy.detectionState === 'FULL' && srcCmd) {
+              if (srcCmd.skillId === 'precision_fire') splashBase *= 1.25;
+              if (srcCmd.skillId === 'integrated_fire') splashBase *= 1.18;
+            }
             const dmg = Math.max(4, splashBase * falloff * 0.72 - enemy.def.armor * 0.55);
             this.applyDamageToEnemy(enemy, dmg, p.sourceCommanderId);
           }

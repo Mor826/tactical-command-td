@@ -212,9 +212,9 @@ window.TacticalGame.getCommanderPortraitSvg = function (commanderId, size) {
   const mode = window.TacticalGame.getPortraitMode();
   if (mode === 'illust' && window.TacticalGame.PORTRAIT_ILLUST_IDS.has(commanderId)) {
     const fallbackSvg = window.TacticalGame.buildCommanderVectorSvg(commanderId, s);
-    const fallbackUri = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(fallbackSvg)}`;
+    const fallbackUri = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(fallbackSvg).replace(/'/g, '%27')}`;
     const zoomClass = s <= 38 ? 'is-face-tight' : (s <= 58 ? 'is-face-med' : 'is-bust');
-    return `<span class="cmd-portrait-frame ${zoomClass}" style="width:${s}px;height:${s}px;"><img src="assets/portraits/${commanderId}.jpg?v=20261226v150" alt="${commanderId}" class="cmd-portrait-img" onerror="this.onerror=null;this.parentElement.classList.add('is-fallback');this.src='${fallbackUri}';" /></span>`;
+    return `<span class="cmd-portrait-frame ${zoomClass}" style="width:${s}px;height:${s}px;"><img src="assets/portraits/${commanderId}.jpg?v=20261226v151" alt="${commanderId}" class="cmd-portrait-img" onerror="this.onerror=null;this.parentElement.classList.add('is-fallback');this.src='${fallbackUri}';" /></span>`;
   }
   return window.TacticalGame.buildCommanderVectorSvg(commanderId, s);
 };

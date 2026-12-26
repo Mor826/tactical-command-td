@@ -245,7 +245,7 @@ window.TacticalGame.IntermissionUI = class IntermissionUI {
       ],
       enhance: [
         { id: 'upgrade', label: '🔧 兵器改造（能力・範囲強化）' },
-        { id: 'items', label: '🎒 戦術装備ショップ・管理', badge: unequippedItems > 0 ? `${unequippedItems}` : '' },
+        { id: 'items', label: '🎒 戦術装備管理', badge: unequippedItems > 0 ? `${unequippedItems}` : '' },
       ],
     };
     if (subGroups[activeGroup]) {
@@ -277,7 +277,7 @@ window.TacticalGame.IntermissionUI = class IntermissionUI {
     const oldPopup = document.getElementById('im-tut-big-popup');
     if (oldPopup) oldPopup.remove();
 
-    if (!isCamp) return;
+    if (!isCamp || (data.ngPlusCycle || 1) > 1) return;
     const clearedLen = (data.clearedStageIds || []).length;
 
     // Stage 2クリア後：新規着任＆Tier 1警告＋昇進・兵器改造（補給車/レーダー範囲拡大）の実演ガイド
@@ -434,6 +434,7 @@ window.TacticalGame.IntermissionUI = class IntermissionUI {
         if (btnOk) {
           btnOk.onclick = () => {
             this.hqTutHayamiChecked = true;
+            this.saveTutFlags();
             this.activeTab = 'techtree';
             this.render();
           };
@@ -442,6 +443,7 @@ window.TacticalGame.IntermissionUI = class IntermissionUI {
         if (btnBigSkip) {
           btnBigSkip.onclick = () => {
             this.hqTutDismissed = true;
+            this.saveTutFlags();
             this.render();
           };
         }
@@ -449,7 +451,10 @@ window.TacticalGame.IntermissionUI = class IntermissionUI {
     } else if (step === 5) {
       title = '「開発ツリーで速水少尉用の火砲『💣 FH70 155mm牽引榴弾砲』を開発しましょう！」';
       desc = '「『🧬 兵器開発ツリー』の火砲系統にある <strong>FH70 155mm牽引榴弾砲</strong> の <code>🧬 開発 (130 CR)</code> をクリックしてください！ これでショップから購入できるようになります！」';
-      if (this.activeTab !== 'techtree') {
+      if (data.funds < 130) {
+        desc = '「現在資金が 130 CR 未満のため、開発は次回以降に進めましょう！ ガイドをスキップして自由編成へ進めます。」';
+        actionHtml = '<button class="ctrl-btn accent im-tut-pulse" id="btn-hqtut-lowfunds-skip" style="padding:4px 10px;font-size:12px;">✅ 了解（自由準備へ）</button>';
+      } else if (this.activeTab !== 'techtree') {
         pulseTab('techtree');
         actionHtml = '<button class="ctrl-btn accent im-tut-pulse" data-hqtut-go="techtree" style="padding:4px 10px;font-size:12px;">🧬 兵器開発ツリーを開く</button>';
       } else {
@@ -462,7 +467,10 @@ window.TacticalGame.IntermissionUI = class IntermissionUI {
     } else if (step === 6) {
       title = '「開発完了！ そのまま『💣 FH70 155mm牽引榴弾砲』を1門購入しましょう！」';
       desc = '「開発ツリー上の <code>🛒 即購入 (200 CR)</code>（または『🛒 兵器購入・売却』タブ）から <strong>FH70 155mm牽引榴弾砲</strong> を1門購入してください！」';
-      if (this.activeTab === 'techtree') {
+      if (data.funds < 200) {
+        desc = '「現在資金が 200 CR 未満のため、購入は次回以降に進めましょう！ ガイドをスキップして自由編成へ進めます。」';
+        actionHtml = '<button class="ctrl-btn accent im-tut-pulse" id="btn-hqtut-lowfunds-skip" style="padding:4px 10px;font-size:12px;">✅ 了解（自由準備へ）</button>';
+      } else if (this.activeTab === 'techtree') {
         const ttBuyBtn = this.elBody.querySelector('[data-tt-buy-id="fh70_howitzer"]');
         if (ttBuyBtn) {
           ttBuyBtn.classList.add('im-tut-pulse');
@@ -570,6 +578,7 @@ window.TacticalGame.IntermissionUI = class IntermissionUI {
       if (btnOk) {
         btnOk.onclick = () => {
           this.hqTutTicketNoteDone = true;
+          this.saveTutFlags();
           this.activeTab = 'roster';
           this.render();
         };
@@ -578,6 +587,7 @@ window.TacticalGame.IntermissionUI = class IntermissionUI {
       if (btnBigSkip) {
         btnBigSkip.onclick = () => {
           this.hqTutDismissed = true;
+          this.saveTutFlags();
           this.render();
         };
       }
@@ -616,6 +626,14 @@ window.TacticalGame.IntermissionUI = class IntermissionUI {
     const btnSkip = document.getElementById('btn-hqtut-close');
     if (btnSkip) {
       btnSkip.onclick = () => {
+        this.hqTutDismissed = true;
+        this.saveTutFlags();
+        this.render();
+      };
+    }
+    const btnLowFundsSkip = document.getElementById('btn-hqtut-lowfunds-skip');
+    if (btnLowFundsSkip) {
+      btnLowFundsSkip.onclick = () => {
         this.hqTutDismissed = true;
         this.saveTutFlags();
         this.render();
@@ -747,12 +765,12 @@ window.TacticalGame.IntermissionUI = class IntermissionUI {
             <strong style="color:#38bdf8;">✈️ 黒田 巌（新着任）：</strong>「ははっ、気にするな剛田。航空支援——特に対地爆撃は旧式機だろうと致命的な差にはなりませんよ。空からの支援は俺に任せてください、司令官！」
           </div>
         </div>
-        「ふふっ、心強いですね！ というわけで今回は、部隊を一段階引き上げる <strong>『🎖️ 指揮官昇進』</strong> と <strong>『🔧 兵器改造』</strong> を実演でご案内します！」`,
-        '🎖️ 了解！ まずは「指揮官昇進」を試してみる ▶',
+        「ふふっ、心強いですね！ というわけで今回は、部隊を一段階引き上げる <strong>${step1Done ? '『🔧 兵器改造（範囲拡大）』' : '『🎖️ 指揮官昇進』と『🔧 兵器改造』'}</strong> を実演でご案内します！」`,
+        step1Done ? '🔧 了解！ 「兵器改造」を確認する ▶' : '🎖️ 了解！ まずは「指揮官昇進」を試してみる ▶',
         () => {
           this.hqTut2IntroDone = true;
           this.saveTutFlags();
-          this.activeTab = 'commanders';
+          this.activeTab = step1Done ? 'upgrade' : 'commanders';
           this.render();
         }
       );
@@ -895,6 +913,7 @@ window.TacticalGame.IntermissionUI = class IntermissionUI {
     if (btnSkipPromo) {
       btnSkipPromo.onclick = () => {
         this.hqTut2PromoteSkipped = true;
+        this.saveTutFlags();
         this.render();
       };
     }
@@ -902,6 +921,7 @@ window.TacticalGame.IntermissionUI = class IntermissionUI {
     if (btnSkipUpg) {
       btnSkipUpg.onclick = () => {
         this.hqTut2UpgradeSkipped = true;
+        this.saveTutFlags();
         this.render();
       };
     }

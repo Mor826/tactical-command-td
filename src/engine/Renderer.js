@@ -22,8 +22,8 @@ window.TacticalGame.Renderer = class Renderer {
 
     ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
 
-    // 画面シェイク適用（prefers-reduced-motion時は無効化）
-    const shakeAmt = (!this.reduceMotion && eng.screenShake > 0.1) ? eng.screenShake : 0;
+    // 画面シェイク適用（prefers-reduced-motion・ポーズ中・終了時は無効化）
+    const shakeAmt = (!this.reduceMotion && !eng.paused && !eng.gameOver && eng.screenShake > 0.1) ? eng.screenShake : 0;
     ctx.save();
     if (shakeAmt > 0) {
       ctx.translate((Math.random() - 0.5) * shakeAmt * 2, (Math.random() - 0.5) * shakeAmt * 2);
@@ -1361,7 +1361,8 @@ window.TacticalGame.Renderer = class Renderer {
           ctx.roundRect(-size * 0.95, -size * 0.65, size * 1.9, size * 1.3, 3);
           ctx.fill();
           ctx.stroke();
-          ctx.rotate(enemy.angle || Math.PI);
+          const tankAng = enemy.angle !== undefined ? enemy.angle : Math.PI;
+          ctx.rotate(tankAng);
           ctx.fillStyle = '#fecaca';
           ctx.beginPath();
           ctx.arc(0, 0, size * 0.4, 0, Math.PI * 2);
@@ -1402,11 +1403,12 @@ window.TacticalGame.Renderer = class Renderer {
         ctx.restore();
 
         // 敵陸軍の正面方向（向き）矢印（側面・後方回り込みの目安）
-        const ex = cx + Math.cos(enemy.angle || Math.PI) * (size + 6);
-        const ey = cy + Math.sin(enemy.angle || Math.PI) * (size + 6);
+        const faceAng = enemy.angle !== undefined ? enemy.angle : Math.PI;
+        const ex = cx + Math.cos(faceAng) * (size + 6);
+        const ey = cy + Math.sin(faceAng) * (size + 6);
         ctx.save();
         ctx.translate(ex, ey);
-        ctx.rotate(enemy.angle || Math.PI);
+        ctx.rotate(faceAng);
         ctx.fillStyle = '#fca5a5';
         ctx.beginPath();
         ctx.moveTo(4.5, 0);

@@ -3556,6 +3556,12 @@ input:focus-visible,
 .cmd-portrait-frame.is-fallback .cmd-portrait-img {
   transform: none;
 }
+.cutin-portrait .cmd-portrait-frame,
+.im-tut-big-portrait .cmd-portrait-frame {
+  display: block;
+  border: none;
+  box-shadow: none;
+}
 
 .im-subtabs {
   display: flex;

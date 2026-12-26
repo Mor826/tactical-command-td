@@ -345,7 +345,7 @@ window.TacticalGame.SoundFX = class SoundFX {
       const ctx = this.ensureBgmContext();
       if (!ctx || ctx.state !== 'running') return;
       const out = this.getBgmOutputNode(ctx);
-      if (this.bgmNextTime < ctx.currentTime - 0.5) {
+      if (this.bgmNextTime < ctx.currentTime - 0.15) {
         this.bgmNextTime = ctx.currentTime + 0.03;
       }
       while (this.bgmNextTime < ctx.currentTime + 0.12) {
@@ -357,12 +357,15 @@ window.TacticalGame.SoundFX = class SoundFX {
   }
 
   setBgmMode(mode) {
-    if (this.bgmMode === mode) return;
+    if (this.bgmMode === mode && !this.pendingBgmMode) return;
+    if (this.pendingBgmMode === mode) return;
     if (!this.bgmTimer) {
       this.bgmMode = mode;
+      this.pendingBgmMode = null;
       return;
     }
     // ブツ切りを防ぐため、BGMバスを短くフェードアウト→モード切替→フェードイン
+    this.pendingBgmMode = mode;
     const ctx = this.ctx;
     if (ctx && this.bgmBus && ctx.state === 'running') {
       const now = ctx.currentTime;
@@ -373,6 +376,7 @@ window.TacticalGame.SoundFX = class SoundFX {
       clearTimeout(this.bgmSwitchTimer);
       this.bgmSwitchTimer = setTimeout(() => {
         this.bgmMode = mode;
+        this.pendingBgmMode = null;
         this.bgmStep = 0;
         if (this.ctx && this.bgmBus) {
           const t = this.ctx.currentTime;
@@ -383,12 +387,19 @@ window.TacticalGame.SoundFX = class SoundFX {
       }, 145);
     } else {
       this.bgmMode = mode;
+      this.pendingBgmMode = null;
       this.bgmStep = 0;
     }
   }
 
   stopBgm() {
     clearTimeout(this.bgmSwitchTimer);
+    this.pendingBgmMode = null;
+    if (this.ctx && this.bgmBus) {
+      const t = this.ctx.currentTime;
+      this.bgmBus.gain.cancelScheduledValues(t);
+      this.bgmBus.gain.setValueAtTime(0.72, t);
+    }
     if (this.bgmTimer) {
       clearInterval(this.bgmTimer);
       this.bgmTimer = null;

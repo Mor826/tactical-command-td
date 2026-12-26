@@ -557,6 +557,7 @@ window.TacticalGame.HUD = class HUD {
     if (!ally) {
       if (this.lastInspectedKey !== 'EMPTY') {
         this.lastInspectedKey = 'EMPTY';
+        this.lastInspectedHeaderKey = null;
         this.elInspector.innerHTML = `
           <div class="empty-hint">
             <p>マップ上の<strong>味方ユニット</strong>をクリックすると指揮官情報・移動指示、<strong>発見済みの敵</strong>をクリックすると装甲・射程・弱点を確認できます。</p>
@@ -635,7 +636,10 @@ window.TacticalGame.HUD = class HUD {
       : '';
 
     const headerSlot = document.getElementById('insp-header-slot');
-    if (headerSlot) {
+    const pMode = window.TacticalGame.getPortraitMode ? window.TacticalGame.getPortraitMode() : 'illust';
+    const headerKey = `${ally.id}:${ally.fieldRank}:${refundCost}:${cmd.id}:${cmd.level}:${stats.hasCommanderAura ? stats.auraSourceRank : 'none'}:${pMode}`;
+    if (headerSlot && this.lastInspectedHeaderKey !== headerKey) {
+      this.lastInspectedHeaderKey = headerKey;
       headerSlot.innerHTML = `
         <div class="unit-title-row">
           <span class="unit-name">${ally.def.icon} ${ally.def.name}${starsStr} ${totalUpg > 0 ? `<small style="color:#c084fc">+${totalUpg}</small>` : ''}</span>
