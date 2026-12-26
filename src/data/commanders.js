@@ -39,7 +39,7 @@ window.TacticalGame.RANK_DEFS = {
     bonusDesc: '階級統率: 火力+18% / 防御+12% / 通信-12% ＋ 指揮官オーラ(周囲2.5マス) / 装備全解放',
   },
   brigadier: {
-    id: 'brigadier', label: '准将', cost: 6, maxFieldRank: 2, maxItemTier: 4, baseEchelon: '中隊', maxEchelon: '大隊',
+    id: 'brigadier', label: '准将', cost: 11, maxFieldRank: 2, maxItemTier: 4, baseEchelon: '中隊', maxEchelon: '大隊',
     atkBonus: 0.22, defBonus: 0.20, commBonus: 0.15, auraRadius: 2.8,
     bonusDesc: '【特別階級】老練の統率: 火力+22% / 防御+20% / 通信-15% ＋ 守護神オーラ(周囲2.8マス) / 装備全解放',
   },
@@ -108,10 +108,10 @@ window.TacticalGame.ACTIVE_SKILLS = {
 // 各指揮官の追加パッシブ（Lv.3で自動解放）＆アクティブスキル紐づけテーブル
 window.TacticalGame.COMMANDER_EXTRAS = {
   cmd_kurosawa:  { passive2: { name: '白兵回避術', desc: 'Lv3解放: 回避率+15%、クリティカル率+10%', evadeBonus: 15, critBonus: 10 }, activeSkillId: 'rapid_march' },
-  cmd_tachibana: { passive2: { name: '突撃指揮',   desc: 'Lv3解放: 命中+10%、移動中も射撃精度維持', accBonus: 10, critBonus: 8 }, activeSkillId: 'rapid_march' },
+  cmd_tachibana: { passive2: { name: '突撃指揮',   desc: 'Lv3解放: 命中+10%、クリティカル+8%、移動中も射撃精度維持', accBonus: 10, critBonus: 8, ignoreMovePenalty: true }, activeSkillId: 'rapid_march' },
   cmd_goda:      { passive2: { name: '不動の要塞', desc: 'Lv3解放: クリティカル率+12%、装甲+6', critBonus: 12, armorBonus: 6 }, activeSkillId: 'iron_wall' },
   cmd_hayami:    { passive2: { name: '弾着観測',   desc: 'Lv3解放: 命中+18%、クリティカル率+12%', accBonus: 18, critBonus: 12 }, activeSkillId: 'focus_strike' },
-  cmd_shindo:    { passive2: { name: '見切り射撃', desc: 'Lv3解放: 対空命中+20%、回避+10%', accBonus: 15, evadeBonus: 10 }, activeSkillId: 'rapid_barrage' },
+  cmd_shindo:    { passive2: { name: '見切り射撃', desc: 'Lv3解放: 対空命中+20%、回避+10%', vsAirAccBonus: 20, evadeBonus: 10 }, activeSkillId: 'rapid_barrage' },
   cmd_minase:    { passive2: { name: '電子妨害(ECM)', desc: 'Lv3解放: 自身の回避+20%、索敵半径+0.6', evadeBonus: 20, reconRadiusBonus: 0.6 }, activeSkillId: 'ew_scan' },
   cmd_amamiya:   { passive2: { name: '応急処置班', desc: 'Lv3解放: 自身の装甲+6、回避+12%', armorBonus: 6, evadeBonus: 12 }, activeSkillId: 'emergency_repair' },
   cmd_kisaragi:  { passive2: { name: 'エースの直感', desc: 'Lv3解放: クリティカル率+18%', critBonus: 18 }, activeSkillId: 'focus_strike' },
@@ -199,7 +199,7 @@ window.TacticalGame.COMMANDERS = {
     accBonus: 14,
     evadeBonus: 2,
     skillName: '精密弾道計算',
-    skillDesc: '完全捕捉（偵察70以上）の敵に対して火力+25%。',
+    skillDesc: '完全捕捉（偵察65以上）の敵に対して火力+25%。',
     skillId: 'precision_fire',
   },
   cmd_shindo: {

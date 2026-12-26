@@ -207,9 +207,10 @@ window.TacticalGame.HUD = class HUD {
       card.className = 'unit-card';
       card.dataset.rosterIndex = idx;
       const portraitMini = window.TacticalGame.getCommanderPortraitSvg(cmd.id, 20);
+      const hotkeyBadge = idx < 9 ? `<span style="font-size:10px;color:#94a3b8;font-weight:700;margin-right:2px;">[${idx + 1}]</span>` : '';
       card.innerHTML = `
         <div class="card-top">
-          <span class="card-icon">${def.icon}${item ? `<small title="${item.name}">${item.icon}</small>` : ''}</span>
+          <span class="card-icon">${hotkeyBadge}${def.icon}${item ? `<small title="${item.name}">${item.icon}</small>` : ''}</span>
           <span class="card-cost" data-army-cost="${idx}">COST ${effCost}</span>
         </div>
         <div class="card-title-row">
@@ -614,7 +615,7 @@ window.TacticalGame.HUD = class HUD {
           <div class="skill-line"><span class="skill-name">★ ${cmd.skillName}</span>: ${cmd.skillDesc}</div>
           ${stats.passive2 ? `<div class="skill-line"><span style="color:#c084fc">◆ ${stats.passive2.name}</span>: ${stats.passive2.desc}</div>` : ''}
           ${rankInfo.bonusDesc ? `<div class="skill-line"><span style="color:#fde68a">🎖️ ${rankInfo.label}</span>: ${rankInfo.bonusDesc}</div>` : ''}
-          ${stats.hasCommanderAura ? '<div class="skill-line"><span style="color:#fbbf24">⭐ 中佐指揮官オーラ適用中</span>: 火力+8% / 防御+8%</div>' : ''}
+          ${stats.hasCommanderAura ? `<div class="skill-line"><span style="color:#fbbf24">⭐ ${stats.auraSourceRank === 'brigadier' ? '准将指揮官オーラ適用中</span>: 火力+10% / 防御+10%' : '中佐指揮官オーラ適用中</span>: 火力+8% / 防御+8%'}</div>` : ''}
           ${stats.item ? `<div class="skill-line"><span style="color:#38bdf8">${stats.item.icon} ${stats.item.name}</span>: ${stats.item.desc}</div>` : ''}
         </div>
       `;

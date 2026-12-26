@@ -12,7 +12,7 @@ window.TacticalGame.Pathfinding = {
    * @param {boolean} isInfantry - 歩兵かどうか（山岳の通行可否に影響）
    * @returns {Array<{col: number, row: number}>|null}
    */
-  findPath(grid, startCol, startRow, goalCol, goalRow, isInfantry) {
+  findPath(grid, startCol, startRow, goalCol, goalRow, isInfantry, canCrossMountainVehicle) {
     const rows = grid.length;
     const cols = grid[0].length;
 
@@ -25,7 +25,7 @@ window.TacticalGame.Pathfinding = {
 
     const canPass = (c, r) => {
       const t = grid[r][c];
-      return isInfantry ? t.passableInfantry : t.passableVehicle;
+      return (isInfantry || canCrossMountainVehicle) ? t.passableInfantry : t.passableVehicle;
     };
 
     if (!canPass(goalCol, goalRow)) {
@@ -82,10 +82,10 @@ window.TacticalGame.Pathfinding = {
         if (!canPass(nc, nr)) continue;
 
         const terrain = grid[nr][nc];
-        // 歩兵は不整地で鈍足化しない（道路1.12 / その他0.95）実移動仕様に合わせる
+        // 歩兵は不整地で鈍足化しない（道路1.12 / その他0.95）、山岳通行可能車両は車両実移動コスト(最低0.35)に合わせる
         const effMoveMult = isInfantry
           ? (terrain.id === 'ROAD' ? 1.12 : 0.95)
-          : terrain.moveMult;
+          : Math.max(0.35, terrain.moveMult);
         const moveCost = effMoveMult > 0 ? 1 / effMoveMult : 999;
         const tentativeG = current.g + moveCost;
 

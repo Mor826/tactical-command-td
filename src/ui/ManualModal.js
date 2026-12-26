@@ -158,7 +158,7 @@ window.TacticalGame.ManualModal = class ManualModal {
             <tr><td><strong>中佐</strong></td><td>+11</td><td>中隊 → 大隊(★★)</td><td>火力+18% / 防御+12% / 通信-12% ＋ <strong>指揮官オーラ</strong></td><td>最高階級</td></tr>
           </tbody>
         </table>
-        <p class="man-note">※<strong>中佐指揮官オーラ</strong>：自身の周囲 <code>2.5マス</code> 以内の他味方ユニット全員に <code>火力+8% / 防御+8%</code> を付与。<br>
+        <p class="man-note">※<strong>中佐・准将指揮官オーラ</strong>：中佐は周囲 <code>2.5マス</code> 以内の他味方全員に <code>火力+8% / 防御+8%</code>、准将は周囲 <code>2.8マス</code> 以内に <code>火力+10% / 防御+10%</code> を付与。<br>
         ※<strong>指揮官レベル成長（1Lvごと）</strong>：<code>火力+6% / 防御+4% / 通信ラグ-3% / 索敵+2 / 命中+2% / クリティカル+2% / 装甲+1.5</code>。さらに <strong>Lv.3</strong> で全指揮官の<strong>第2パッシブスキル</strong>が自動解放。</p>
       </div>
 
@@ -185,7 +185,7 @@ window.TacticalGame.ManualModal = class ManualModal {
       <div class="man-section">
         <h3>4. 命中率・回避率・地形効果</h3>
         <div class="man-formula">
-          味方命中率 = clamp(20〜100%, 基礎命中(84% / 砲兵80%) + 指揮官基本命中 + (Lv-1)×2% + 得意兵科(5%) + 3すくみ + 向き + 装備/スキル - 不完全捕捉(20%) - 敵地形回避 - ステルス(14%))<br>
+          味方命中率 = clamp(20〜100%, 基礎命中(84% / 砲兵80%) + 指揮官基本命中 + (Lv-1)×2% + 得意兵科(5%) + 3すくみ + 向き + 装備/スキル - 移動中射撃(15%) - 不完全捕捉(20%) - 敵地形回避 - ステルス(14%))<br>
           味方回避率 = min(68%, 地形回避 + 歩兵ボーナス(10%) + 指揮官基本回避 + パッシブ2 + アクティブスキル)
         </div>
         <table class="man-table">
@@ -197,7 +197,7 @@ window.TacticalGame.ManualModal = class ManualModal {
             <tr><td>舗装道路</td><td>145%</td><td>-10%</td><td>-5</td><td>0%</td><td>高速機動向き</td></tr>
             <tr><td>森林</td><td>65%</td><td>+25%</td><td>+22</td><td>+14%</td><td>偵察+5</td></tr>
             <tr><td>市街地</td><td>75%</td><td>+35%</td><td>+30</td><td>+18%</td><td>偵察+8</td></tr>
-            <tr><td>山岳</td><td>48% (歩兵のみ)</td><td>+45%</td><td>+15</td><td>+22%</td><td>高所射程+0.8 / 偵察+20</td></tr>
+            <tr><td>山岳</td><td>歩兵95% / 山岳可車両48%</td><td>+45%</td><td>+15</td><td>+22%</td><td>高所射程+0.8 / 偵察+20</td></tr>
           </tbody>
         </table>
       </div>
@@ -236,7 +236,7 @@ window.TacticalGame.ManualModal = class ManualModal {
         <ul class="man-list">
           <li><strong>ティア別改造上限 ＆ ステータスランク</strong>：<code>Tier 1: Lv.0</code> ／ <code>Tier 2: Lv.3</code> ／ <code>Tier 3: Lv.4</code> ／ <code>Tier 4: Lv.5</code>。能力評価は <code>G〜S</code> に加え超精鋭の <code>SS</code> ランクを搭載。</li>
           <li><strong>自軍本陣機能</strong>：半径 <code>2.2マス</code> へ常時自動修理（<code>HP+4.5/s</code>）・弾薬補給（<code>+2.0/s</code>）。本部CIWS強化で射程 <code>2.2 + Lv×0.35</code> の自動対地・対空迎撃＆本陣索敵拡大。</li>
-          <li><strong>特別階級「准将」（老将クラウス）</strong>：Stage 12救援で加入。初期Lv.10・高初期能力・低成長（<code>EXP×0.35 / 成長×0.40</code>）・常時被ダメ <code>-28%</code>・周囲2.8マス強力オーラ。</li>
+          <li><strong>特別階級「准将」（老将クラウス）</strong>：Stage 12救援で加入。初期Lv.10・高初期能力・低成長（<code>EXP×0.35 / 成長×0.40</code>）・常時被ダメ <code>-28%</code>・周囲2.8マス強力オーラ（火力+10% / 防御+10%）。</li>
           <li><strong>非売品 Tier 4 レア装備（Sランク前提ドロップ）</strong>：
             <br>・Ch.1：Stage 7（全救出＋S → 🏆C4ISRコア）／ Stage 8（S → ⚡試作電磁レール弾）／ Stage 9（S → 👑英雄勲章「鋼鉄の星」）
             <br>・Ch.2：Stage 10（S → 🔥統合戦術オーバードライブ）／ Stage 11A・11B（S → 🕶️先進アクティブ光学迷彩）／ Stage 12（加入時装備 → 🛡️守護神の老将勲章）／ Stage 13A・13B（S → 🛰️イージス統合防空リンク）

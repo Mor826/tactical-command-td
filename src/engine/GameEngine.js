@@ -489,6 +489,7 @@ window.TacticalGame.GameEngine = class GameEngine {
     // 周囲の稼働中レーダー車による通信データリンク恩恵 ＆ 中佐の指揮官オーラを確認
     let radarCommMult = 1.0;
     let hasCommanderAura = false;
+    let auraSourceRank = null;
     if (col !== undefined && row !== undefined) {
       for (const ally of this.allies) {
         if (ally.hp <= 0) continue;
@@ -502,31 +503,37 @@ window.TacticalGame.GameEngine = class GameEngine {
             radarCommMult = Math.min(radarCommMult, Math.max(0.45, baseRelay - (allyUpg.attack || 0) * 0.04));
           }
         }
-        // 中佐の指揮官オーラ（周囲2.5マスの他味方ユニットに火力+8%・防御+8%）
+        // 中佐・准将の指揮官オーラ（中佐:周囲2.5マス +8%/+8%、准将:周囲2.8マス +10%/+10%）
         const allyRank = this.getCommanderRankInfo(ally.commanderId);
         if (allyRank.auraRadius > 0 && ally.commanderId !== commander.id && dist <= allyRank.auraRadius) {
           hasCommanderAura = true;
+          if (allyRank.id === 'brigadier') {
+            auraSourceRank = 'brigadier';
+          } else if (!auraSourceRank) {
+            auraSourceRank = allyRank.id;
+          }
         }
       }
     }
 
-    // 階級統率ボーナス（大尉・少佐・中佐）
+    // 階級統率ボーナス（大尉・少佐・中佐・准将）
     const rankInfo = this.getCommanderRankInfo(commander.id);
     const rankAtkBonus = rankInfo.atkBonus || 0;
     const rankDefBonus = rankInfo.defBonus || 0;
     const rankCommBonus = rankInfo.commBonus || 0;
-    const auraAtkMult = hasCommanderAura ? 1.08 : 1.0;
-    const auraDefBonus = hasCommanderAura ? 8 : 0;
+    const auraAtkMult = hasCommanderAura ? (auraSourceRank === 'brigadier' ? 1.10 : 1.08) : 1.0;
+    const auraDefBonus = hasCommanderAura ? (auraSourceRank === 'brigadier' ? 10 : 8) : 0;
 
     // 第2パッシブスキル（Lv.3以上で自動解放）
     const extras = this.getCommanderExtras(commander.id);
     const p2 = (extras && commander.level >= 3) ? extras.passive2 : null;
 
-    // 周囲の敵電子戦ジャマー車による通信妨害チェック
+    // 周囲の敵電子戦ジャマー車による通信妨害チェック（Stage 13B恩恵時はMk.II本体の妨害も無力化）
     let isJammed = false;
     if (col !== undefined && row !== undefined) {
       for (const enemy of this.enemies) {
         if (enemy.hp > 0 && enemy.def.jamRadius) {
+          if (this.hasRoute13BBonus && enemy.def.isFinalBoss) continue;
           if (Math.hypot(enemy.x - (col + 0.5), enemy.y - (row + 0.5)) <= enemy.def.jamRadius) {
             isJammed = true;
             break;
@@ -542,7 +549,7 @@ window.TacticalGame.GameEngine = class GameEngine {
     if (isPreferred) commFactor *= 0.80;
     if (commander.skillId === 'rapid_response' || commander.skillId === 'rapid_deploy') commFactor *= 0.88;
     if (item && item.commDelayMult) commFactor *= item.commDelayMult;
-    if (rank >= 2) commFactor *= 0.88;
+    if (rank >= 2) commFactor *= 0.85;
     commFactor *= radarCommMult;
     if (this.hasRoute13BBonus) commFactor *= 0.80; // Stage 13B電子戦破壊恩恵：自軍通信ラグ-20%
     if (isJammed) commFactor *= 1.45;
@@ -622,7 +629,7 @@ window.TacticalGame.GameEngine = class GameEngine {
     const supplyRadius = (unitDef.supplyRadius || 0) + (isSupplyUnit ? (upg.attack || 0) * 0.25 : 0) + rank * 0.3;
     const setupSkillMult = commander.skillId === 'fast_setup' ? 0.72 : 1.0;
     const setupTime = unitDef.setupTime
-      ? Math.max(1.2, unitDef.setupTime * Math.max(0.55, 1 - (upg.mobility || 0) * 0.07) * setupSkillMult * (dc.setupTimeMult || 1.0))
+      ? Math.max(1.2, unitDef.setupTime * Math.max(0.55, 1 - (upg.mobility || 0) * 0.08) * setupSkillMult * (dc.setupTimeMult || 1.0))
       : 0;
 
     return {
@@ -650,6 +657,7 @@ window.TacticalGame.GameEngine = class GameEngine {
       passive2: p2,
       radarLinked: radarCommMult < 1.0,
       hasCommanderAura,
+      auraSourceRank,
       isJammed,
     };
   }
@@ -834,14 +842,16 @@ window.TacticalGame.GameEngine = class GameEngine {
       return false;
     }
 
-    const canPassMtn = unit.def.category === 'infantry' || Boolean(unit.def.canCrossMountain);
+    const isInfantry = unit.def.category === 'infantry';
+    const canCrossMtnVehicle = !isInfantry && Boolean(unit.def.canCrossMountain);
     const path = window.TacticalGame.Pathfinding.findPath(
       this.grid,
       unit.col,
       unit.row,
       targetCol,
       targetRow,
-      canPassMtn
+      isInfantry,
+      canCrossMtnVehicle
     );
 
     if (!path || path.length <= 1) {
@@ -1018,7 +1028,7 @@ window.TacticalGame.GameEngine = class GameEngine {
       }
       return { col: u.col, row: u.row };
     };
-    const isSupportUnit = (u) => u.def.id === 'recruit_support' || u.def.baseClass === 'supply' || u.def.baseClass === 'radar';
+    const isSupportUnit = (u) => u.def.id === 'recruit_support' || u.def.id === 'supply' || u.def.id === 'radar' || u.def.baseClass === 'supply' || u.def.baseClass === 'radar';
     const sptTargets = tut.sptTargets.map((t) => {
       const filled = this.allies.some((u) => {
         if (!isSupportUnit(u)) return false;
@@ -1635,7 +1645,7 @@ window.TacticalGame.GameEngine = class GameEngine {
             if (d <= st.radius) {
               const cmd = this.commanders[ally.commanderId];
               const stats = this.getUnitStats(ally.def, cmd, ally.col, ally.row, ally.upgrades, ally.fieldRank);
-              const ironWallMult = (ally.activeSkillTimer > 0 && ally.activeSkillId === 'iron_wall') ? 0.45 : 1.0;
+              const ironWallMult = (ally.activeSkillTimer > 0 && ally.activeSkillId === 'iron_wall') ? 0.5 : 1.0;
               let guardianMult = 1.0;
               if (cmd && cmd.skillId === 'guardian_bastion') {
                 const tId = this.grid[ally.row][ally.col].id;
@@ -1757,6 +1767,7 @@ window.TacticalGame.GameEngine = class GameEngine {
   // 偵察レベル（戦場の霧）グリッドの計算
   updateReconGrid(dt) {
     const targetGrid = Array.from({ length: this.rows }, () => Array(this.cols).fill(15));
+    const ewScanGrid = Array.from({ length: this.rows }, () => Array(this.cols).fill(false));
 
     // 本陣・航空基地周辺は基礎偵察レベルが高い（本部近接防御Lvで本陣索敵半径さらに拡大）
     const hqReconExtra = ((this.hqUpgrades && this.hqUpgrades.hqDefense) || 0) * 0.45;
@@ -1805,6 +1816,9 @@ window.TacticalGame.GameEngine = class GameEngine {
         for (let c = minC; c <= maxC; c++) {
           const d = Math.hypot(c + 0.5 - ally.x, r + 0.5 - ally.y);
           if (d <= rad) {
+            if (isEwScan) {
+              ewScanGrid[r][c] = true;
+            }
             const falloff = 1 - (d / (rad + 0.5)) * 0.55;
             const val = pow * falloff;
             if (val > targetGrid[r][c]) targetGrid[r][c] = val;
@@ -1813,7 +1827,7 @@ window.TacticalGame.GameEngine = class GameEngine {
       }
     }
 
-    // 飛行中の味方航空機（特に偵察機・UAV）による広域偵察
+    // 飛行中の味方航空機（特に偵察機・UAV・AWACS）による広域偵察（ジャミング対抗のため早期100キャップ撤廃）
     for (const plane of this.activeAircraft) {
       const cmd = this.commanders[plane.commanderId];
       const upg = plane.upgrades || { attack: 0, defense: 0, recon: 0 };
@@ -1824,16 +1838,17 @@ window.TacticalGame.GameEngine = class GameEngine {
         for (let c = 0; c < this.cols; c++) {
           const d = Math.hypot(c + 0.5 - plane.x, r + 0.5 - plane.y);
           if (d <= rad) {
-            const val = Math.min(100, (plane.def.reconPower + bonus) * (1 - (d / (rad + 0.8)) * 0.35));
+            const val = (plane.def.reconPower + bonus) * (1 - (d / (rad + 0.8)) * 0.35);
             if (val > targetGrid[r][c]) targetGrid[r][c] = val;
           }
         }
       }
     }
 
-    // 敵電子戦ジャマー車による周囲偵察レベルの妨害(-35)
+    // 敵電子戦ジャマー車による周囲偵察レベルの妨害(-35)（Stage 13B恩恵時はMk.II本体の妨害も無力化）
     for (const enemy of this.enemies) {
       if (enemy.hp <= 0 || !enemy.def.jamRadius) continue;
+      if (this.hasRoute13BBonus && enemy.def.isFinalBoss) continue;
       const rad = enemy.def.jamRadius;
       for (let r = 0; r < this.rows; r++) {
         for (let c = 0; c < this.cols; c++) {
@@ -1844,13 +1859,15 @@ window.TacticalGame.GameEngine = class GameEngine {
       }
     }
 
-    // 地形の隠蔽性および夜間・暴風雨の視界ペナルティを差し引き、滑らかに reconGrid へ反映
+    // 地形の隠蔽性および夜間・暴風雨の視界ペナルティを差し引き、滑らかに reconGrid へ反映（広域電子スキャン範囲は強制100保証）
     const envReconPenalty = this.environment === 'NIGHT' ? 18 : (this.environment === 'STORM' ? 12 : 0);
     const blend = Math.min(1, dt * 4.5);
     for (let r = 0; r < this.rows; r++) {
       for (let c = 0; c < this.cols; c++) {
         const terrain = this.grid[r][c];
-        const finalTarget = Math.max(5, Math.min(100, targetGrid[r][c] - terrain.concealment * 0.65 - envReconPenalty));
+        const finalTarget = ewScanGrid[r][c]
+          ? 100
+          : Math.max(5, Math.min(100, targetGrid[r][c] - terrain.concealment * 0.65 - envReconPenalty));
         this.reconGrid[r][c] += (finalTarget - this.reconGrid[r][c]) * blend;
       }
     }
@@ -2081,11 +2098,12 @@ window.TacticalGame.GameEngine = class GameEngine {
     if (ally.def.vsArmorBonus && isArmoredEnemy) {
       damage *= ally.def.vsArmorBonus;
     }
-    // 超兵器BOSS特攻（試作電磁レール弾）＆対戦車ライフル特攻
-    if (stats.item && stats.item.vsBossMult && target.def.isBoss) {
-      damage *= stats.item.vsBossMult;
-    } else if (stats.item && stats.item.vsArmorMult && isArmoredEnemy) {
-      damage *= stats.item.vsArmorMult;
+    // 超兵器BOSS特攻（試作電磁レール弾）＆対戦車ライフル／重ATGM特攻（重複時は高い倍率を適用）
+    if (stats.item) {
+      const bossMult = (stats.item.vsBossMult && target.def.isBoss) ? stats.item.vsBossMult : 1.0;
+      const armorMult = (stats.item.vsArmorMult && isArmoredEnemy) ? stats.item.vsArmorMult : 1.0;
+      const bestItemMult = Math.max(bossMult, armorMult);
+      if (bestItemMult > 1.0) damage *= bestItemMult;
     }
     // 偵察状態による命中・ダメージ補正
     if (target.detectionState === 'PARTIAL') {
@@ -2116,9 +2134,13 @@ window.TacticalGame.GameEngine = class GameEngine {
       else this.sfx.playGunshot('rifle');
     }
 
+    const isMoving = ally.movePath && ally.movePath.length > 0;
+    const p2 = stats.passive2 || null;
+    const moveAccPenalty = (isMoving && !(p2 && p2.ignoreMovePenalty)) ? 15 : 0;
+    const vsAirAccBonus = (target.def.domain === 'air' && p2 && p2.vsAirAccBonus) ? p2.vsAirAccBonus : 0;
     const hitChance = isFocus
       ? 100
-      : Math.max(25, Math.min(98, stats.accuracy + matchup.accMod + (isSalvo ? 20 : 0) - (target.detectionState === 'PARTIAL' ? 20 : 0)));
+      : Math.max(25, Math.min(98, stats.accuracy + vsAirAccBonus + matchup.accMod + (isSalvo ? 20 : 0) - (target.detectionState === 'PARTIAL' ? 20 : 0) - moveAccPenalty));
     const critChance = stats.critChance + (isFocus ? 35 : 0);
 
     // マズルフラッシュ演出
@@ -2149,6 +2171,7 @@ window.TacticalGame.GameEngine = class GameEngine {
       splashRadius: ally.def.splashRadius || 0,
       color: isArtilleryLike ? '#f59e0b' : (isAaLike ? '#38bdf8' : '#fef08a'),
       isArtillery: isArtilleryLike,
+      canTargetAir: Boolean(stats.canTargetAir),
     });
   }
 
@@ -2301,7 +2324,8 @@ window.TacticalGame.GameEngine = class GameEngine {
     const itemVsAir = (target.def.domain === 'air' && airB.item && airB.item.vsAirMult) ? airB.item.vsAirMult : 1.0;
     const baseAtk = (airB.item && airB.item.floorAttack) ? Math.max(plane.def.attack * airB.atkMult, airB.item.floorAttack) : (plane.def.attack * airB.atkMult);
     const dmg = baseAtk * airBonus * itemVsAir * reconMult * (target.def.domain === 'air' ? 1.15 : 0.45);
-    const hitChance = Math.max(25, Math.min(98, airB.accuracy - (target.detectionState === 'PARTIAL' ? 20 : 0)));
+    const vsAirP2Acc = (target.def.domain === 'air' && airB.p2 && airB.p2.vsAirAccBonus) ? airB.p2.vsAirAccBonus : 0;
+    const hitChance = Math.max(25, Math.min(98, airB.accuracy + vsAirP2Acc - (target.detectionState === 'PARTIAL' ? 20 : 0)));
 
     this.projectiles.push({
       fromTeam: 'ally',
@@ -2318,6 +2342,7 @@ window.TacticalGame.GameEngine = class GameEngine {
       splashRadius: 0.4,
       color: '#38bdf8',
       isArtillery: false,
+      canTargetAir: true,
     });
   }
 
@@ -2331,7 +2356,9 @@ window.TacticalGame.GameEngine = class GameEngine {
     );
     const samMult = underEnemySam ? 0.65 : 1.0;
     const rawAtk = plane.def.attack * airB.atkMult;
-    const baseDmg = ((airB.item && airB.item.floorAttack) ? Math.max(rawAtk, airB.item.floorAttack) : rawAtk) * samMult;
+    // 命中率が高い指揮官（黒田パッシブ2等）は精密着弾ボーナスを火力へ反映
+    const precisionMult = 1 + Math.max(0, (airB.accuracy - 90) * 0.006);
+    const baseDmg = ((airB.item && airB.item.floorAttack) ? Math.max(rawAtk, airB.item.floorAttack) : rawAtk) * samMult * precisionMult;
 
     if (this.sfx) this.sfx.playExplosion(true);
     this.spawnExplosion(plane.targetX, plane.targetY, radius, '#f97316');
@@ -2343,8 +2370,20 @@ window.TacticalGame.GameEngine = class GameEngine {
       if (dist <= radius) {
         // 偵察レベルが低いと爆撃精度が落ちる
         const reconMult = enemy.detectionState === 'FULL' ? 1.0 : (enemy.detectionState === 'PARTIAL' ? 0.75 : 0.45);
+        const isArmoredEnemy = ['enemy_tank', 'enemy_old_tank', 'enemy_ifv', 'enemy_spg', 'enemy_jammer', 'enemy_sam', 'enemy_superweapon', 'enemy_superweapon_mk2'].includes(enemy.typeId);
+        let itemMult = 1.0;
+        if (airB.item) {
+          const bossM = (airB.item.vsBossMult && enemy.def.isBoss) ? airB.item.vsBossMult : 1.0;
+          const armorM = (airB.item.vsArmorMult && isArmoredEnemy) ? airB.item.vsArmorMult : 1.0;
+          itemMult = Math.max(bossM, armorM);
+        }
+        const isCrit = Math.random() * 100 < (airB.critChance || 8);
+        const critMult = isCrit ? 1.45 : 1.0;
         const armorPen = cmd.skillId === 'carpet_bomb' ? 0.4 : 0.7;
-        const dmg = Math.max(12, baseDmg * reconMult - enemy.def.armor * armorPen);
+        const dmg = Math.max(12, baseDmg * reconMult * itemMult * critMult - enemy.def.armor * armorPen);
+        if (isCrit) {
+          this.spawnFloatingText(enemy.x, enemy.y - 0.55, '精密CRIT!', '#fbbf24');
+        }
         this.applyDamageToEnemy(enemy, dmg, plane.commanderId);
       }
     }
@@ -2592,8 +2631,10 @@ window.TacticalGame.GameEngine = class GameEngine {
           if (Math.random() * 100 > finalHit) {
             if (this.sfx) this.sfx.playMiss();
             this.spawnFloatingText(directTarget.x, directTarget.y - 0.3, p.isArtillery ? '至近弾' : 'MISS', '#94a3b8');
-            // 砲兵は外れても爆風(55%)、戦車/SAMは直撃ミス時は周囲スプラッシュもなし
+            // 砲兵は外れても直撃対象へ至近弾爆風(55%)、戦車/SAMは直撃ミス時は周囲スプラッシュもなし
             if (!p.isArtillery) return;
+            const nearDmg = Math.max(4, p.damage * 0.55 - directTarget.def.armor * 0.55);
+            this.applyDamageToEnemy(directTarget, nearDmg, p.sourceCommanderId);
           } else {
             const isCrit = Math.random() * 100 < ((p.critChance || 8) + dirBonus.critMod);
             const dmg = Math.max(5, p.damage * dirBonus.dmgMult * (isCrit ? 1.5 : 1.0) - directTarget.def.armor * 0.55);
@@ -2605,11 +2646,11 @@ window.TacticalGame.GameEngine = class GameEngine {
             this.applyDamageToEnemy(directTarget, dmg, p.sourceCommanderId);
           }
         }
-        // 周囲の敵への爆風スプラッシュ（直撃対象は処理済みのため除外）
+        // 周囲の敵への爆風スプラッシュ（直撃対象は処理済みのため除外・対空不可兵器の爆風は航空機に当たらない）
         for (const enemy of this.enemies) {
           if (enemy.hp <= 0) continue;
           if (directTarget && enemy.id === directTarget.id) continue;
-          if (p.isArtillery && enemy.def.domain === 'air') continue;
+          if ((p.isArtillery || p.canTargetAir === false) && enemy.def.domain === 'air') continue;
           const d = Math.hypot(enemy.x - p.tx, enemy.y - p.ty);
           if (d <= p.splashRadius) {
             const falloff = 1 - (d / (p.splashRadius + 0.3)) * 0.50;
@@ -2709,7 +2750,9 @@ window.TacticalGame.GameEngine = class GameEngine {
           ? this.getDirectionalBonus(p.startX, p.startY, ally)
           : { dmgMult: 1.0, accMod: 0, critMod: 0, tag: '' };
         const matchup = p.sourceUnitId ? this.getTriangleMatchup(p.sourceUnitId, ally.def.id) : { dmgMult: 1.0, accMod: 0 };
-        const skillEvade = (ally.activeSkillTimer > 0 && (ally.activeSkillId === 'iron_wall' || ally.activeSkillId === 'rapid_march')) ? 18 : 0;
+        const skillEvade = ally.activeSkillTimer > 0
+          ? (ally.activeSkillId === 'iron_wall' ? 20 : (ally.activeSkillId === 'rapid_march' ? 15 : 0))
+          : 0;
         const enemyHit = Math.max(22, Math.min(95, 84 + matchup.accMod + dirBonus.accMod - stats.evasion - skillEvade));
         if (Math.random() * 100 > enemyHit) {
           if (this.sfx) this.sfx.playMiss();
@@ -2853,6 +2896,10 @@ window.TacticalGame.GameEngine = class GameEngine {
       if (allLost) {
         this.gameOver = true;
         this.victory = false;
+        if (this.sfx) {
+          this.sfx.stopBgm();
+          this.sfx.playDefeatJingle();
+        }
         this.addLog('alert', 'すべての救出対象が失われました… 作戦失敗。');
         if (this.campaignState && !this.resultCommitted) {
           this.resultCommitted = true;

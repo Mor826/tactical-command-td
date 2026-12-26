@@ -120,7 +120,7 @@ window.TacticalGame.TitleScreen = class TitleScreen {
 
       ${mvBadgeHtml}
       <div class="title-footer-meta">
-        <span><strong>TACTICAL COMMAND</strong> v1.2.1 <small style="color:#38bdf8;">[JPN]</small></span>
+        <span><strong>TACTICAL COMMAND</strong> v1.2.2 <small style="color:#38bdf8;">[JPN]</small></span>
         <button class="ctrl-btn" id="btn-title-opening" style="padding:2px 10px;font-size:11px;">🎬 OPENING</button>
         <button class="ctrl-btn" id="btn-title-ch1-interlude" style="padding:2px 10px;font-size:11px;">🎬 CH.1幕間</button>
         <a class="ctrl-btn" id="link-sister-taisei-title" href="https://mor826.github.io/taisei_ringi/" target="_blank" rel="noopener noreferrer" style="padding:2px 10px;font-size:11px;text-decoration:none;border-color:#991b1b;color:#fca5a5;" title="150年前（1840年）の分岐点を描く姉妹作『大政稟議』へ">📜 1840年分岐前：大政稟議</a>
@@ -204,12 +204,13 @@ window.TacticalGame.TitleScreen = class TitleScreen {
   // ===== NEW GAME（キャンペーン / フリー選択） =====
   renderNewGame() {
     const campSlots = ['camp_1', 'camp_2', 'camp_3'];
-    const totalStages = window.TacticalGame.STAGES.length;
+    const campTotalStages = this.campaign.getCampaignTargetStageCount();
+    const freeTotalStages = window.TacticalGame.STAGES.length;
 
     const campSlotCards = campSlots.map((slotId) => {
       const data = this.campaign.peekSlot(slotId);
       const statusHtml = data
-        ? `<div class="slot-meta">保存済: ${data.clearedStageIds.length}/${totalStages}制圧 | 出撃${data.sortieCount || 0}回 | ${data.difficulty || 'NORMAL'}${data.ngPlusCycle > 1 ? ` (NG+${data.ngPlusCycle})` : ''}</div>`
+        ? `<div class="slot-meta">保存済: ${data.clearedStageIds.length}/${campTotalStages}制圧 | 出撃${data.sortieCount || 0}回 | ${data.difficulty || 'NORMAL'}${data.ngPlusCycle > 1 ? ` (NG+${data.ngPlusCycle})` : ''}</div>`
         : '<div class="slot-meta empty">空きスロット（新規作成）</div>';
       return `
         <button class="slot-pick-btn" data-new-camp="${slotId}">
@@ -221,7 +222,7 @@ window.TacticalGame.TitleScreen = class TitleScreen {
 
     const freeData = this.campaign.peekSlot('free');
     const freeStatus = freeData
-      ? `現在の記録: ${freeData.clearedStageIds.length}/${totalStages}制圧 / 資金 ${freeData.funds} CR（新規開始で初期化）`
+      ? `現在の記録: ${freeData.clearedStageIds.length}/${freeTotalStages}制圧 / 資金 ${freeData.funds} CR（新規開始で初期化）`
       : '新規作成';
 
     this.elPanel.innerHTML = `
@@ -236,7 +237,7 @@ window.TacticalGame.TitleScreen = class TitleScreen {
           <h3>🎖️ キャンペーンモード</h3>
           <p class="mode-desc">
             全指揮官<strong>「少尉・Lv.1」</strong>＆初期部隊からスタートし、ステージ1から1マップずつ順次解放していく本格攻略モード。<br>
-            クリア済みマップで資金稼ぎも可能ですが<strong>総出撃回数</strong>が加算され、全${totalStages}ステージ制圧時の総合得点に影響します。
+            クリア済みマップで資金稼ぎも可能ですが<strong>総出撃回数</strong>が加算され、全${campTotalStages}ステージ制圧時の総合得点に影響します。
           </p>
           <ul class="mode-bullets">
             <li>全ステージ制圧で<strong>総合スコア算出＆アーケードランキング登録</strong></li>
@@ -250,7 +251,7 @@ window.TacticalGame.TitleScreen = class TitleScreen {
           <div class="mode-badge free">SANDBOX</div>
           <h3>🗺️ フリーモード</h3>
           <p class="mode-desc">
-            最初から全${totalStages}ステージ・全指揮官・全兵科が解放されており、好きなマップ・好きな編成を自由に試せるサンドボックスモードです。
+            最初から全${freeTotalStages}マップ（分岐含む）・全指揮官・全兵科が解放されており、好きなマップ・好きな編成を自由に試せるサンドボックスモードです。
           </p>
           <ul class="mode-bullets">
             <li>出撃回数制限なし・ランキング対象外</li>
@@ -298,7 +299,8 @@ window.TacticalGame.TitleScreen = class TitleScreen {
 
   // ===== LOAD GAME（セーブスロット一覧＆NG+選択） =====
   renderLoad() {
-    const totalStages = window.TacticalGame.STAGES.length;
+    const campTotalStages = this.campaign.getCampaignTargetStageCount();
+    const freeTotalStages = window.TacticalGame.STAGES.length;
     const cardsHtml = window.TacticalGame.SAVE_SLOTS.map((slotId) => {
       const data = this.campaign.peekSlot(slotId);
       if (!data) {
@@ -316,9 +318,10 @@ window.TacticalGame.TitleScreen = class TitleScreen {
       const diffCfg = window.TacticalGame.DIFFICULTIES[data.difficulty || 'NORMAL'] || window.TacticalGame.DIFFICULTIES.NORMAL;
       const clearedCnt = (data.clearedStageIds || []).length;
       const cycleTag = (data.ngPlusCycle || 1) > 1 ? `NG+${data.ngPlusCycle}` : '1ST';
+      const targetStages = isCamp ? campTotalStages : freeTotalStages;
       const clearedBadge = data.campaignCleared
         ? '<span class="rank-badge rank-S">★ CAMPAIGN CLEAR</span>'
-        : `<span class="unit-badge">${clearedCnt} / ${totalStages} 制圧</span>`;
+        : `<span class="unit-badge">${clearedCnt} / ${targetStages} 制圧</span>`;
 
       return `
         <div class="save-slot-card ${isCamp ? 'is-campaign' : 'is-free'} ${data.campaignCleared ? 'is-cleared' : ''}">
@@ -772,7 +775,7 @@ window.TacticalGame.TitleScreen = class TitleScreen {
         const msgEl = document.getElementById('clear-share-msg');
         if (msgEl) {
           const posStr = rankPos ? `全国 第${rankPos}位` : '歴代司令官ボード';
-          msgEl.innerHTML = `📡 水瀬 栞：「司令官、${posStr}に記録されました！ 🎁 登録特典として白書の<strong>クラウス准将 暗号電文 #00</strong>を先行解禁しましたよ！」`;
+          msgEl.innerHTML = `📡 水瀬 栞：「司令官、${posStr}に記録されました！ 🎁 登録特典として白書の<strong>特別付録『ボルト1本戦争＆防衛省人事秘録』</strong>と<strong>クラウス准将 暗号電文 #00</strong>を解禁しましたよ！」`;
         }
         btnReg.textContent = '✅ 登録完了！';
         setTimeout(() => {

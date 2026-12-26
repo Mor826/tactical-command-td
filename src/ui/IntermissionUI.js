@@ -52,7 +52,19 @@ window.TacticalGame.IntermissionUI = class IntermissionUI {
         this.showToast(`編成コスト(${total})がCAP(${cap})を超過しています！編成を調整するか本部でCAPを拡張してください。`, true);
         return;
       }
-      this.callbacks.onStartStage(this.campaign.data.currentStageIndex);
+      let targetIdx = this.campaign.data.currentStageIndex;
+      if (!this.campaign.isStageUnlocked(targetIdx)) {
+        targetIdx = this.campaign.getNextPlayableStageIndex(targetIdx);
+        this.campaign.data.currentStageIndex = targetIdx;
+        this.campaign.save();
+      }
+      if (!this.campaign.isStageUnlocked(targetIdx)) {
+        this.activeTab = 'stages';
+        this.render();
+        this.showToast('現在出撃可能な作戦がありません。作戦選択タブから選択してください。', true);
+        return;
+      }
+      this.callbacks.onStartStage(targetIdx);
     };
   }
 
@@ -84,7 +96,10 @@ window.TacticalGame.IntermissionUI = class IntermissionUI {
   render() {
     const data = this.campaign.data;
     this.elFunds.textContent = `${data.funds} CR`;
-    this.elCleared.textContent = `${data.clearedStageIds.length} / ${window.TacticalGame.STAGES.length} 制圧`;
+    const totalStages = data.gameMode === 'campaign'
+      ? this.campaign.getCampaignTargetStageCount()
+      : window.TacticalGame.STAGES.length;
+    this.elCleared.textContent = `${data.clearedStageIds.length} / ${totalStages} 制圧`;
 
     if (this.elModeLabel) {
       if (data.gameMode === 'campaign') {
@@ -166,15 +181,27 @@ window.TacticalGame.IntermissionUI = class IntermissionUI {
           : [];
         const retrofitCandidates = developed ? parentCandidates : [];
 
+        // 複数候補がある場合は換装対象機体を選べるセレクトを表示
+        const formatCandLabel = (w) => {
+          const c = w.assignedCommanderId ? data.commanders[w.assignedCommanderId] : null;
+          const upgSum = Object.values(w.upgrades || {}).reduce((a, b) => a + b, 0);
+          return `${c ? c.name.split(' ')[0] : '無人機'}${upgSum > 0 ? ` (+${upgSum})` : ''}`;
+        };
+        const candSelectId = `tt-cand-${unitId}`;
+        const candSelectHtml = parentCandidates.length > 1
+          ? `<select class="im-cmd-select tt-cand-select" id="${candSelectId}" style="width:100%;margin-bottom:4px;font-size:11px;">
+              ${parentCandidates.map((w) => `<option value="${w.instanceId}">対象: ${formatCandLabel(w)}</option>`).join('')}
+            </select>`
+          : '';
+
         // Tier 2 特別換装チケットで即換装（未開発でも1機だけ特例換装可。増産・Tier3発展には別途開発が必要）
         let ticketBtnHtml = '';
         if (!isFree && def.tier === 2 && t2Tickets > 0 && parentCandidates.length > 0) {
           const cand = parentCandidates[0];
-          const candCmd = cand.assignedCommanderId ? data.commanders[cand.assignedCommanderId] : null;
-          const cmdShort = candCmd ? candCmd.name.split(' ')[0] : '無人機';
+          const cmdShort = formatCandLabel(cand);
           ticketBtnHtml = `
-            <button class="ctrl-btn accent tt-btn" data-t2ticket-wpn="${cand.instanceId}" data-t2ticket-target="${unitId}" title="未開発でもこの1機を特例でTier 2へ換装します（ショップ量産・Tier 3開発には別途開発が必要）">
-              🎫 チケット特例換装（${cmdShort}→無料）
+            <button class="ctrl-btn accent tt-btn" data-t2ticket-wpn="${cand.instanceId}" data-t2ticket-select="${parentCandidates.length > 1 ? candSelectId : ''}" data-t2ticket-target="${unitId}" title="未開発でもこの1機を特例でTier 2へ換装します（ショップ量産・Tier 3開発には別途開発が必要）">
+              🎫 チケット特例換装（${parentCandidates.length > 1 ? '選択機体' : cmdShort}→無料）
             </button>
           `;
         }
@@ -187,8 +214,9 @@ window.TacticalGame.IntermissionUI = class IntermissionUI {
             const canRetro = funds >= rCost;
             actionHtml = `
               <div class="tt-dev-done">✓ 開発済（ショップ解禁）</div>
+              ${candSelectHtml}
               ${ticketBtnHtml}
-              <button class="ctrl-btn ${canRetro ? 'primary' : ''} tt-btn" data-retrofit-wpn="${firstW.instanceId}" data-retrofit-target="${unitId}" ${!canRetro ? 'disabled' : ''}>
+              <button class="ctrl-btn ${canRetro ? 'primary' : ''} tt-btn" data-retrofit-wpn="${firstW.instanceId}" data-retrofit-select="${retrofitCandidates.length > 1 ? candSelectId : ''}" data-retrofit-target="${unitId}" ${!canRetro ? 'disabled' : ''}>
                 ⬆ 手持ち機体を換装 (${rCost} CR)
               </button>
             `;
@@ -204,6 +232,7 @@ window.TacticalGame.IntermissionUI = class IntermissionUI {
             : (!hasReqBp ? '🔒 専用設計書が必要' : (!hasT3Bp ? '🔒 Tier3設計書不足' : `🧬 開発 (${def.devCost} CR)`));
           actionHtml = `
             <div class="tt-req">${reqText}</div>
+            ${ticketBtnHtml ? candSelectHtml : ''}
             ${ticketBtnHtml}
             <button class="ctrl-btn ${canDev ? 'accent' : ''} tt-btn" data-dev-domain="${branch.domain}" data-dev-id="${unitId}" ${!canDev ? 'disabled' : ''}>
               ${btnLabel}
@@ -288,7 +317,9 @@ window.TacticalGame.IntermissionUI = class IntermissionUI {
 
     this.elBody.querySelectorAll('[data-t2ticket-wpn]').forEach((btn) => {
       btn.onclick = () => {
-        const res = this.campaign.useTier2Ticket(btn.dataset.t2ticketWpn, btn.dataset.t2ticketTarget);
+        const selEl = btn.dataset.t2ticketSelect ? document.getElementById(btn.dataset.t2ticketSelect) : null;
+        const wpnId = selEl ? selEl.value : btn.dataset.t2ticketWpn;
+        const res = this.campaign.useTier2Ticket(wpnId, btn.dataset.t2ticketTarget);
         if (!res.ok) this.showToast(res.reason, true);
         else {
           if (this.callbacks.onPlayCash) this.callbacks.onPlayCash();
@@ -300,7 +331,9 @@ window.TacticalGame.IntermissionUI = class IntermissionUI {
 
     this.elBody.querySelectorAll('[data-retrofit-wpn]').forEach((btn) => {
       btn.onclick = () => {
-        const res = this.campaign.retrofitWeapon(btn.dataset.retrofitWpn, btn.dataset.retrofitTarget);
+        const selEl = btn.dataset.retrofitSelect ? document.getElementById(btn.dataset.retrofitSelect) : null;
+        const wpnId = selEl ? selEl.value : btn.dataset.retrofitWpn;
+        const res = this.campaign.retrofitWeapon(wpnId, btn.dataset.retrofitTarget);
         if (!res.ok) this.showToast(res.reason, true);
         else {
           if (this.callbacks.onPlayCash) this.callbacks.onPlayCash();
@@ -350,9 +383,9 @@ window.TacticalGame.IntermissionUI = class IntermissionUI {
         ? `実効コスト: <strong>${effCost}</strong> <small>(兵器${def.cost}${rankCost > 0 ? `+階級${rankCost}` : ''}${itemCost !== 0 ? `${itemCost > 0 ? '+' : ''}${itemCost}装備` : ''})</small> / 規模上限: <strong style="color:#38bdf8">${rankInfo ? rankInfo.maxEchelon : '—'}</strong>`
         : `再出撃CD: ${def.cooldown}s`;
 
-      // この指揮官が選択できる戦術アイテム一覧（階級による装備ティア制限あり）
+      // この指揮官が選択できる戦術アイテム一覧（陸軍・空軍共通、階級による装備ティア制限あり）
       let itemSelectHtml = '';
-      if (cmd && w.domain === 'army') {
+      if (cmd) {
         const owned = data.ownedItems || [];
         const itemOpts = [
           `<option value="">-- 装備なし --</option>`,
@@ -390,7 +423,7 @@ window.TacticalGame.IntermissionUI = class IntermissionUI {
             <div class="im-weapon-head">
               <span class="im-weapon-icon">${def.icon}</span>
               <span class="im-weapon-name">${def.name}</span>
-              ${def.tier === 2 ? '<span class="tier-badge">TIER 2</span>' : ''}
+              <span class="tt-tier-tag t${def.tier || 1}">TIER ${def.tier || 1}</span>
               <span class="role-tag ${def.roleTagType || ''}">${def.roleTag || ''}</span>
               ${totalUpg > 0 ? `<span class="upg-badge">改造 +${totalUpg}</span>` : ''}
               ${eqItem ? `<span class="tier-badge">${eqItem.def.icon} ${eqItem.def.shortName}</span>` : ''}
@@ -414,8 +447,8 @@ window.TacticalGame.IntermissionUI = class IntermissionUI {
                 : '<span class="unmanned-badge">無人</span>'}
             </div>
             <div style="display:flex;gap:4px;align-items:center;">
-              <button class="ctrl-btn" data-quick-tab="upgrade" style="padding:3px 7px;font-size:11px;" title="兵器改造タブへ移動">🔧 強化</button>
-              <button class="ctrl-btn" data-quick-tab="items" style="padding:3px 7px;font-size:11px;" title="戦術装備タブへ移動">🎖 装備</button>
+              <button class="ctrl-btn" data-quick-tab="upgrade" data-quick-weapon="${w.instanceId}" style="padding:3px 7px;font-size:11px;" title="この兵器の改造画面へ移動">🔧 強化</button>
+              <button class="ctrl-btn" data-quick-tab="items" data-quick-item="${eqItem ? eqItem.inst.itemInstId : ''}" style="padding:3px 7px;font-size:11px;" title="戦術装備タブへ移動">🎖 装備</button>
               <button class="ctrl-btn ${w.active ? 'primary' : ''}" data-toggle-active="${w.instanceId}" ${!cmd && !w.active ? 'disabled' : ''}>
                 ${w.active ? '✓ 出撃中' : (cmd ? '待機中' : '搭乗待ち')}
               </button>
@@ -482,6 +515,12 @@ window.TacticalGame.IntermissionUI = class IntermissionUI {
 
     this.elBody.querySelectorAll('[data-quick-tab]').forEach((btn) => {
       btn.onclick = () => {
+        if (btn.dataset.quickWeapon) {
+          this.selectedUpgradeWeaponId = btn.dataset.quickWeapon;
+        }
+        if (btn.dataset.quickItem) {
+          this.selectedItemInstId = btn.dataset.quickItem;
+        }
         this.activeTab = btn.dataset.quickTab;
         this.render();
       };
@@ -803,12 +842,12 @@ window.TacticalGame.IntermissionUI = class IntermissionUI {
         const effComm = Math.max(0.75, selDef.baseCommDelay * Math.max(0.38, 1 - (upg.comm || 0) * 0.10) * (it && it.commDelayMult ? it.commDelayMult : 1.0));
         const effRecon = selDef.reconPower + (upg.recon || 0) * 6 + (isRadarSel ? (upg.attack || 0) * 4 : 0) + (it && it.reconBonus ? it.reconBonus : 0);
 
-        const sAtk = selDef.attack > 0 ? Math.min(100, 15 + effAtk * 0.72) : (25 + (upg.attack || 0) * 14);
-        const sDef = Math.min(100, 15 + effHp * 0.15 + effArmor * 0.7);
-        const sRng = Math.min(100, 15 + effRange * 12.5);
-        const sMob = Math.min(100, 15 + effMob * 48);
-        const sComm = Math.min(100, Math.max(15, 105 - effComm * 22));
-        const sRec = Math.min(100, 10 + effRecon * 0.85);
+        const sAtk = selDef.attack > 0 ? Math.min(125, 15 + effAtk * 0.72) : (25 + (upg.attack || 0) * 14);
+        const sDef = Math.min(125, 15 + effHp * 0.15 + effArmor * 0.7);
+        const sRng = Math.min(125, 15 + effRange * 12.5);
+        const sMob = Math.min(125, 15 + effMob * 48);
+        const sComm = Math.min(125, Math.max(15, 105 - effComm * 22));
+        const sRec = Math.min(125, 10 + effRecon * 0.85);
 
         unitStatsGridHtml = `
           ${it ? `<div class="im-hint" style="color:#fde047;margin-top:4px;">${it.icon} 搭乗指揮官の装備【${it.name}】補正を反映中</div>` : ''}
@@ -830,12 +869,12 @@ window.TacticalGame.IntermissionUI = class IntermissionUI {
         const effRecon = selDef.reconPower + (upg.recon || 0) * 6;
         const effLoiter = selDef.loiterDuration + (selDef.targetType === 'recon' ? (upg.attack || 0) * 1.5 : 0);
 
-        const sAtk = selDef.attack > 0 ? Math.min(100, 20 + effAtk * 0.35) : Math.min(100, 35 + effLoiter * 3.2);
-        const sRad = Math.min(100, 20 + effRad * 13);
-        const sCd = Math.min(100, Math.max(15, 110 - effCd * 3.8));
-        const sSpd = Math.min(100, 25 + selDef.speed * 8.2);
-        const sComm = Math.min(100, Math.max(15, 105 - effComm * 25));
-        const sRec = Math.min(100, 15 + effRecon * 0.78);
+        const sAtk = selDef.attack > 0 ? Math.min(125, 20 + effAtk * 0.35) : Math.min(125, 35 + effLoiter * 3.2);
+        const sRad = Math.min(125, 20 + effRad * 13);
+        const sCd = Math.min(125, Math.max(15, 110 - effCd * 3.8));
+        const sSpd = Math.min(125, 25 + selDef.speed * 8.2);
+        const sComm = Math.min(125, Math.max(15, 105 - effComm * 25));
+        const sRec = Math.min(125, 15 + effRecon * 0.78);
 
         unitStatsGridHtml = `
           <div class="pp-stat-grid" style="margin-top:8px;">
@@ -959,6 +998,7 @@ window.TacticalGame.IntermissionUI = class IntermissionUI {
       if (selDef.reconRadiusBonus) statBadges.push({ label: '偵察半径ボーナス', val: `+${selDef.reconRadiusBonus} マス`, tone: 'good' });
       if (selDef.ammoMult) statBadges.push({ label: '最大弾薬倍率', val: `+${Math.round((selDef.ammoMult - 1) * 100)}%`, tone: 'good' });
       if (selDef.accBonus) statBadges.push({ label: '命中率ボーナス', val: `+${selDef.accBonus}%`, tone: 'good' });
+      if (selDef.evadeBonus) statBadges.push({ label: '回避率ボーナス', val: `+${selDef.evadeBonus}%`, tone: 'good' });
       if (selDef.critBonus) statBadges.push({ label: 'クリティカル率', val: `+${selDef.critBonus}%`, tone: 'good' });
       if (selDef.vsArmorMult) statBadges.push({ label: '対装甲・戦車特攻', val: `+${Math.round((selDef.vsArmorMult - 1) * 100)}%`, tone: 'good' });
       if (selDef.vsBossMult) statBadges.push({ label: '超兵器BOSS特攻', val: `+${Math.round((selDef.vsBossMult - 1) * 100)}%`, tone: 'good' });

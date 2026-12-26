@@ -156,7 +156,7 @@
         hud.update();
       },
       onToggleSpeed: () => {
-        engine.speedMultiplier = engine.speedMultiplier === 1 ? 2 : (engine.speedMultiplier === 2 ? 0.5 : 1);
+        engine.speedMultiplier = engine.speedMultiplier === 1 ? 2 : 1;
         hud.update();
       },
       onToggleMute: () => {
@@ -251,7 +251,7 @@
           if (!confirm('現在の作戦を中断して最初からやり直しますか？')) return;
         }
         soundFx.stopBgm();
-        initGame(idx);
+        initGame(idx, carryOverState || null);
       },
       onSelectArmyRoster: (idx) => {
         const entry = engine.armyRoster[idx];
@@ -471,6 +471,14 @@
       if (e.code === 'Escape') manualModal.hide();
       return;
     }
+    const archiveEl = document.getElementById('archive-modal');
+    if (archiveEl && !archiveEl.classList.contains('hidden')) {
+      if (e.code === 'Escape') {
+        if (typeof archiveModal !== 'undefined' && archiveModal.hide) archiveModal.hide();
+        else archiveEl.classList.add('hidden');
+      }
+      return;
+    }
     const clearModal = document.getElementById('campaign-clear-modal');
     if (clearModal && !clearModal.classList.contains('hidden')) {
       if (e.code === 'Escape') clearModal.classList.add('hidden');
@@ -491,16 +499,25 @@
       engine.showReconNumbers = !engine.showReconNumbers;
       hud.update();
     } else if (e.code === 'KeyX') {
-      engine.speedMultiplier = engine.speedMultiplier === 1 ? 2 : (engine.speedMultiplier === 2 ? 0.5 : 1);
+      if (e.shiftKey) {
+        engine.speedMultiplier = engine.speedMultiplier === 0.5 ? 1 : 0.5;
+      } else {
+        engine.speedMultiplier = engine.speedMultiplier === 1 ? 2 : 1;
+      }
       hud.update();
     } else if (/^Digit([1-9])$/.test(e.code)) {
       const idx = Number(e.code.replace('Digit', '')) - 1;
-      const ally = engine.allies[idx];
-      if (ally) {
-        resetUiMode();
-        uiState.selectedAllyId = ally.id;
-        uiState.selectedEnemyId = null;
-        hud.update();
+      const entry = engine.armyRoster[idx];
+      if (entry) {
+        const existing = engine.allies.find((a) => a.rosterInstanceId === entry.instanceId);
+        if (existing) {
+          resetUiMode();
+          uiState.selectedAllyId = existing.id;
+          uiState.selectedEnemyId = null;
+          hud.update();
+        } else if (hud && hud.callbacks && hud.callbacks.onSelectArmyRoster) {
+          hud.callbacks.onSelectArmyRoster(idx);
+        }
       }
     } else if (e.code === 'KeyQ') {
       const ally = engine.allies.find((a) => a.id === uiState.selectedAllyId);

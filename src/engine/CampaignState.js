@@ -292,6 +292,30 @@ window.TacticalGame.CampaignState = class CampaignState {
     return this.data.clearedStageIds.includes(prevStage.id);
   }
 
+  // 現在の状況で次に出撃可能なステージインデックスを返す（分岐ロック回避）
+  getNextPlayableStageIndex(preferredIdx) {
+    const stages = window.TacticalGame.STAGES;
+    const cleared = this.data.clearedStageIds || [];
+    const startIdx = Math.max(0, preferredIdx !== undefined ? preferredIdx : (this.data.currentStageIndex || 0));
+    for (let i = startIdx; i < stages.length; i++) {
+      if (this.isStageUnlocked(i) && !cleared.includes(stages[i].id)) {
+        return i;
+      }
+    }
+    for (let i = 0; i < stages.length; i++) {
+      if (this.isStageUnlocked(i) && !cleared.includes(stages[i].id)) {
+        return i;
+      }
+    }
+    if (startIdx < stages.length && this.isStageUnlocked(startIdx)) {
+      return startIdx;
+    }
+    for (let i = stages.length - 1; i >= 0; i--) {
+      if (this.isStageUnlocked(i)) return i;
+    }
+    return 0;
+  }
+
   // 分岐ロック理由を取得（UI表示用）
   isStageLockedByBranch(st) {
     if (this.data.gameMode !== 'campaign' || !st || !st.branchGroup) return false;
@@ -338,13 +362,17 @@ window.TacticalGame.CampaignState = class CampaignState {
     });
 
     // 2. 部隊育成スコア（上限 18,000pt）
-    const rankOrder = window.TacticalGame.RANK_ORDER || ['second_lt', 'first_lt', 'captain', 'major', 'lt_col'];
+    const rankOrder = window.TacticalGame.RANK_ORDER || ['second_lt', 'lieutenant', 'captain', 'major', 'lt_colonel'];
     let cmdLvSum = 0;
     let rankPromotions = 0;
     Object.values(this.data.commanders || {}).forEach((c) => {
       cmdLvSum += Math.max(0, (c.level || 1) - 1);
-      const rIdx = rankOrder.indexOf(c.rank || 'second_lt');
-      if (rIdx > 0) rankPromotions += rIdx;
+      if (c.rank === 'brigadier') {
+        rankPromotions += rankOrder.length;
+      } else {
+        const rIdx = rankOrder.indexOf(c.rank || 'second_lt');
+        if (rIdx > 0) rankPromotions += rIdx;
+      }
     });
     let weaponUpgSum = 0;
     (this.data.weapons || []).forEach((w) => {
@@ -665,7 +693,7 @@ window.TacticalGame.CampaignState = class CampaignState {
     if (data.sortieCount === undefined) data.sortieCount = 0;
     if (data.campaignCleared === undefined) {
       data.campaignCleared = data.gameMode === 'campaign' &&
-        (data.clearedStageIds || []).length >= window.TacticalGame.STAGES.length;
+        (data.clearedStageIds || []).length >= this.getCampaignTargetStageCount();
     }
     if (data.campaignResultRegistered === undefined) data.campaignResultRegistered = false;
     if (!data.branchChoices) data.branchChoices = {};
@@ -920,6 +948,9 @@ window.TacticalGame.CampaignState = class CampaignState {
     const cmd = this.data.commanders[commanderId];
     if (!cmd) return { ok: false, reason: '指揮官が見つかりません' };
     const order = window.TacticalGame.RANK_ORDER;
+    if (cmd.rank === 'brigadier') {
+      return { ok: false, reason: '既に特別最高階級（准将）です' };
+    }
     const currIdx = order.indexOf(cmd.rank || 'second_lt');
     if (currIdx === -1 || currIdx >= order.length - 1) {
       return { ok: false, reason: '既に最高階級（中佐）です' };
@@ -1077,12 +1108,19 @@ window.TacticalGame.CampaignState = class CampaignState {
     this.data.funds += refund;
     this.data.weapons.splice(idx, 1);
 
-    // もしアクティブが0になったら同じdomainの指揮官配属済み兵器を優先して自動でアクティブに
+    // もしアクティブが0になったら同じdomainの指揮官配属済み兵器を優先して自動でアクティブに（無人兵器はアクティブ化しない）
     const hasActive = this.data.weapons.some((w) => w.domain === target.domain && w.active);
     if (!hasActive) {
-      const fallback = this.data.weapons.find((w) => w.domain === target.domain && w.assignedCommanderId !== null)
-        || this.data.weapons.find((w) => w.domain === target.domain);
-      if (fallback) fallback.active = true;
+      const assignedFallback = this.data.weapons.find((w) => w.domain === target.domain && w.assignedCommanderId !== null);
+      if (assignedFallback) {
+        assignedFallback.active = true;
+      } else if (target.assignedCommanderId) {
+        const unmannedFallback = this.data.weapons.find((w) => w.domain === target.domain);
+        if (unmannedFallback) {
+          unmannedFallback.assignedCommanderId = target.assignedCommanderId;
+          unmannedFallback.active = true;
+        }
+      }
     }
 
     this.save();
@@ -1310,9 +1348,10 @@ window.TacticalGame.CampaignState = class CampaignState {
         }
       }
 
-      const nextIdx = window.TacticalGame.STAGES.findIndex((s) => s.id === engine.stage.id) + 1;
-      if (nextIdx < window.TacticalGame.STAGES.length && nextIdx > this.data.currentStageIndex) {
-        this.data.currentStageIndex = nextIdx;
+      const clearedIdx = window.TacticalGame.STAGES.findIndex((s) => s.id === engine.stage.id);
+      const nextPlayable = this.getNextPlayableStageIndex(clearedIdx + 1);
+      if (nextPlayable >= 0 && nextPlayable < window.TacticalGame.STAGES.length) {
+        this.data.currentStageIndex = nextPlayable;
       }
 
       // キャンペーンモードで最終決戦・後半（Stage 15：完成型超兵器 Mk.II）を制圧したか判定

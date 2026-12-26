@@ -14,7 +14,7 @@ window.TacticalGame.STAGES = [
     clearBonus: 350,
     briefing: '前線防衛の基本作戦。全エリアに初期配置可能。索敵網の維持とWave 4の対空迎撃を学ぼう。',
     dialogue: [
-      { cmdId: 'cmd_kurosawa', text: '敵先遣隊が国境線を越えた。まずはレーダーと歩兵で索敵網を固めるぞ！' },
+      { cmdId: 'cmd_kurosawa', text: '敵先遣隊が国境線を越えた。まずは警備班と支援班で索敵網と防衛線を固めるぞ！' },
       { cmdId: 'cmd_minase', text: 'こちらオーバーウォッチ。偵察レベルが低いと迎撃できません。視界確保を最優先で！' },
     ],
     unlockReward: {

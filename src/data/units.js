@@ -196,7 +196,7 @@ window.TacticalGame.ARMY_UNITS = {
     canTargetAir: true,
     airDamageMult: 0.65,
     splashRadius: 0,
-    roleDesc: '【Tier 4 専用設計書】陸自最精鋭の特殊部隊。超低通信ラグ・高精度索敵・全地形即応火力を極めた歩兵最終形態。',
+    roleDesc: '【Tier 4 専用設計書】連邦陸軍最精鋭の特殊部隊。超低通信ラグ・高精度索敵・全地形即応火力を極めた歩兵最終形態。',
   },
 
   // ===== IFV・装輪機動系統（Tier 2 → 3 → 4） =====
@@ -974,7 +974,7 @@ window.TacticalGame.AIR_UNITS = {
   stealth_bomber: {
     id: 'stealth_bomber',
     baseClass: 'bomber',
-    name: '次期戦闘機 F-X(GCAP)',
+    name: '次期戦闘機 F-X(国産ステルス)',
     shortName: '次期F-X',
     symbol: 'F-X',
     icon: '☄️',
