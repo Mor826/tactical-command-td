@@ -100,6 +100,17 @@ window.TacticalGame.Config = {
     { key: 'CAP', desc: '編成コスト上限（Capacity）。司令部で出撃編成に組み込める陸軍コストの合計上限。本部強化で拡張可。' },
     { key: 'NO-FLY', desc: '暴風雨による飛行禁止警報。発令中は強風のためすべての航空支援機が出撃不可になる。' },
   ],
+
+  // 姉妹作ポータル一覧（全7作・正確なGitHub Pages公開URLを一元管理）
+  SISTER_GAMES: [
+    { id: 'taisei', mvKey: 'taisei', icon: '📜', name: '大政稟議', url: 'https://mor826.github.io/taisei_ringi/', desc: '1840年・分岐前の歴史 [ERE]', color: '#dc2626', textColor: '#fecaca' },
+    { id: 'td', mvKey: 'td', icon: '🎯', name: 'TACTICAL COMMAND: TD', url: 'https://mor826.github.io/tactical-command-td/', desc: '世界線B [JPN] 軍事・戦術編（本作）', color: '#38bdf8', textColor: '#bae6fd', isCurrent: true },
+    { id: 'labScale', mvKey: 'labScale', icon: '⚗️', name: 'ラボスケール', url: 'https://mor826.github.io/lab-scale/', desc: '同世界線 [JPN] 産業・技術開発編', color: '#22c55e', textColor: '#bbf7d0' },
+    { id: 'cic', mvKey: 'cic', icon: '📡', name: 'TACTICAL COMMAND: CIC', url: 'https://mor826.github.io/tactical-command-cic/', desc: '別世界線 [CIC] 司令室編', color: '#0ea5e9', textColor: '#7dd3fc' },
+    { id: 'gungitaku', mvKey: 'gungitaku', icon: '🗺️', name: '軍議卓', url: 'https://mor826.github.io/gungitaku/', desc: '戦国・合議制戦術シミュレーション', color: '#f59e0b', textColor: '#fde68a' },
+    { id: 'senbatsu', mvKey: 'senbatsu', icon: '♟️', name: '選抜兵棋演習', url: 'https://mor826.github.io/senbatsu-heiki-enshu/', desc: '近代兵棋・選抜演習シミュレーション', color: '#a855f7', textColor: '#e9d5ff' },
+    { id: 'honchoRice', mvKey: 'honchoRice', icon: '🌾', name: '本朝米騒動', url: 'https://mor826.github.io/honcho_komesoudou/', desc: '幕末〜近代・経済兵站シミュレーション', color: '#eab308', textColor: '#fef08a' },
+  ],
 };
 
 // 既存モジュールとの100%後方互換エイリアス

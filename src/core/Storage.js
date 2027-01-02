@@ -424,12 +424,19 @@ window.TacticalGame.Storage = {
     const titleTag = mv.allCleared
       ? `<span style="display:inline-block;padding:2px 9px;border-radius:999px;border:1px solid #f59e0b;background:linear-gradient(90deg,rgba(180,83,9,0.45),rgba(126,34,206,0.45));color:#fef08a;font-size:11px;font-weight:700;">🌌 三世界線・統治OS観測者（全踏破）</span>`
       : '';
+    const extraPills = [
+      mv.labScale && mv.labScale.cleared ? pill(true, mv.labScale.hard, 'ラボ', '#22c55e') : '',
+      mv.gungitaku && mv.gungitaku.cleared ? pill(true, mv.gungitaku.hard, '軍議卓', '#f59e0b') : '',
+      mv.senbatsu && mv.senbatsu.cleared ? pill(true, mv.senbatsu.champion, '兵棋演習', '#a855f7') : '',
+      mv.honchoRice && mv.honchoRice.cleared ? pill(true, mv.honchoRice.hardCleared, '米騒動', '#eab308') : '',
+    ].filter(Boolean).join('');
     return `
       <div style="display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;margin:10px 0 4px;">
         <span style="font-size:11px;color:#94a3b8;font-weight:700;">🌐 三部作踏破：</span>
         ${pill(mv.taisei.cleared, mv.taisei.ritsuryo, '1840分岐 [ERE]', '#f472b6')}
         ${pill(mv.td.cleared, mv.td.hard, '世界線B [JPN]', '#38bdf8')}
         ${pill(mv.cic.cleared, mv.cic.hard, '世界線C [CIC]', '#c084fc')}
+        ${extraPills}
         ${titleTag}
       </div>
     `;

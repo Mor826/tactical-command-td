@@ -129,7 +129,9 @@ window.TacticalGame.TitleScreen = class TitleScreen {
         <button class="ctrl-btn" id="btn-title-opening" style="padding:2px 10px;font-size:11px;">🎬 OPENING</button>
         ${hasCh1Cleared ? '<button class="ctrl-btn" id="btn-title-ch1-interlude" style="padding:2px 10px;font-size:11px;">🎬 CH.1幕間</button>' : ''}
         <a class="ctrl-btn" id="link-sister-taisei-title" href="https://mor826.github.io/taisei_ringi/" target="_blank" rel="noopener noreferrer" style="padding:2px 10px;font-size:11px;text-decoration:none;border-color:#991b1b;color:#fca5a5;" title="150年前（1840年）の分岐点を描く姉妹作『大政稟議』へ">📜 1840年分岐前：大政稟議</a>
+        <a class="ctrl-btn" id="link-sister-lab-title" href="https://mor826.github.io/lab-scale/" target="_blank" rel="noopener noreferrer" style="padding:2px 10px;font-size:11px;text-decoration:none;border-color:#15803d;color:#86efac;" title="同じJPN世界線の産業・技術開発レイヤーを描く姉妹作『ラボスケール』へ">⚗️ 同世界線 [JPN] 産業編：ラボスケール</a>
         <a class="ctrl-btn" id="link-sister-cic-title" href="https://mor826.github.io/tactical-command-cic/" target="_blank" rel="noopener noreferrer" style="padding:2px 10px;font-size:11px;text-decoration:none;border-color:#0ea5e9;color:#7dd3fc;" title="別世界線（分岐C・独立市民連邦）を描く姉妹作『TACTICAL COMMAND: CIC』へ">📡 別世界線 [CIC]：CIC司令室</a>
+        <button class="ctrl-btn" id="btn-title-sister-portal" style="padding:2px 10px;font-size:11px;border-color:#64748b;color:#e2e8f0;" title="全7作の姉妹作ポータル一覧を開きます">🌐 姉妹作一覧（全7作）</button>
         <span>推奨環境：iPad横（1024×768）〜PCブラウザ（1280×720以上・音が出ます）</span>
         <span>セーブはブラウザ内ローカル保存（LOAD画面でJSONバックアップ可）</span>
       </div>
@@ -145,8 +147,12 @@ window.TacticalGame.TitleScreen = class TitleScreen {
 
     const linkTaisei = document.getElementById('link-sister-taisei-title');
     if (linkTaisei) linkTaisei.onclick = () => window.TacticalGame.Online && window.TacticalGame.Online.trackEvent('worldline_link_click', { target: 'taisei_ringi', source: 'title' });
+    const linkLab = document.getElementById('link-sister-lab-title');
+    if (linkLab) linkLab.onclick = () => window.TacticalGame.Online && window.TacticalGame.Online.trackEvent('worldline_link_click', { target: 'lab_scale', source: 'title' });
     const linkCic = document.getElementById('link-sister-cic-title');
     if (linkCic) linkCic.onclick = () => window.TacticalGame.Online && window.TacticalGame.Online.trackEvent('worldline_link_click', { target: 'cic', source: 'title' });
+    const btnSisterPortal = document.getElementById('btn-title-sister-portal');
+    if (btnSisterPortal) btnSisterPortal.onclick = () => this.showSisterPortal();
 
     const btnQuick = document.getElementById('btn-title-quick');
     if (btnQuick) {
@@ -884,5 +890,60 @@ window.TacticalGame.TitleScreen = class TitleScreen {
         }, 2000);
       };
     }
+  }
+
+  // 全7作の姉妹作ポータル一覧（タイトルカード内サブビュー）
+  showSisterPortal() {
+    const games = (window.TacticalGame.Config && window.TacticalGame.Config.SISTER_GAMES) || [];
+    const mv = (window.TacticalGame.Storage && window.TacticalGame.Storage.getMultiverseState)
+      ? window.TacticalGame.Storage.getMultiverseState()
+      : {};
+    const cardsHtml = games.map((g) => {
+      const st = mv[g.mvKey] || {};
+      const clearedBadge = st.cleared
+        ? '<span style="padding:1px 7px;border-radius:999px;background:rgba(34,197,94,0.2);border:1px solid #22c55e;color:#86efac;font-size:10px;font-weight:700;">✓ 踏破済</span>'
+        : '<span style="padding:1px 7px;border-radius:999px;background:rgba(51,65,85,0.5);border:1px solid #475569;color:#94a3b8;font-size:10px;">未踏破</span>';
+      const actionHtml = g.isCurrent
+        ? '<span style="font-size:11px;font-weight:700;color:#38bdf8;">▶ プレイ中</span>'
+        : `<a class="ctrl-btn" data-sister-id="${g.id}" href="${g.url}" target="_blank" rel="noopener noreferrer" style="padding:4px 10px;font-size:11px;text-decoration:none;border-color:${g.color};color:${g.textColor};">開く →</a>`;
+      return `
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border-radius:10px;border:1px solid ${g.color}55;background:rgba(15,23,42,0.78);">
+          <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+            <span style="font-size:20px;flex-shrink:0;">${g.icon}</span>
+            <div style="min-width:0;">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <strong style="color:${g.textColor};font-size:13px;">${g.name}</strong>
+                ${clearedBadge}
+              </div>
+              <div style="font-size:11px;color:#94a3b8;margin-top:2px;">${g.desc}</div>
+            </div>
+          </div>
+          <div style="flex-shrink:0;">${actionHtml}</div>
+        </div>
+      `;
+    }).join('');
+
+    this.elCard.innerHTML = `
+      <div class="title-sub-header">
+        <div>
+          <h2 style="margin:0;font-size:18px;">🌐 シリーズ姉妹作ポータル（全7作）</h2>
+          <div style="font-size:11px;color:#94a3b8;">歴史・産業・軍事・兵站が交錯するマルチバース＆統治OSコレクション</div>
+        </div>
+        <button class="ctrl-btn" id="btn-sister-back">← タイトルへ戻る</button>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:10px;margin-top:12px;">
+        ${cardsHtml}
+      </div>
+    `;
+
+    const btnBack = document.getElementById('btn-sister-back');
+    if (btnBack) btnBack.onclick = () => this.renderMain();
+    this.elCard.querySelectorAll('[data-sister-id]').forEach((a) => {
+      a.onclick = () => {
+        if (window.TacticalGame.Online) {
+          window.TacticalGame.Online.trackEvent('worldline_link_click', { target: a.dataset.sisterId, source: 'sister_portal' });
+        }
+      };
+    });
   }
 };

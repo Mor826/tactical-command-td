@@ -923,11 +923,11 @@ window.TacticalGame.ArchiveModal = class ArchiveModal {
         <div class="arc-sister-title">🌐 付録：シリーズ姉妹作ポータル（全7作品・世界線＆統治OSコレクション）</div>
         <div class="arc-sister-row" style="flex-wrap:wrap;gap:6px;">
           <a href="https://mor826.github.io/taisei_ringi/" target="_blank" rel="noopener noreferrer" class="ctrl-btn" style="text-decoration:none;border-color:#dc2626;color:#fecaca;background:rgba(153,27,27,0.28);">🏛 1840年・分岐前『大政稟議』→</a>
+          <a href="https://mor826.github.io/lab-scale/" target="_blank" rel="noopener noreferrer" class="ctrl-btn" style="text-decoration:none;border-color:#22c55e;color:#bbf7d0;background:rgba(21,128,61,0.22);">⚗️ 同世界線 [JPN] 産業『ラボスケール』→</a>
           <a href="https://mor826.github.io/tactical-command-cic/" target="_blank" rel="noopener noreferrer" class="ctrl-btn" style="text-decoration:none;border-color:#0ea5e9;color:#bae6fd;background:rgba(14,165,233,0.18);">📡 世界線C『TACTICAL COMMAND: CIC』→</a>
-          <a href="https://mor826.github.io/lab-scale/" target="_blank" rel="noopener noreferrer" class="ctrl-btn" style="text-decoration:none;border-color:#22c55e;color:#bbf7d0;background:rgba(21,128,61,0.22);">⚗️『ラボスケール』→</a>
           <a href="https://mor826.github.io/gungitaku/" target="_blank" rel="noopener noreferrer" class="ctrl-btn" style="text-decoration:none;border-color:#f59e0b;color:#fde68a;background:rgba(180,83,9,0.22);">🗺️『軍議卓』→</a>
-          <a href="https://mor826.github.io/senbatsu-heiki/" target="_blank" rel="noopener noreferrer" class="ctrl-btn" style="text-decoration:none;border-color:#a855f7;color:#e9d5ff;background:rgba(107,33,168,0.22);">♟️『選抜兵棋演習』→</a>
-          <a href="https://mor826.github.io/honcho-rice/" target="_blank" rel="noopener noreferrer" class="ctrl-btn" style="text-decoration:none;border-color:#eab308;color:#fef08a;background:rgba(161,98,7,0.22);">🌾『本朝米騒動』→</a>
+          <a href="https://mor826.github.io/senbatsu-heiki-enshu/" target="_blank" rel="noopener noreferrer" class="ctrl-btn" style="text-decoration:none;border-color:#a855f7;color:#e9d5ff;background:rgba(107,33,168,0.22);">♟️『選抜兵棋演習』→</a>
+          <a href="https://mor826.github.io/honcho_komesoudou/" target="_blank" rel="noopener noreferrer" class="ctrl-btn" style="text-decoration:none;border-color:#eab308;color:#fef08a;background:rgba(161,98,7,0.22);">🌾『本朝米騒動』→</a>
         </div>
       </div>
     `;
