@@ -923,7 +923,7 @@ window.TacticalGame.TitleScreen = class TitleScreen {
       `;
     }).join('');
 
-    this.elCard.innerHTML = `
+    this.elPanel.innerHTML = `
       <div class="title-sub-header">
         <div>
           <h2 style="margin:0;font-size:18px;">🌐 シリーズ姉妹作ポータル（全7作）</h2>
@@ -938,7 +938,7 @@ window.TacticalGame.TitleScreen = class TitleScreen {
 
     const btnBack = document.getElementById('btn-sister-back');
     if (btnBack) btnBack.onclick = () => this.renderMain();
-    this.elCard.querySelectorAll('[data-sister-id]').forEach((a) => {
+    this.elPanel.querySelectorAll('[data-sister-id]').forEach((a) => {
       a.onclick = () => {
         if (window.TacticalGame.Online) {
           window.TacticalGame.Online.trackEvent('worldline_link_click', { target: a.dataset.sisterId, source: 'sister_portal' });
