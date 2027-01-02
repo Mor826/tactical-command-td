@@ -12,7 +12,7 @@ window.TacticalGame.Pathfinding = {
    * @param {boolean} isInfantry - 歩兵かどうか（山岳の通行可否に影響）
    * @returns {Array<{col: number, row: number}>|null}
    */
-  findPath(grid, startCol, startRow, goalCol, goalRow, isInfantry, canCrossMountainVehicle, roughTerrainPenalty) {
+  findPath(grid, startCol, startRow, goalCol, goalRow, isInfantry, canCrossMountainVehicle, roughTerrainPenalty, options) {
     const rows = grid.length;
     const cols = grid[0].length;
 
@@ -87,7 +87,15 @@ window.TacticalGame.Pathfinding = {
         const effMoveMult = isInfantry
           ? (terrain.id === 'ROAD' ? 1.12 : 0.95)
           : Math.max(0.35, terrain.moveMult) * rPen;
-        const moveCost = effMoveMult > 0 ? 1 / effMoveMult : 999;
+        let moveCost = effMoveMult > 0 ? 1 / effMoveMult : 999;
+        // 案A：歩兵・ステルス用の遮蔽物（森林・市街地）優先バイアス
+        if (options && options.preferCover && (terrain.id === 'FOREST' || terrain.id === 'CITY')) {
+          moveCost *= 0.62;
+        }
+        // 案B：交戦マスを迂回するための動的回避ペナルティ
+        if (options && options.avoidTiles && options.avoidTiles.has(nKey)) {
+          moveCost += (options.avoidPenalty || 4.5);
+        }
         const tentativeG = current.g + moveCost;
 
         if (!gScore.has(nKey) || tentativeG < gScore.get(nKey)) {

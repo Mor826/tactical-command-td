@@ -6,42 +6,44 @@
   }
   const campaign = new window.TacticalGame.CampaignState();
   const soundFx = new window.TacticalGame.SoundFX();
-  const manualModal = new window.TacticalGame.ManualModal();
+  if (window.TacticalGame.Utils && window.TacticalGame.Utils.bindTermTooltipEvents) {
+    window.TacticalGame.Utils.bindTermTooltipEvents();
+  }
+  let manualModal = null;
   let archiveModal = null;
-  let archiveLoading = false;
   const storyScene = new window.TacticalGame.StoryScene();
+
+  // マニュアルモーダルは必要時のみ動的ロード（初回起動の軽量化）
+  function openManualLazy(tab) {
+    window.TacticalGame.Utils.loadScriptOnce('src/ui/ManualModal.js')
+      .then(() => {
+        if (!manualModal && window.TacticalGame.ManualModal) {
+          manualModal = new window.TacticalGame.ManualModal();
+        }
+        if (manualModal) manualModal.show(tab || 'simple');
+      })
+      .catch(() => {
+        alert('作戦マニュアルの読み込みに失敗しました。ページを再読み込みしてお試しください。');
+      });
+  }
 
   // 114KBのクリア特典アーカイブは白書を開く瞬間だけ動的ロード（初回起動の軽量化）
   function openArchiveLazy() {
-    const showNow = () => {
-      if (!archiveModal && window.TacticalGame.ArchiveModal) {
-        archiveModal = new window.TacticalGame.ArchiveModal();
-      }
-      if (archiveModal) {
-        archiveModal.show(campaign.getArchiveUnlockState());
-      }
-    };
-    if (window.TacticalGame.ArchiveModal) {
-      showNow();
-      return;
-    }
-    if (archiveLoading) return;
-    archiveLoading = true;
-    const sc = document.createElement('script');
-    sc.src = 'src/ui/ArchiveModal.js?v=20261226v152';
-    sc.onload = () => {
-      archiveLoading = false;
-      showNow();
-    };
-    sc.onerror = () => {
-      archiveLoading = false;
-      alert('防衛白書モジュールの読み込みに失敗しました。ページを再読み込みしてお試しください。');
-    };
-    document.body.appendChild(sc);
+    window.TacticalGame.Utils.loadScriptOnce('src/ui/ArchiveModal.js')
+      .then(() => {
+        if (!archiveModal && window.TacticalGame.ArchiveModal) {
+          archiveModal = new window.TacticalGame.ArchiveModal();
+        }
+        if (archiveModal) archiveModal.show(campaign.getArchiveUnlockState());
+      })
+      .catch(() => {
+        alert('防衛白書モジュールの読み込みに失敗しました。ページを再読み込みしてお試しください。');
+      });
   }
   let engine = null;
   let renderer = null;
   let hud = null;
+  let debugBar = null;
   let inIntermission = false;
 
   const uiState = {
@@ -51,6 +53,7 @@
     selectedAllyId: null,
     selectedEnemyId: null,
     hoverTile: null,
+    moveDrag: null, // { col, row, angle }
   };
 
   function resetUiMode() {
@@ -130,7 +133,7 @@
       });
     },
     onOpenManual: () => {
-      manualModal.show('simple');
+      openManualLazy('simple');
     },
     onOpenArchive: () => {
       openArchiveLazy();
@@ -185,6 +188,7 @@
         : null
     );
     engine = new window.TacticalGame.GameEngine(stage, campaign, soundFx, effectiveCarry || null);
+    if (debugBar) debugBar.syncEngine(engine);
     renderer = new window.TacticalGame.Renderer(canvas, engine);
     hud = new window.TacticalGame.HUD(engine, uiState, {
       onTogglePause: () => {
@@ -194,6 +198,42 @@
       },
       onToggleSpeed: () => {
         engine.speedMultiplier = engine.speedMultiplier === 1 ? 2 : 1;
+        hud.update();
+      },
+      onToggleZoom: () => {
+        if (!renderer) return;
+        const next = renderer.camera.zoom > 1.05 ? 1.0 : 1.35;
+        renderer.setZoom(next);
+        hud.update();
+      },
+      getZoomLevel: () => (renderer ? renderer.camera.zoom : 1.0),
+      onUpdateAutoPause: (key, enabled) => {
+        if (!engine.autoPauseSettings) engine.autoPauseSettings = { airstrike: true, lowHp: true, outOfAmmo: true };
+        engine.autoPauseSettings[key] = Boolean(enabled);
+        if (window.TacticalGame.Storage && window.TacticalGame.Storage.saveAutoPauseSettings) {
+          window.TacticalGame.Storage.saveAutoPauseSettings(engine.autoPauseSettings);
+        }
+      },
+      onToggleHoldFacing: () => {
+        const ally = engine.allies.find((a) => a.id === uiState.selectedAllyId);
+        if (ally) {
+          engine.toggleUnitHoldFacing(ally);
+          hud.update();
+        }
+      },
+      onSetUnitFacing: (angle) => {
+        const ally = engine.allies.find((a) => a.id === uiState.selectedAllyId);
+        if (ally) {
+          engine.setUnitFacing(ally, angle, true);
+          hud.update();
+        }
+      },
+      onCycleTargetPriority: () => {
+        const ally = engine.allies.find((a) => a.id === uiState.selectedAllyId);
+        if (!ally) return;
+        const order = ['STANDARD', 'HEAVY', 'SUPPORT', 'LOW_HP'];
+        const currIdx = Math.max(0, order.indexOf(ally.targetPriority || 'STANDARD'));
+        engine.setUnitTargetPriority(ally, order[(currIdx + 1) % order.length]);
         hud.update();
       },
       onToggleMute: () => {
@@ -216,9 +256,32 @@
           engine.paused = true;
           hud.update();
         }
-        manualModal.show('simple');
+        openManualLazy('simple');
       },
       onOpenIntermission: () => {
+        // EX-4 初回制圧時：専用ミニエピローグ（DIN-JDS暫定規格妥結＆勇退＆カレー＆ビール乾杯）を再生してから司令部へ戻る
+        if (
+          engine &&
+          engine.victory &&
+          engine.stage.id === 'stage_ex4' &&
+          storyScene.playEx4Epilogue
+        ) {
+          if (!Array.isArray(campaign.data.seenInterludes)) campaign.data.seenInterludes = [];
+          if (!campaign.data.seenInterludes.includes('stage_ex4_epilogue')) {
+            campaign.data.seenInterludes.push('stage_ex4_epilogue');
+            campaign.save();
+            inIntermission = true;
+            document.getElementById('result-overlay').classList.add('hidden');
+            if (!soundFx.bgmMuted) {
+              soundFx.stopBgm();
+              soundFx.startBgm('BRIEFING');
+            }
+            storyScene.playEx4Epilogue(campaign, () => {
+              openIntermission('roster');
+            });
+            return;
+          }
+        }
         // Stage 9 初勝利直後に司令部へ戻る際、Chapter 1 完結 → Chapter 2 開幕の幕間ストーリーを再生！
         if (engine && engine.victory && engine.stage.id === 'stage_09' && !engine._ch1InterludePlayed) {
           engine._ch1InterludePlayed = true;
@@ -416,24 +479,95 @@
     hud.update();
   }
 
-  // マウス座標からグリッド座標を計算
-  function getTileFromEvent(e) {
-    const rect = canvas.getBoundingClientRect();
-    const scaleX = canvas.width / rect.width;
-    const scaleY = canvas.height / rect.height;
-    const mx = (e.clientX - rect.left) * scaleX;
-    const my = (e.clientY - rect.top) * scaleY;
-    const col = Math.floor(mx / engine.tileSize);
-    const row = Math.floor(my / engine.tileSize);
-    if (col < 0 || col >= engine.cols || row < 0 || row >= engine.rows) return null;
-    return { col, row };
+  // マウス/タッチ座標からワールド論理座標・グリッド座標を計算（HiDPI＆カメラズーム逆変換対応）
+  function getWorldFromClient(clientX, clientY) {
+    const logicalW = engine.cols * engine.tileSize;
+    const logicalH = engine.rows * engine.tileSize;
+    const screenPt = window.TacticalGame.Utils.clientToLogical(canvas, clientX, clientY, logicalW, logicalH);
+    return (renderer && renderer.screenToWorldLogical)
+      ? renderer.screenToWorldLogical(screenPt.x, screenPt.y)
+      : screenPt;
   }
 
-  // マウス移動
+  function getTileFromClient(clientX, clientY) {
+    const pt = getWorldFromClient(clientX, clientY);
+    const col = Math.floor(pt.x / engine.tileSize);
+    const row = Math.floor(pt.y / engine.tileSize);
+    if (col < 0 || col >= engine.cols || row < 0 || row >= engine.rows) return null;
+    return { col, row, wx: pt.x, wy: pt.y };
+  }
+
+  function getTileFromEvent(e) {
+    return getTileFromClient(e.clientX, e.clientY);
+  }
+
+  // 右ドラッグ（向き指定付き移動命令）＆ 2本指パン（iPadタッチ）状態
+  let suppressNextContextMenu = false;
+  let lastTwoFingerCenter = null;
+
+  // マウス移動（ドラッグ中は向き指定矢印を更新）
   canvas.addEventListener('mousemove', (e) => {
     if (!engine) return;
+    if (uiState.moveDrag) {
+      const pt = getWorldFromClient(e.clientX, e.clientY);
+      const mcx = (uiState.moveDrag.col + 0.5) * engine.tileSize;
+      const mcy = (uiState.moveDrag.row + 0.5) * engine.tileSize;
+      if (Math.hypot(pt.x - mcx, pt.y - mcy) >= engine.tileSize * 0.35) {
+        uiState.moveDrag.angle = Math.atan2(pt.y - mcy, pt.x - mcx);
+      } else {
+        uiState.moveDrag.angle = null;
+      }
+      return;
+    }
     uiState.hoverTile = getTileFromEvent(e);
   });
+
+  canvas.addEventListener('mousedown', (e) => {
+    if (!engine || engine.gameOver || e.button !== 2) return;
+    if (uiState.mode !== 'IDLE' || uiState.selectedAllyId === null) return;
+    const tile = getTileFromEvent(e);
+    if (tile) {
+      uiState.moveDrag = { col: tile.col, row: tile.row, angle: null };
+    }
+  });
+
+  window.addEventListener('mouseup', (e) => {
+    if (e.button !== 2 || !uiState.moveDrag || !engine) return;
+    const md = uiState.moveDrag;
+    uiState.moveDrag = null;
+    suppressNextContextMenu = true;
+    const ally = engine.allies.find((a) => a.id === uiState.selectedAllyId);
+    if (ally) {
+      engine.issueMoveOrder(ally, md.col, md.row, md.angle);
+      hud.update();
+    }
+  });
+
+  // iPad 2本指パン対応
+  canvas.addEventListener('touchstart', (e) => {
+    if (!renderer || e.touches.length !== 2) return;
+    const cx = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+    const cy = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+    lastTwoFingerCenter = { x: cx, y: cy };
+  }, { passive: true });
+
+  canvas.addEventListener('touchmove', (e) => {
+    if (!renderer || e.touches.length !== 2 || !lastTwoFingerCenter || renderer.camera.zoom <= 1.05) return;
+    const cx = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+    const cy = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+    const rect = canvas.getBoundingClientRect();
+    const lw = engine.cols * engine.tileSize;
+    const lh = engine.rows * engine.tileSize;
+    const dx = ((lastTwoFingerCenter.x - cx) * (lw / rect.width)) / renderer.camera.zoom;
+    const dy = ((lastTwoFingerCenter.y - cy) * (lh / rect.height)) / renderer.camera.zoom;
+    renderer.panBy(dx, dy);
+    lastTwoFingerCenter = { x: cx, y: cy };
+    e.preventDefault();
+  }, { passive: false });
+
+  canvas.addEventListener('touchend', (e) => {
+    if (e.touches.length < 2) lastTwoFingerCenter = null;
+  }, { passive: true });
 
   canvas.addEventListener('mouseleave', () => {
     uiState.hoverTile = null;
@@ -478,9 +612,9 @@
       uiState.selectedAllyId = clickedAlly.id;
       uiState.selectedEnemyId = null;
     } else {
-      const rect = canvas.getBoundingClientRect();
-      const gx = ((e.clientX - rect.left) * (canvas.width / rect.width)) / engine.tileSize;
-      const gy = ((e.clientY - rect.top) * (canvas.height / rect.height)) / engine.tileSize;
+      const pt = getWorldFromClient(e.clientX, e.clientY);
+      const gx = pt.x / engine.tileSize;
+      const gy = pt.y / engine.tileSize;
       let nearestEnemy = null;
       let bestDist = 0.72;
       for (const en of engine.enemies) {
@@ -500,6 +634,10 @@
   // 右クリック処理（キャンセル、または選択中ユニットへの直接移動命令）
   canvas.addEventListener('contextmenu', (e) => {
     e.preventDefault();
+    if (suppressNextContextMenu) {
+      suppressNextContextMenu = false;
+      return;
+    }
     if (!engine || engine.gameOver) return;
 
     if (uiState.mode !== 'IDLE') {
@@ -535,7 +673,7 @@
       return;
     }
 
-    if (manualModal.isOpen()) {
+    if (manualModal && manualModal.isOpen()) {
       if (e.code === 'Escape') manualModal.hide();
       return;
     }
@@ -547,9 +685,19 @@
       }
       return;
     }
+    const aarEl = document.getElementById('aar-modal');
+    if (aarEl && !aarEl.classList.contains('hidden')) {
+      if (e.code === 'Escape') aarEl.classList.add('hidden');
+      return;
+    }
     const clearModal = document.getElementById('campaign-clear-modal');
     if (clearModal && !clearModal.classList.contains('hidden')) {
       if (e.code === 'Escape') clearModal.classList.add('hidden');
+      return;
+    }
+    const settingsPop = document.getElementById('settings-popover');
+    if (settingsPop && !settingsPop.classList.contains('hidden') && e.code === 'Escape') {
+      settingsPop.classList.add('hidden');
       return;
     }
     if (!engine || inIntermission) return;
@@ -595,6 +743,32 @@
         engine.activateUnitSkill(ally);
         hud.update();
       }
+    } else if (e.code === 'KeyZ') {
+      if (renderer) {
+        renderer.setZoom(renderer.camera.zoom > 1.05 ? 1.0 : 1.35);
+        hud.update();
+      }
+    } else if (e.code === 'KeyH') {
+      const ally = engine.allies.find((a) => a.id === uiState.selectedAllyId);
+      if (ally) {
+        engine.toggleUnitHoldFacing(ally);
+        hud.update();
+      }
+    } else if (e.code === 'KeyT') {
+      const ally = engine.allies.find((a) => a.id === uiState.selectedAllyId);
+      if (ally) {
+        const order = ['STANDARD', 'HEAVY', 'SUPPORT', 'LOW_HP'];
+        const nextIdx = (Math.max(0, order.indexOf(ally.targetPriority || 'STANDARD')) + 1) % order.length;
+        engine.setUnitTargetPriority(ally, order[nextIdx]);
+        hud.update();
+      }
+    } else if (renderer && renderer.camera.zoom > 1.05 && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyW'].includes(e.code)) {
+      const panStep = 64;
+      if (e.code === 'ArrowUp' || e.code === 'KeyW') renderer.panBy(0, -panStep);
+      else if (e.code === 'ArrowDown') renderer.panBy(0, panStep);
+      else if (e.code === 'ArrowLeft') renderer.panBy(-panStep, 0);
+      else if (e.code === 'ArrowRight') renderer.panBy(panStep, 0);
+      e.preventDefault();
     } else if (e.code === 'KeyA' || e.code === 'KeyS' || e.code === 'KeyD') {
       if (!engine.missionStarted || engine.gameOver) return;
       const airIdx = e.code === 'KeyA' ? 0 : (e.code === 'KeyS' ? 1 : 2);
@@ -664,6 +838,28 @@
     }
 
     requestAnimationFrame(loop);
+  }
+
+  // G2デバッグバーの初期化（?debug=1 または Ctrl+Shift+D）
+  if (window.TacticalGame.DebugBar) {
+    debugBar = new window.TacticalGame.DebugBar({
+      getEngine: () => engine,
+      getCampaign: () => campaign,
+      onJumpStage: (stageIdx) => {
+        titleScreen.hide();
+        intermission.hide();
+        inIntermission = false;
+        soundFx.stopBgm();
+        initGame(stageIdx);
+      },
+      onRefreshUI: () => {
+        if (inIntermission && !document.getElementById('intermission-screen').classList.contains('hidden')) {
+          intermission.render();
+        } else if (hud) {
+          hud.update();
+        }
+      },
+    });
   }
 
   // 起動時はタイトル画面を表示（F5で即ステージ開始せず、NEW GAME / LOAD / RANKING を選択）

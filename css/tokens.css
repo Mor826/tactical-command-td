@@ -1,0 +1,343 @@
+/* Design Tokens・ベースリセット・共通ランク表示・ポートレート枠・アクセシビリティ（tokens.css） */
+:root {
+  --bg-dark: #070c14;
+  --bg-panel: #0e1624;
+  --bg-card: #131f33;
+  --bg-card-hover: #1a2a44;
+  --border-subtle: #1f324d;
+  --border-active: #38bdf8;
+  --text-main: #e2e8f0;
+  --text-muted: #8ca0b8;
+  --cyan: #38bdf8;
+  --green: #22c55e;
+  --amber: #f59e0b;
+  --red: #ef4444;
+  --purple: #a855f7;
+  --font-mono: 'Consolas', 'Meiryo', monospace;
+  --font-sans: 'Segoe UI', 'Yu Gothic UI', 'Meiryo', sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+.hidden {
+  display: none !important;
+}
+
+body {
+  background: var(--bg-dark);
+  color: var(--text-main);
+  font-family: var(--font-sans);
+  min-height: 100vh;
+  overflow-x: auto;
+  user-select: none;
+}
+
+#app {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  max-width: 1520px;
+  margin: 0 auto;
+  padding: 10px 14px;
+  gap: 10px;
+}
+
+
+/* ===== パワプロ風ステータスランク表示 ＆ 陸軍/空軍パネル色調分け ===== */
+.im-cmd-card.domain-army {
+  background: linear-gradient(145deg, #10241c 0%, #0e1924 100%);
+  border-color: rgba(34, 197, 94, 0.45);
+  border-left: 4px solid #22c55e;
+}
+
+.im-cmd-card.domain-air {
+  background: linear-gradient(145deg, #10223b 0%, #0e1726 100%);
+  border-color: rgba(56, 189, 248, 0.5);
+  border-left: 4px solid #38bdf8;
+}
+
+.im-cmd-card.domain-hybrid {
+  background: linear-gradient(145deg, #211738 0%, #0e1626 100%);
+  border-color: rgba(168, 85, 247, 0.5);
+  border-left: 4px solid #a855f7;
+}
+
+.domain-badge {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 4px;
+  margin-left: 4px;
+  vertical-align: middle;
+}
+
+.domain-badge-army {
+  background: rgba(34, 197, 94, 0.2);
+  color: #86efac;
+  border: 1px solid rgba(34, 197, 94, 0.55);
+}
+
+.domain-badge-air {
+  background: rgba(56, 189, 248, 0.2);
+  color: #7dd3fc;
+  border: 1px solid rgba(56, 189, 248, 0.55);
+}
+
+.domain-badge-hybrid {
+  background: rgba(168, 85, 247, 0.22);
+  color: #e9d5ff;
+  border: 1px solid rgba(168, 85, 247, 0.55);
+}
+
+.pp-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+}
+
+.pp-stat-cell {
+  background: rgba(6, 11, 20, 0.72);
+  border: 1px solid #1e314d;
+  border-radius: 6px;
+  padding: 6px 9px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.pp-stat-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: #cbd5e1;
+}
+
+.pp-stat-val {
+  display: flex;
+  align-items: baseline;
+  gap: 3px;
+  font-family: var(--font-mono);
+}
+
+.pp-grade {
+  font-size: 19px;
+  font-weight: 900;
+  line-height: 1;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
+}
+
+.pp-num {
+  font-size: 12px;
+  font-weight: 700;
+  color: #e2e8f0;
+}
+
+/* パワプロ参考のランクカラー（S〜G） */
+.pp-grade.grade-S { color: #f472b6; text-shadow: 0 0 8px rgba(244, 114, 182, 0.6); }
+.pp-grade.grade-A { color: #fb7185; }
+.pp-grade.grade-B { color: #ef4444; }
+.pp-grade.grade-C { color: #f97316; }
+.pp-grade.grade-D { color: #eab308; }
+.pp-grade.grade-E { color: #22c55e; }
+.pp-grade.grade-F { color: #38bdf8; }
+.pp-grade.grade-G { color: #94a3b8; }
+
+
+/* ===== 音量スライダー ＆ セーブバックアップパネル ===== */
+.vol-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+.vol-wrap input[type="range"] {
+  width: 64px;
+  accent-color: var(--cyan);
+  cursor: pointer;
+}
+
+.backup-panel {
+  background: #081120;
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  padding: 12px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.backup-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12.5px;
+}
+
+.backup-head small {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.backup-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* ===== パワプロ式 SSランク（105以上・プラチナ虹色輝き） ===== */
+.pp-grade.grade-SS {
+  background: linear-gradient(135deg, #f472b6 0%, #facc15 50%, #38bdf8 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  font-weight: 900;
+  text-shadow: 0 0 12px rgba(250, 204, 21, 0.55);
+}
+
+
+.cmd-portrait-frame {
+  display: inline-block;
+  overflow: hidden;
+  border-radius: 7px;
+  border: 1.5px solid rgba(56, 189, 248, 0.5);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+  vertical-align: middle;
+  flex-shrink: 0;
+  background: #0f172a;
+}
+.cmd-portrait-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.cmd-portrait-frame.is-face-tight .cmd-portrait-img {
+  transform: scale(1.95);
+  transform-origin: 50% 25%;
+}
+.cmd-portrait-frame.is-face-med .cmd-portrait-img {
+  transform: scale(1.42);
+  transform-origin: 50% 24%;
+}
+.cmd-portrait-frame.is-bust .cmd-portrait-img {
+  transform: scale(1.12);
+  transform-origin: 50% 20%;
+}
+.cmd-portrait-frame.is-fallback .cmd-portrait-img {
+  transform: none;
+}
+.cutin-portrait .cmd-portrait-frame,
+.im-tut-big-portrait .cmd-portrait-frame {
+  display: block;
+  border: none;
+  box-shadow: none;
+}
+
+/* ===== v1.3.0 アクセシビリティ対応（フォーカス可視化・モーション軽減） ===== */
+button:focus-visible,
+a:focus-visible,
+select:focus-visible,
+input:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid #38bdf8;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+
+
+/* ===== G2共通基盤：デバッグバー ＆ 軍事略語ツールチップ ===== */
+.g2-debug-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 5px 14px;
+  background: rgba(127, 29, 29, 0.96);
+  border-bottom: 1.5px solid #f87171;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.65);
+  color: #fef2f2;
+  font-size: 11px;
+  z-index: 99999;
+}
+.g2-debug-badge {
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: #ef4444;
+  color: #fff;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+}
+.g2-debug-chk {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  font-weight: 700;
+}
+.g2-debug-select {
+  max-width: 280px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  border: 1px solid #fca5a5;
+  background: #1e293b;
+  color: #f8fafc;
+  font-size: 11px;
+}
+.g2-debug-status {
+  color: #fde047;
+  font-weight: 700;
+}
+.term-tip {
+  border-bottom: 1px dotted #38bdf8;
+  cursor: pointer;
+  color: #bae6fd;
+  font-weight: 600;
+}
+.term-tip:hover,
+.term-tip:focus {
+  color: #fef08a;
+  border-bottom-color: #facc15;
+}
+.term-tip-popover {
+  position: fixed;
+  z-index: 100000;
+  width: min(300px, 90vw);
+  background: rgba(15, 23, 42, 0.98);
+  border: 1.5px solid #38bdf8;
+  border-radius: 8px;
+  padding: 9px 12px;
+  color: #e2e8f0;
+  font-size: 12px;
+  line-height: 1.5;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.72);
+}
+.term-tip-popover strong {
+  display: block;
+  color: #7dd3fc;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  margin-bottom: 3px;
+}

@@ -22,6 +22,12 @@ window.TacticalGame.HUD = class HUD {
 
     this.btnPause = document.getElementById('btn-pause');
     this.btnSpeed = document.getElementById('btn-speed');
+    this.btnZoom = document.getElementById('btn-zoom');
+    this.btnSettingsToggle = document.getElementById('btn-settings-toggle');
+    this.elSettingsPopover = document.getElementById('settings-popover');
+    this.chkApAirstrike = document.getElementById('chk-ap-airstrike');
+    this.chkApLowHp = document.getElementById('chk-ap-lowhp');
+    this.chkApAmmo = document.getElementById('chk-ap-ammo');
     this.btnMute = document.getElementById('btn-mute');
     this.btnBgm = document.getElementById('btn-bgm');
     this.btnReconOverlay = document.getElementById('btn-recon-overlay');
@@ -82,12 +88,15 @@ window.TacticalGame.HUD = class HUD {
     const env = envMap[this.engine.environment] || envMap.CLEAR;
     this.elStartEnvBadge.textContent = env.badge;
     this.elStartTitle.textContent = st.name;
-    this.elStartDesc.textContent = st.briefing || '敵軍の侵攻を阻止し、自軍本陣を防衛せよ。';
+    const dec = (t) => (window.TacticalGame.Utils && window.TacticalGame.Utils.decorateTerms)
+      ? window.TacticalGame.Utils.decorateTerms(t)
+      : t;
+    this.elStartDesc.innerHTML = dec(st.briefing || '敵軍の侵攻を阻止し、自軍本陣を防衛せよ。');
     const dialogueHtml = (st.dialogue && st.dialogue.length > 0)
       ? `<div class="briefing-dialogue">${st.dialogue.map((line) => {
           const c = this.engine.commanders[line.cmdId] || window.TacticalGame.COMMANDERS[line.cmdId];
           const cname = c ? c.name : '';
-          return `<div class="dialogue-row">${window.TacticalGame.getCommanderPortraitSvg(line.cmdId, 34)}<div><div class="dialogue-name">${cname}</div><div class="dialogue-text">「${line.text}」</div></div></div>`;
+          return `<div class="dialogue-row">${window.TacticalGame.getCommanderPortraitSvg(line.cmdId, 34)}<div><div class="dialogue-name">${cname}</div><div class="dialogue-text">「${dec(line.text)}」</div></div></div>`;
         }).join('')}</div>`
       : '';
 
@@ -97,7 +106,7 @@ window.TacticalGame.HUD = class HUD {
         <div>天候・環境: <strong>${env.text}</strong></div>
         <div>出撃コスト: <strong>${this.engine.progressiveCost ? `初期 ${Math.floor(this.engine.availableCost)} → 時間経過で最大 ${this.engine.maxCost}` : `最初から最大 ${this.engine.maxCost}`}</strong></div>
         <div>空軍運用: <strong>${this.engine.progressiveCost ? '航空基地へコスト消費して配備後に使用可' : '初期配備済み（即時出撃可）'}</strong></div>
-        <div>初期配置範囲: <strong>${st.deployMaxCol !== null && st.deployMaxCol !== undefined ? `本陣手前（列0〜${st.deployMaxCol}の青枠内）のみ` : 'マップ全域に配置可'}</strong></div>
+        <div>初期配置範囲: <strong>${st.deployZones && st.deployZones.length > 0 ? '指定防衛ゾーン（水色枠内）' : (st.deployMaxCol !== null && st.deployMaxCol !== undefined ? `本陣手前（列0〜${st.deployMaxCol}の青枠内）のみ` : 'マップ全域に配置可')}</strong></div>
         ${st.bannedUnitClasses && st.bannedUnitClasses.length > 0 ? '<div style="color:#f87171">⚓ 重量制限：戦車系・重自走砲は出撃不可（軽装・IFV・空軍・FH70牽引砲のみ出撃可）</div>' : ''}
         ${st.noFlyWaves && st.noFlyWaves.length > 0 ? `<div style="color:#fbbf24">⛈ 暴風飛行禁止予告: Wave ${st.noFlyWaves.join('・')} は強風のため航空機出撃不可(NO-FLY)</div>` : ''}
         ${st.flankSpawns ? '<div style="color:#f87171">⚠ 側面増援警報: 上下サイドからも敵奇襲部隊が出現します（出現まで位置不明）</div>' : ''}
@@ -139,8 +148,8 @@ window.TacticalGame.HUD = class HUD {
           <span class="cutin-unit-tag">${cfg.unitLabel || ''}</span>
         </div>
         <div class="cutin-name">${cmdName}</div>
-        <div class="cutin-msg">「${cfg.message || ''}」</div>
-        ${cfg.hint ? `<div class="cutin-hint">${cfg.hint}</div>` : ''}
+        <div class="cutin-msg">「${window.TacticalGame.Utils ? window.TacticalGame.Utils.decorateTerms(cfg.message || '') : (cfg.message || '')}」</div>
+        ${cfg.hint ? `<div class="cutin-hint">${window.TacticalGame.Utils ? window.TacticalGame.Utils.decorateTerms(cfg.hint) : cfg.hint}</div>` : ''}
       </div>
       <button class="cutin-close" title="閉じる">✕</button>
     `;
@@ -165,6 +174,37 @@ window.TacticalGame.HUD = class HUD {
   bindControls() {
     this.btnPause.onclick = () => { this.btnPause.blur(); this.callbacks.onTogglePause(); };
     this.btnSpeed.onclick = () => { this.btnSpeed.blur(); this.callbacks.onToggleSpeed(); };
+    if (this.btnZoom) {
+      this.btnZoom.onclick = () => {
+        this.btnZoom.blur();
+        if (this.callbacks.onToggleZoom) this.callbacks.onToggleZoom();
+      };
+    }
+    if (this.btnSettingsToggle && this.elSettingsPopover) {
+      this.btnSettingsToggle.onclick = (e) => {
+        e.stopPropagation();
+        this.elSettingsPopover.classList.toggle('hidden');
+      };
+      this.elSettingsPopover.onclick = (e) => e.stopPropagation();
+      if (!this._settingsOutsideBound && typeof document !== 'undefined') {
+        this._settingsOutsideBound = true;
+        document.addEventListener('click', () => {
+          const pop = document.getElementById('settings-popover');
+          if (pop) pop.classList.add('hidden');
+        });
+      }
+    }
+    const apCfg = this.engine.autoPauseSettings || { airstrike: true, lowHp: true, outOfAmmo: true };
+    const bindAp = (el, key) => {
+      if (!el) return;
+      el.checked = Boolean(apCfg[key]);
+      el.onchange = () => {
+        if (this.callbacks.onUpdateAutoPause) this.callbacks.onUpdateAutoPause(key, el.checked);
+      };
+    };
+    bindAp(this.chkApAirstrike, 'airstrike');
+    bindAp(this.chkApLowHp, 'lowHp');
+    bindAp(this.chkApAmmo, 'outOfAmmo');
     this.btnMute.onclick = () => { this.btnMute.blur(); this.callbacks.onToggleMute(); };
     this.btnBgm.onclick = () => { this.btnBgm.blur(); this.callbacks.onToggleBgm(); };
     this.btnReconOverlay.onclick = () => { this.btnReconOverlay.blur(); this.callbacks.onToggleReconOverlay(); };
@@ -278,6 +318,11 @@ window.TacticalGame.HUD = class HUD {
     this.btnPause.textContent = eng.paused ? '▶ 再開' : '⏸ ポーズ';
     this.btnPause.classList.toggle('paused', eng.paused);
     this.btnSpeed.textContent = `▶ ${eng.speedMultiplier.toFixed(1)}x`;
+    if (this.btnZoom && this.callbacks.getZoomLevel) {
+      const z = this.callbacks.getZoomLevel();
+      this.btnZoom.textContent = `🔍 ${z.toFixed(1)}x`;
+      this.btnZoom.classList.toggle('active', z > 1.05);
+    }
     if (this.btnMute && eng.sfx) {
       this.btnMute.textContent = eng.sfx.muted ? '🔇 SE: OFF' : '🔊 SE: ON';
     }
@@ -604,6 +649,18 @@ window.TacticalGame.HUD = class HUD {
       this.elInspector.innerHTML = `
         <div id="insp-header-slot"></div>
         ${activeSk ? `<button id="btn-unit-skill" class="ctrl-btn" style="width:100%" title="${activeSk.desc}"></button>` : ''}
+        <div class="insp-tactical-box">
+          <div class="insp-tactical-row">
+            <button id="btn-unit-hold" class="ctrl-btn" style="flex:1;padding:3px 6px;font-size:11px;" title="正面方向を固定し射撃で横を向かないようにする (H)"></button>
+            <button class="insp-dir-btn" data-face-angle="${-Math.PI / 2}" title="北向きに固定">↑</button>
+            <button class="insp-dir-btn" data-face-angle="${Math.PI / 2}" title="南向きに固定">↓</button>
+            <button class="insp-dir-btn" data-face-angle="${Math.PI}" title="西向きに固定">←</button>
+            <button class="insp-dir-btn" data-face-angle="0" title="東向きに固定">→</button>
+          </div>
+          <div class="insp-tactical-row">
+            <button id="btn-unit-prio" class="ctrl-btn" style="width:100%;padding:3px 6px;font-size:11px;" title="交戦ターゲットの優先順位を切替 (T)"></button>
+          </div>
+        </div>
         <div id="insp-dynamic-slot"></div>
         <div class="inspector-actions">
           <button id="btn-unit-move" class="ctrl-btn primary">📍 移動</button>
@@ -613,6 +670,15 @@ window.TacticalGame.HUD = class HUD {
       `;
       const btnSkill = document.getElementById('btn-unit-skill');
       if (btnSkill) btnSkill.onclick = () => this.callbacks.onActivateSkillSelected();
+      const btnHold = document.getElementById('btn-unit-hold');
+      if (btnHold) btnHold.onclick = () => this.callbacks.onToggleHoldFacing && this.callbacks.onToggleHoldFacing();
+      const btnPrio = document.getElementById('btn-unit-prio');
+      if (btnPrio) btnPrio.onclick = () => this.callbacks.onCycleTargetPriority && this.callbacks.onCycleTargetPriority();
+      this.elInspector.querySelectorAll('.insp-dir-btn').forEach((b) => {
+        b.onclick = () => {
+          if (this.callbacks.onSetUnitFacing) this.callbacks.onSetUnitFacing(Number(b.dataset.faceAngle));
+        };
+      });
       document.getElementById('btn-unit-move').onclick = () => this.callbacks.onStartMoveOrder();
       document.getElementById('btn-unit-field-upg').onclick = () => this.callbacks.onFieldUpgradeSelected();
       document.getElementById('btn-unit-retreat').onclick = () => this.callbacks.onRetreatSelected();
@@ -635,6 +701,9 @@ window.TacticalGame.HUD = class HUD {
         }</span></div>`
       : '';
 
+    const dec = (t) => (window.TacticalGame.Utils && window.TacticalGame.Utils.decorateTerms)
+      ? window.TacticalGame.Utils.decorateTerms(t)
+      : t;
     const headerSlot = document.getElementById('insp-header-slot');
     const pMode = window.TacticalGame.getPortraitMode ? window.TacticalGame.getPortraitMode() : 'illust';
     const headerKey = `${ally.id}:${ally.fieldRank}:${refundCost}:${cmd.id}:${cmd.level}:${stats.hasCommanderAura ? stats.auraSourceRank : 'none'}:${pMode}`;
@@ -653,11 +722,11 @@ window.TacticalGame.HUD = class HUD {
             </div>
             ${stats.isPreferred ? '<span class="match-badge">得意兵科 +15%</span>' : ''}
           </div>
-          <div class="skill-line"><span class="skill-name">★ ${cmd.skillName}</span>: ${cmd.skillDesc}</div>
-          ${stats.passive2 ? `<div class="skill-line"><span style="color:#c084fc">◆ ${stats.passive2.name}</span>: ${stats.passive2.desc}</div>` : ''}
-          ${rankInfo.bonusDesc ? `<div class="skill-line"><span style="color:#fde68a">🎖️ ${rankInfo.label}</span>: ${rankInfo.bonusDesc}</div>` : ''}
+          <div class="skill-line"><span class="skill-name">★ ${cmd.skillName}</span>: ${dec(cmd.skillDesc)}</div>
+          ${stats.passive2 ? `<div class="skill-line"><span style="color:#c084fc">◆ ${stats.passive2.name}</span>: ${dec(stats.passive2.desc)}</div>` : ''}
+          ${rankInfo.bonusDesc ? `<div class="skill-line"><span style="color:#fde68a">🎖️ ${rankInfo.label}</span>: ${dec(rankInfo.bonusDesc)}</div>` : ''}
           ${stats.hasCommanderAura ? `<div class="skill-line"><span style="color:#fbbf24">⭐ ${stats.auraSourceRank === 'brigadier' ? '准将指揮官オーラ適用中</span>: 火力+10% / 防御+10%' : '中佐指揮官オーラ適用中</span>: 火力+8% / 防御+8%'}</div>` : ''}
-          ${stats.item ? `<div class="skill-line"><span style="color:#38bdf8">${stats.item.icon} ${stats.item.name}</span>: ${stats.item.desc}</div>` : ''}
+          ${stats.item ? `<div class="skill-line"><span style="color:#38bdf8">${stats.item.icon} ${stats.item.name}</span>: ${dec(stats.item.desc)}</div>` : ''}
         </div>
       `;
     }
@@ -696,6 +765,22 @@ window.TacticalGame.HUD = class HUD {
     }
 
     // ボタンはDOMを壊さずテキストと活性状態だけ更新
+    const btnHold = document.getElementById('btn-unit-hold');
+    if (btnHold) {
+      btnHold.textContent = ally.holdFacing ? '🔒 射界固定: ON' : '🔓 射界固定: OFF';
+      btnHold.classList.toggle('active', Boolean(ally.holdFacing));
+    }
+    const btnPrio = document.getElementById('btn-unit-prio');
+    if (btnPrio) {
+      const prioLabels = {
+        STANDARD: '🎯 優先目標：標準（最近接）',
+        HEAVY: '🛡️ 優先目標：重装甲・BOSS',
+        SUPPORT: '📡 優先目標：支援・砲兵（デコイ無視）',
+        LOW_HP: '⚡ 優先目標：低HPトドメ',
+      };
+      btnPrio.textContent = prioLabels[ally.targetPriority || 'STANDARD'] || prioLabels.STANDARD;
+      btnPrio.classList.toggle('active', Boolean(ally.targetPriority && ally.targetPriority !== 'STANDARD'));
+    }
     const btnSkill = document.getElementById('btn-unit-skill');
     if (btnSkill && activeSk) {
       btnSkill.textContent = skillBtnLabel;

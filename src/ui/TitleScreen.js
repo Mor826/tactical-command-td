@@ -124,13 +124,13 @@ window.TacticalGame.TitleScreen = class TitleScreen {
 
       ${mvBadgeHtml}
       <div class="title-footer-meta">
-        <span><strong>TACTICAL COMMAND</strong> v1.5.2 <small style="color:#38bdf8;">[JPN]</small></span>
+        <span><strong>TACTICAL COMMAND</strong> v${(window.TacticalGame.Config && window.TacticalGame.Config.APP_VERSION) || '2.0.1'} <small style="color:#38bdf8;">[JPN]</small></span>
         <button class="ctrl-btn" id="btn-title-portrait-mode" style="padding:2px 10px;font-size:11px;" title="指揮官ポートレートを『美麗イラスト』と『高密度ベクターSVG』で切り替えます">${window.TacticalGame.getPortraitMode && window.TacticalGame.getPortraitMode() === 'svg' ? '🔷 顔グラ: ベクターSVG' : '🖼️ 顔グラ: イラスト'}</button>
         <button class="ctrl-btn" id="btn-title-opening" style="padding:2px 10px;font-size:11px;">🎬 OPENING</button>
         ${hasCh1Cleared ? '<button class="ctrl-btn" id="btn-title-ch1-interlude" style="padding:2px 10px;font-size:11px;">🎬 CH.1幕間</button>' : ''}
         <a class="ctrl-btn" id="link-sister-taisei-title" href="https://mor826.github.io/taisei_ringi/" target="_blank" rel="noopener noreferrer" style="padding:2px 10px;font-size:11px;text-decoration:none;border-color:#991b1b;color:#fca5a5;" title="150年前（1840年）の分岐点を描く姉妹作『大政稟議』へ">📜 1840年分岐前：大政稟議</a>
         <a class="ctrl-btn" id="link-sister-cic-title" href="https://mor826.github.io/tactical-command-cic/" target="_blank" rel="noopener noreferrer" style="padding:2px 10px;font-size:11px;text-decoration:none;border-color:#0ea5e9;color:#7dd3fc;" title="別世界線（分岐C・独立市民連邦）を描く姉妹作『TACTICAL COMMAND: CIC』へ">📡 別世界線 [CIC]：CIC司令室</a>
-        <span>推奨環境：PCブラウザ（1280×720以上・音が出ます）</span>
+        <span>推奨環境：iPad横（1024×768）〜PCブラウザ（1280×720以上・音が出ます）</span>
         <span>セーブはブラウザ内ローカル保存（LOAD画面でJSONバックアップ可）</span>
       </div>
     `;
@@ -684,6 +684,7 @@ window.TacticalGame.TitleScreen = class TitleScreen {
       return;
     }
     const sum = this.campaign.calculateCampaignFinalScore();
+    const aarInfo = this.campaign.getCommanderTitlesAndAar ? this.campaign.getCommanderTitlesAndAar() : null;
     const diffCfg = window.TacticalGame.DIFFICULTIES[sum.difficulty] || window.TacticalGame.DIFFICULTIES.NORMAL;
     const alreadyReg = Boolean(this.campaign.data.campaignResultRegistered);
 
@@ -723,6 +724,13 @@ window.TacticalGame.TitleScreen = class TitleScreen {
         <span>FINAL TOTAL SCORE</span>
         <strong>${sum.finalScore.toLocaleString()}</strong>
       </div>
+      ${aarInfo ? `
+        <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:8px 0 10px;">
+          <span class="rank-badge" style="background:rgba(56,189,248,0.18);border:1px solid #38bdf8;color:#bae6fd;padding:4px 10px;border-radius:999px;font-size:11.5px;font-weight:700;">🎖️ ${aarInfo.officialMedal}</span>
+          <span class="rank-badge" style="background:rgba(245,158,11,0.18);border:1px solid #f59e0b;color:#fde68a;padding:4px 10px;border-radius:999px;font-size:11.5px;font-weight:700;">💊 ${aarInfo.backTitle}</span>
+          <button id="btn-clear-open-aar" class="ctrl-btn accent" style="font-size:11.5px;padding:4px 10px;">📄 表裏AARを開く（Xシェア可）</button>
+        </div>
+      ` : ''}
 
       <div style="margin:12px 0;padding:10px 12px;background:rgba(15,23,42,0.88);border:1px solid #334155;border-left:3px solid #f59e0b;border-radius:6px;text-align:left;">
         <div style="color:#fde68a;font-weight:bold;font-size:12px;margin-bottom:4px;">📜 クリア特典解放 — 日本立憲連邦［JPN］近代防衛白書 ＆ 戦役検証録</div>
@@ -771,6 +779,21 @@ window.TacticalGame.TitleScreen = class TitleScreen {
     if (btnClearArchive && this.callbacks.onOpenArchive) {
       btnClearArchive.onclick = () => {
         this.callbacks.onOpenArchive();
+      };
+    }
+
+    const btnOpenAar = document.getElementById('btn-clear-open-aar');
+    if (btnOpenAar) {
+      btnOpenAar.onclick = () => {
+        window.TacticalGame.Utils.loadScriptOnce('src/ui/AarModal.js')
+          .then(() => {
+            if (window.TacticalGame.AarModal) {
+              new window.TacticalGame.AarModal().show(this.campaign);
+            }
+          })
+          .catch(() => {
+            alert('AARモーダルの読み込みに失敗しました。');
+          });
       };
     }
 

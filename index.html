@@ -7,19 +7,25 @@
   <meta name="theme-color" content="#0b1120" />
   <meta property="og:type" content="website" />
   <meta property="og:locale" content="ja_JP" />
+  <meta property="og:url" content="https://mor826.github.io/tactical-command-td/" />
   <meta property="og:title" content="TACTICAL COMMAND — 現代戦術タワーディフェンス × SRPG" />
-  <meta property="og:description" content="偵察・通信ラグ・兵站・指揮官育成が交錯する現代戦術TD。全17マップ・4ティア兵器開発・強くてニューゲーム対応。" />
+  <meta property="og:description" content="偵察・通信ラグ・兵站・指揮官育成が交錯する現代戦術TD。全21マップ（本編17＋EX4）・4ティア兵器開発・強くてニューゲーム対応。" />
+  <meta property="og:image" content="https://mor826.github.io/tactical-command-td/og-image.jpg" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="TACTICAL COMMAND — 現代戦術タワーディフェンス × SRPG" />
-  <meta name="twitter:description" content="偵察・通信ラグ・兵站・指揮官育成が交錯する現代戦術TD。ビルド不要でブラウザ即プレイ！" />
+  <meta name="twitter:description" content="偵察・通信ラグ・兵站・指揮官育成が交錯する現代戦術TD。全21マップ・ビルド不要でブラウザ即プレイ！" />
+  <meta name="twitter:image" content="https://mor826.github.io/tactical-command-td/og-image.jpg" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230b1120'/%3E%3Ccircle cx='32' cy='32' r='24' fill='none' stroke='%2338bdf8' stroke-width='2.5' opacity='0.5'/%3E%3Ccircle cx='32' cy='32' r='14' fill='none' stroke='%2338bdf8' stroke-width='2' opacity='0.75'/%3E%3Cline x1='32' y1='8' x2='32' y2='56' stroke='%2338bdf8' stroke-width='1.5' opacity='0.4'/%3E%3Cline x1='8' y1='32' x2='56' y2='32' stroke='%2338bdf8' stroke-width='1.5' opacity='0.4'/%3E%3Cpath d='M32 32 L50 18 A24 24 0 0 1 56 32 Z' fill='%2322c55e' opacity='0.45'/%3E%3Ccircle cx='32' cy='32' r='3.5' fill='%234ade80'/%3E%3Ccircle cx='44' cy='22' r='3' fill='%23f59e0b'/%3E%3C/svg%3E" />
   <title>TACTICAL COMMAND — 現代戦術タワーディフェンス</title>
-  <link rel="stylesheet" href="styles.css?v=20261226v152" />
+  <link rel="stylesheet" href="css/tokens.css?v=20270102v201" />
+  <link rel="stylesheet" href="css/layout-battle.css?v=20270102v201" />
+  <link rel="stylesheet" href="css/intermission.css?v=20270102v201" />
+  <link rel="stylesheet" href="css/modals-aar.css?v=20270102v201" />
 </head>
 <body>
-  <!-- 狭い画面（スマホ・タブレット縦向き等）向け推奨環境バナー -->
+  <!-- 狭い画面（スマホ等）向け推奨環境バナー -->
   <div id="mobile-notice" class="mobile-notice">
-    <span>💻 PCブラウザ（1280×720以上）でのプレイを推奨します。タッチ操作時はユニット選択後に右パネルの「📍移動」ボタンをご利用ください。</span>
+    <span>💻 iPad横画面（1024×768）〜PCブラウザでのプレイを推奨します。タッチ時はユニット選択→右パネル「📍移動」や2本指パンをご利用ください。</span>
     <button id="btn-mobile-notice-close" class="ctrl-btn" style="padding:2px 8px;font-size:11px;">✕</button>
   </div>
   <div id="app">
@@ -54,18 +60,31 @@
 
       <div class="control-group">
         <button id="btn-pause" class="ctrl-btn primary" title="戦術ポーズ (Space)">⏸ ポーズ</button>
-        <button id="btn-speed" class="ctrl-btn" title="ゲーム速度切替">▶ 1.0x</button>
-        <button id="btn-mute" class="ctrl-btn" title="効果音 ON/OFF">🔊 SE: ON</button>
-        <button id="btn-bgm" class="ctrl-btn" title="戦術BGM ON/OFF">🎵 BGM: ON</button>
-        <label class="vol-wrap" title="BGM・SE音量調整">
-          <span>VOL</span>
-          <input id="bgm-volume-slider" type="range" min="0" max="100" value="70" />
-        </label>
-        <button id="btn-recon-overlay" class="ctrl-btn" title="各マスの偵察レベル数値を表示">📡 偵察数値: OFF</button>
-        <button id="btn-next-wave" class="ctrl-btn accent" title="次のウェーブを即時開始">⚡ 次ウェーブ</button>
-        <button id="btn-manual" class="ctrl-btn" title="簡易マニュアル・詳細数式リファレンスを開く">📖 マニュアル</button>
+        <button id="btn-speed" class="ctrl-btn" title="ゲーム速度切替 (X)">▶ 1.0x</button>
+        <button id="btn-next-wave" class="ctrl-btn accent" title="次のウェーブを即時開始">⚡ 次波</button>
+        <button id="btn-zoom" class="ctrl-btn" title="全体俯瞰 / 戦術ズーム切替 (Z)">🔍 1.0x</button>
+        <div class="top-settings-wrap">
+          <button id="btn-settings-toggle" class="ctrl-btn" title="音響・偵察数値・オートポーズ設定">⚙️ 設定</button>
+          <div id="settings-popover" class="top-settings-popover hidden" role="dialog" aria-label="戦術設定">
+            <div class="tsp-row">
+              <button id="btn-mute" class="ctrl-btn" title="効果音 ON/OFF">🔊 SE: ON</button>
+              <button id="btn-bgm" class="ctrl-btn" title="戦術BGM ON/OFF">🎵 BGM: ON</button>
+            </div>
+            <label class="vol-wrap" title="BGM・SE音量調整" style="width:100%;justify-content:space-between;">
+              <span>音量 (VOL)</span>
+              <input id="bgm-volume-slider" type="range" min="0" max="100" value="70" style="width:120px;" />
+            </label>
+            <button id="btn-recon-overlay" class="ctrl-btn" style="width:100%;" title="各マスの偵察レベル数値を表示 (R)">📡 偵察数値: OFF</button>
+            <div class="tsp-section-title">⏸ 危機時オートポーズ</div>
+            <label class="tsp-check"><input type="checkbox" id="chk-ap-airstrike" checked /> 💣 敵空爆・支援砲撃の予告時</label>
+            <label class="tsp-check"><input type="checkbox" id="chk-ap-lowhp" checked /> 🚨 味方耐久 30% 以下時</label>
+            <label class="tsp-check"><input type="checkbox" id="chk-ap-ammo" checked /> 🔋 味方弾薬枯渇時</label>
+            <div class="tsp-divider"></div>
+            <button id="btn-restart" class="ctrl-btn danger" style="width:100%;" title="ステージを最初からやり直す">↺ 作戦リセット</button>
+          </div>
+        </div>
+        <button id="btn-manual" class="ctrl-btn" title="簡易マニュアル・詳細数式リファレンスを開く">📖 説明</button>
         <button id="btn-hq-menu" class="ctrl-btn" title="司令部（編成・改造・ショップ・作戦選択）へ移動">🏠 司令部</button>
-        <button id="btn-restart" class="ctrl-btn danger" title="ステージを最初からやり直す">↺ リセット</button>
       </div>
     </header>
 
@@ -143,20 +162,20 @@
       </aside>
     </main>
 
-    <!-- 下部コマンドデッキ：陸軍出撃 + 空軍支援 -->
+    <!-- 下部コマンドデッキ：陸軍出撃 + 空軍支援（1段スリムドック） -->
     <footer class="bottom-deck">
       <div class="deck-block army-deck">
         <div class="deck-header">
-          <span>ARMY DEPLOYMENT — 陸軍出撃編成（兵科 × 指揮官）</span>
-          <span class="deck-hint">クリックしてマップの配置可能マスへ展開（右クリックでキャンセル）</span>
+          <span>ARMY — 陸軍出撃編成</span>
+          <span class="deck-hint">選択→配置 / 右ドラッグで向き指定</span>
         </div>
         <div id="army-cards" class="card-row"></div>
       </div>
 
       <div class="deck-block air-deck">
         <div class="deck-header">
-          <span>AIRBASE COMMAND — 後方航空基地支援</span>
-          <span class="deck-hint">機体を選択→マップ上の目標地点をクリックで自動出撃</span>
+          <span>AIRBASE — 航空支援</span>
+          <span class="deck-hint">選択→目標タップ</span>
         </div>
         <div id="air-cards" class="card-row"></div>
       </div>
@@ -239,6 +258,11 @@
   <!-- オープニング＆エンディング シネマティック演出モーダル -->
   <div id="story-scene-modal" class="story-scene-modal hidden" role="dialog" aria-modal="true" aria-label="ストーリー演出"></div>
 
+  <!-- 戦役終結・表裏2カラムAARモーダル（遅延ロード） -->
+  <div id="aar-modal" class="manual-modal hidden" role="dialog" aria-modal="true" aria-label="戦役終結・表裏報告書">
+    <div id="aar-body" class="aar-dialog"></div>
+  </div>
+
   <!-- クリア後特典資料：日本立憲連邦（JPN）近代防衛白書モーダル -->
   <div id="archive-modal" class="manual-modal hidden" role="dialog" aria-modal="true" aria-label="日本立憲連邦 近代防衛白書">
     <div class="archive-dialog">
@@ -264,25 +288,42 @@
     </div>
   </div>
 
+  <!-- G2共通コア -->
+  <script src="src/core/Config.js?v=20270102v201"></script>
+  <script src="src/core/Utils.js?v=20270102v201"></script>
+  <script src="src/core/Storage.js?v=20270102v201"></script>
   <!-- データ定義 -->
-  <script src="src/data/terrains.js?v=20261226v152"></script>
-  <script src="src/data/units.js?v=20261226v152"></script>
-  <script src="src/data/items.js?v=20261226v152"></script>
-  <script src="src/data/portraits.js?v=20261226v152"></script>
-  <script src="src/data/commanders.js?v=20261226v152"></script>
-  <script src="src/data/stages.js?v=20261226v152"></script>
-  <!-- エンジン・描画・UI（ArchiveModal.jsはクリア特典表示時に動的ロード） -->
-  <script src="src/engine/Online.js?v=20261226v152"></script>
-  <script src="src/engine/SoundFX.js?v=20261226v152"></script>
-  <script src="src/engine/Pathfinding.js?v=20261226v152"></script>
-  <script src="src/engine/CampaignState.js?v=20261226v152"></script>
-  <script src="src/engine/GameEngine.js?v=20261226v152"></script>
-  <script src="src/engine/Renderer.js?v=20261226v152"></script>
-  <script src="src/ui/HUD.js?v=20261226v152"></script>
-  <script src="src/ui/IntermissionUI.js?v=20261226v152"></script>
-  <script src="src/ui/ManualModal.js?v=20261226v152"></script>
-  <script src="src/ui/StoryScene.js?v=20261226v152"></script>
-  <script src="src/ui/TitleScreen.js?v=20261226v152"></script>
-  <script src="src/main.js?v=20261226v152"></script>
+  <script src="src/data/terrains.js?v=20270102v201"></script>
+  <script src="src/data/units.js?v=20270102v201"></script>
+  <script src="src/data/items.js?v=20270102v201"></script>
+  <script src="src/data/portraits.js?v=20270102v201"></script>
+  <script src="src/data/commanders.js?v=20270102v201"></script>
+  <script src="src/data/decisions.js?v=20270102v201"></script>
+  <script src="src/data/stages_ch1.js?v=20270102v201"></script>
+  <script src="src/data/stages_ch2.js?v=20270102v201"></script>
+  <script src="src/data/stages_ex.js?v=20270102v201"></script>
+  <script src="src/core/DebugBar.js?v=20270102v201"></script>
+  <!-- エンジン・描画・UI（ArchiveModal.js / ManualModal.js は表示時に動的遅延ロード） -->
+  <script src="src/engine/Online.js?v=20270102v201"></script>
+  <script src="src/engine/SoundFX.js?v=20270102v201"></script>
+  <script src="src/engine/Pathfinding.js?v=20270102v201"></script>
+  <script src="src/engine/CampaignState.js?v=20270102v201"></script>
+  <script src="src/engine/Combat.js?v=20270102v201"></script>
+  <script src="src/engine/C4ISR.js?v=20270102v201"></script>
+  <script src="src/engine/EnemyAI.js?v=20270102v201"></script>
+  <script src="src/engine/GameEngine.js?v=20270102v201"></script>
+  <script src="src/engine/TerrainRenderer.js?v=20270102v201"></script>
+  <script src="src/engine/UnitRenderer.js?v=20270102v201"></script>
+  <script src="src/engine/Renderer.js?v=20270102v201"></script>
+  <script src="src/ui/HUD.js?v=20270102v201"></script>
+  <script src="src/ui/ImTutorial.js?v=20270102v201"></script>
+  <script src="src/ui/ImDecisionTray.js?v=20270102v201"></script>
+  <script src="src/ui/ImRosterTab.js?v=20270102v201"></script>
+  <script src="src/ui/ImTechShopTab.js?v=20270102v201"></script>
+  <script src="src/ui/ImUpgradeHqTab.js?v=20270102v201"></script>
+  <script src="src/ui/IntermissionUI.js?v=20270102v201"></script>
+  <script src="src/ui/StoryScene.js?v=20270102v201"></script>
+  <script src="src/ui/TitleScreen.js?v=20270102v201"></script>
+  <script src="src/main.js?v=20270102v201"></script>
 </body>
 </html>

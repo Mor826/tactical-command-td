@@ -712,6 +712,39 @@ window.TacticalGame.ArchiveModal = class ArchiveModal {
         `,
       },
     ];
+    // V2.0 EX章完走補遺：極東撤収戦訓 ＆ 日独合同実弾大演習・規格統一最終議事録
+    if (this.unlockState.exCleared || ArchiveModal.isDebugPreview()) {
+      chapters.push({
+        id: 'ex_bonus',
+        short: '🚃 EX戦史補遺',
+        title: 'EX章完走補遺：極東撤収戦訓 ＆ 日独合同実弾演習・規格統一最終議事録',
+        html: `
+          <div class="arc-meta-banner">
+            <div><strong>🚃 EX-4 制圧特典・特別公開</strong> ／ 編纂：連邦退役司令官室 ＆ 北ドイツ連邦派遣軍事顧問団</div>
+          </div>
+          <h4>1. 極東緩衝国・撤収掩護戦訓（EX-1〜EX-3）</h4>
+          <p>停戦直後の旧ソ連設計局残党による暴走事案において、大蔵省の戦時予算凍結およびクラウス准将の青島離脱下にもかかわらず、後方基地出身の若手〜中堅将校（黒沢・橘・剛田・速水・進藤・水瀬・雨宮ら）は軍用鉄道の内線機動とC4ISR統制を駆使して撤収列車を完遂。これをもって司令官は「もう次世代へ委ねてよい」と退役を決断した。</p>
+          <h4>2. 日独合同・規格統一実弾大演習 最終議事録（EX-4）</h4>
+          <ul class="arc-list">
+            <li><strong>演習検証結果：</strong>北ドイツ連邦軍はDIN野戦整備車・損傷戦車の煙幕後退＆修理復帰・ツェッペリン系無人観測飛行船・クルップ系大口径データリンク列車砲・鉄道内線スイッチを全力投入。JPN側も★試作兵装リミッター解除と上下迂回駅封鎖でこれに応じ、両国参謀本部を唸らせる名勝負となった。</li>
+            <li><strong>規格統一の結論：</strong>完全な一方的統一（DIN一色 or JDS一色）は見送られたが、通信プロトコル変換アダプタと転輪・砲弾・ボルトの主要互換インターフェース（通称<strong>「カレー＆ビール協定／DIN-JDS暫定規格」</strong>）が両国議会で無事可決された。</li>
+          </ul>
+          ${this.renderMinaseNote('演習終了後の合同食堂で、クラウス准将が「ついに転輪のボルトまで合うようになったな、退役してもいつでも青島へ飲みに来い」って笑ってくださったんです。……あの瞬間、150年分の宿題がひとつ終わった気がしました。')}
+        `,
+      });
+    } else {
+      chapters.push({
+        id: 'ex_bonus',
+        short: '🔒 EX戦史補遺',
+        title: 'EX章完走補遺：極東撤収戦訓 ＆ 日独合同実弾演習（未解禁）',
+        html: `
+          <div class="arc-note arc-note-locked">
+            <div class="arc-note-head">🔒 【EX章完走者 限定コンテンツ】</div>
+            <div class="arc-note-body">Stage 15 制圧後に解放される <strong>EX章（EX-1〜EX-4：日独合同・規格統一実弾大演習）</strong> を完全制圧すると解禁されます。</div>
+          </div>
+        `,
+      });
+    }
     // ランキング登録限定・特別付録：ボルト1本戦争 ＆ 防衛省人事秘録
     if (ArchiveModal.isTdRanked()) {
       chapters.push({
@@ -887,10 +920,14 @@ window.TacticalGame.ArchiveModal = class ArchiveModal {
       </section>
     `).join('') + `
       <div class="arc-sister-links">
-        <div class="arc-sister-title">🌐 付録：シリーズ姉妹作ポータル（1840年の分岐点 ＆ 別の世界線）</div>
-        <div class="arc-sister-row">
-          <a href="https://mor826.github.io/taisei_ringi/" target="_blank" rel="noopener noreferrer" class="ctrl-btn" style="text-decoration:none;border-color:#dc2626;color:#fecaca;background:rgba(153,27,27,0.28);">🏛 1840年・分岐前の歴史『大政稟議』へ →</a>
-          <a href="https://mor826.github.io/tactical-command-cic/" target="_blank" rel="noopener noreferrer" class="ctrl-btn" style="text-decoration:none;border-color:#0ea5e9;color:#bae6fd;background:rgba(14,165,233,0.18);">📡 別世界線の司令室『TACTICAL COMMAND: CIC』へ →</a>
+        <div class="arc-sister-title">🌐 付録：シリーズ姉妹作ポータル（全7作品・世界線＆統治OSコレクション）</div>
+        <div class="arc-sister-row" style="flex-wrap:wrap;gap:6px;">
+          <a href="https://mor826.github.io/taisei_ringi/" target="_blank" rel="noopener noreferrer" class="ctrl-btn" style="text-decoration:none;border-color:#dc2626;color:#fecaca;background:rgba(153,27,27,0.28);">🏛 1840年・分岐前『大政稟議』→</a>
+          <a href="https://mor826.github.io/tactical-command-cic/" target="_blank" rel="noopener noreferrer" class="ctrl-btn" style="text-decoration:none;border-color:#0ea5e9;color:#bae6fd;background:rgba(14,165,233,0.18);">📡 世界線C『TACTICAL COMMAND: CIC』→</a>
+          <a href="https://mor826.github.io/lab-scale/" target="_blank" rel="noopener noreferrer" class="ctrl-btn" style="text-decoration:none;border-color:#22c55e;color:#bbf7d0;background:rgba(21,128,61,0.22);">⚗️『ラボスケール』→</a>
+          <a href="https://mor826.github.io/gungitaku/" target="_blank" rel="noopener noreferrer" class="ctrl-btn" style="text-decoration:none;border-color:#f59e0b;color:#fde68a;background:rgba(180,83,9,0.22);">🗺️『軍議卓』→</a>
+          <a href="https://mor826.github.io/senbatsu-heiki/" target="_blank" rel="noopener noreferrer" class="ctrl-btn" style="text-decoration:none;border-color:#a855f7;color:#e9d5ff;background:rgba(107,33,168,0.22);">♟️『選抜兵棋演習』→</a>
+          <a href="https://mor826.github.io/honcho-rice/" target="_blank" rel="noopener noreferrer" class="ctrl-btn" style="text-decoration:none;border-color:#eab308;color:#fef08a;background:rgba(161,98,7,0.22);">🌾『本朝米騒動』→</a>
         </div>
       </div>
     `;

@@ -45,11 +45,11 @@ window.TacticalGame.RANK_DEFS = {
   },
 };
 
-// 指揮官アクティブスキル定義（スパロボ精神コマンド風の戦闘中発動スキル）
+// 指揮官戦術号令定義（戦闘中に発動する指揮官固有オーダー）
 window.TacticalGame.ACTIVE_SKILLS = {
   rapid_march: {
     id: 'rapid_march',
-    name: '緊急強行軍',
+    name: '優先機動発令',
     icon: '⚡',
     cooldown: 24,
     duration: 9,
@@ -57,7 +57,7 @@ window.TacticalGame.ACTIVE_SKILLS = {
   },
   focus_strike: {
     id: 'focus_strike',
-    name: '必中集中',
+    name: 'FCS精密射撃統制',
     icon: '🎯',
     cooldown: 26,
     duration: 10,
@@ -65,7 +65,7 @@ window.TacticalGame.ACTIVE_SKILLS = {
   },
   iron_wall: {
     id: 'iron_wall',
-    name: '鉄壁の陣',
+    name: '緊急掩蔽防御',
     icon: '🛡️',
     cooldown: 28,
     duration: 10,
@@ -73,7 +73,7 @@ window.TacticalGame.ACTIVE_SKILLS = {
   },
   rapid_barrage: {
     id: 'rapid_barrage',
-    name: '集中砲火',
+    name: '急速効力射',
     icon: '🔥',
     cooldown: 30,
     duration: 8,
@@ -81,7 +81,7 @@ window.TacticalGame.ACTIVE_SKILLS = {
   },
   ew_scan: {
     id: 'ew_scan',
-    name: '広域電子スキャン',
+    name: '広域データリンク照射',
     icon: '📡',
     cooldown: 25,
     duration: 10,
@@ -89,7 +89,7 @@ window.TacticalGame.ACTIVE_SKILLS = {
   },
   emergency_repair: {
     id: 'emergency_repair',
-    name: '緊急野戦整備',
+    name: '前線ダメコン整備',
     icon: '🔧',
     cooldown: 26,
     duration: 1,
@@ -97,7 +97,7 @@ window.TacticalGame.ACTIVE_SKILLS = {
   },
   crimson_salvo: {
     id: 'crimson_salvo',
-    name: '決死の殲滅斉射',
+    name: '訓令戦術：最終阻止斉射',
     icon: '💥',
     cooldown: 28,
     duration: 8,
@@ -166,7 +166,7 @@ window.TacticalGame.COMMANDERS = {
     skillName: '電撃機動',
     skillDesc: '移動速度+15%、移動完了直後の5秒間は攻撃速度+20%。',
     skillId: 'blitzkrieg',
-    bio: '連邦陸軍士官学校を首席卒業した機甲戦術の俊英。青島・北ドイツ駐留軍との合同演習で電撃機動戦を修得。',
+    bio: '連邦陸軍士官学校を首席卒業した機甲戦術の俊英。南ドイツ流の急進機甲突撃を研究しつつ、青島の北ドイツ駐留軍との合同演習でプロイセン訓令戦術を吸収した。',
   },
   cmd_goda: {
     id: 'cmd_goda',
@@ -449,12 +449,13 @@ window.TacticalGame.COMMANDERS = {
     growthMult: 0.40, // レベルアップ時の能力上昇幅も通常の40%（代わりに初期能力が圧倒的！）
     attackBonus: 0.46,
     defenseBonus: 0.52,
-    commSpeed: 0.42,
+    commSpeed: 0.0,
+    protocolDelayMult: 1.15,
     reconBonus: 26,
     accBonus: 26,
     evadeBonus: 22,
     skillName: '鉄壁の守護神',
-    skillDesc: '常時被ダメージ-28%、森林・市街地・山岳ではさらに被ダメージ-15%（初期Lv.10・圧倒的初期能力／低成長）。',
+    skillDesc: '常時被ダメージ-28%、森林・市街地・山岳ではさらに被ダメージ-15%（初期Lv.10・低成長／※日独通信プロトコル変換により通信ラグ+15%）。',
     skillId: 'guardian_bastion',
     bio: '150年の日独同盟を体現する北ドイツ連邦軍の歴戦老将。青島・極東派遣軍を率いて大陸大軍を食い止めた「鉄壁の守護神」。',
     allySpecial: true, // Stage 12クリアで加入する特別キャラ
